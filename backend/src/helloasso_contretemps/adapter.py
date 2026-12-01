@@ -44,7 +44,8 @@ def licences(db: Session, org_id: int, members: int) -> dict | None:
 def mailboxes(core):
     """The reminders of unpaid instalments (spec/modules/helloasso.md §7.4
     bis) leave from a box of the Messagerie's Mail when the school chose
-    one: replies arrive in that box and a copy goes to its « Envoyés »."""
+    one: replies arrive in that box, where the reminders read them, and a
+    copy goes to its « Envoyés »."""
     from fastapi import HTTPException
 
     def boxes(db: Session, org_id: int) -> list[dict]:
@@ -71,4 +72,22 @@ def mailboxes(core):
 
         return send
 
-    return boxes, sender
+    def replies(db: Session, org_id: int, box_id: int, addresses: list[str]) -> list[dict]:
+        """The mails of the box's inbox from these addresses (latest page
+        of each search)."""
+
+        def read(w):
+            found = []
+            for address in addresses:
+                for m in w.list("inbox", query=address)["messages"]:
+                    if any((a.get("address") or "").lower() == address for a in m["from"]):
+                        found.append({"from": address, "subject": m["subject"], "date": m["date"],
+                                      "snippet": m["snippet"]})
+            return found
+
+        try:
+            return core.mail_receiver._call(db, org_id, box_id, read)
+        except HTTPException as erreur:
+            raise RuntimeError(erreur.detail) from None
+
+    return boxes, sender, replies

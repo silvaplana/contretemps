@@ -30,6 +30,8 @@ const QUOI = {
   mail: 'Mail envoyé',
   sms: 'SMS préparé',
   comment: 'Commentaire',
+  reply: 'Réponse en un clic',
+  received: 'Mail reçu',
   paid: 'Payé',
   closed: 'Dossier classé',
   reopened: 'Dossier rouvert',
@@ -358,7 +360,9 @@ const MOTS = {
   '{date}': 'date',
   '{saison}': 'saison',
   '{solution 1}': 'solution 1',
+  '{solution 2}': 'solution 2',
   '{solution 3}': 'solution 3',
+  '{réponses}': 'réponses en un clic',
   '{signature}': 'signature',
 }
 
@@ -369,6 +373,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
   const [envoi, setEnvoi] = useState(false)
   const champ = useRef(null)
   const [dernier, setDernier] = useState('body')
+  const [essai, setEssai] = useState(false)
 
   useEffect(() => {
     api
@@ -403,6 +408,19 @@ export function MessageDeRelance({ ecoleId, onClose }) {
     } catch (e) {
       setErreur(e.message)
       setEnvoi(false)
+    }
+  }
+
+  // Un vrai paiement de 1 € par carte, pour voir le lien marcher ; la page
+  // de retour propose de le rembourser.
+  async function essayer() {
+    setErreur('')
+    setEssai(true)
+    try {
+      window.location.href = (await api.essayerLienDePaiement(ecoleId)).url
+    } catch (e) {
+      setErreur(e.message)
+      setEssai(false)
     }
   }
 
@@ -520,9 +538,15 @@ export function MessageDeRelance({ ecoleId, onClose }) {
           {zone('sms', 'relance-modele-sms', 4)}
           <p className="muted">
             Les mots entre accolades sont remplis pour chaque personne. {'{bonjour}'} : « Bonjour Emma, » pour un
-            majeur ; pour un mineur, le nom du parent qui a payé sur HelloAsso. {'{solution 3}'} : le virement, avec
-            l’IBAN d’Admin › École et un libellé propre au dossier.
+            majeur ; pour un mineur, le nom du parent qui a payé sur HelloAsso. {'{solution 2}'} : un lien pour
+            payer le montant par carte, en une fois. {'{solution 3}'} : le virement, avec l’IBAN d’Admin › École et
+            un libellé propre au dossier, retrouvé tout seul dans les comptes. {'{réponses}'} : les 4 réponses en un
+            clic dans le mail, un lien vers elles dans le SMS.
           </p>
+          <button type="button" className="btn btn--secondary" onClick={essayer} disabled={essai}>
+            {essai ? 'Ouverture…' : 'Essayer un lien de paiement (1 €)'}
+          </button>
+          <p className="muted">Vous payez 1 € par carte comme un adhérent ; HelloAsso revient ici et propose de le rembourser.</p>
         </>
       )}
       {erreur && <p className="login-screen__erreur">{erreur}</p>}

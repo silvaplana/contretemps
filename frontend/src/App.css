@@ -6048,6 +6048,10 @@ tr.is-resiliee td.data-table__name button {
   background: #ffe9a8;
   color: #5c3d00;
 }
+.relance__statut--replied {
+  background: #d6e6ff;
+  color: #0d2f66;
+}
 .relance__statut--paid {
   background: #d7f0d9;
   color: #1b5e20;

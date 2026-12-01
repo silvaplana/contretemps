@@ -95,6 +95,16 @@ ROUTES_PUBLIQUES = {
     ("GET", "/trials/public/orgs/{org_id}/page"),
     ("POST", "/trials/public/orgs/{org_id}/registrations"),
     ("POST", "/documents/public/links/{token}/answers"),
+    # La page d'un impayé HelloAsso, ouverte depuis le mail ou le SMS de
+    # relance, sans compte (helloasso.md §7.4 bis) : secret dans l'adresse.
+    ("GET", "/helloasso/r/{token}"),
+    ("POST", "/helloasso/r/{token}/reponse"),
+    ("GET", "/helloasso/r/{token}/payer"),
+    ("GET", "/helloasso/r/{token}/retour"),
+    # Retour de HelloAsso après l'essai d'un lien de paiement : vérifié
+    # auprès de HelloAsso (un essai de l'école, payé).
+    ("GET", "/helloasso/essai/{ecole_id}/retour"),
+    ("POST", "/helloasso/essai/{ecole_id}/rembourser"),
     # Le lien du signataire d'un document à signer (signature-documents.md §2.4).
     ("GET", "/documents/public/signing/{token}"),
     ("GET", "/documents/public/signing/{token}/pages/{number}"),
