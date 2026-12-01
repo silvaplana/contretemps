@@ -13,6 +13,8 @@ import TexteAMots from './TexteAMots.jsx'
 const euros = (centimes) =>
   (centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 
+const jour = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '')
+
 const quand = (iso) =>
   iso
     ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) +
@@ -21,9 +23,10 @@ const quand = (iso) =>
         : '')
     : ''
 
-const echeance = (d) => `${/^\d+$/.test(d.installment) ? `Paiement ${d.installment}` : 'Échéance'} du ${quand(d.due_date)}`
+const echeance = (d) => `${/^\d+$/.test(d.installment) ? `Paiement ${d.installment}` : 'Échéance'} du ${jour(d.due_date)}`
 
-// Le SMS part de l'appli SMS du téléphone : pas de bouton sur ordinateur.
+// Le SMS part de l'appli SMS du téléphone ; sur ordinateur, il est copié
+// avec le numéro (Seb, 1er décembre 2026 : SMS aussi sur ordinateur).
 const surTelephone = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 const QUOI = {
@@ -70,8 +73,13 @@ function Relancer({ ecoleId, dossier, kind, onClose, onFait }) {
         onFait('Mail envoyé')
       } else {
         const { phone } = await api.relancerParSms(ecoleId, dossier.id, texte)
-        window.location.href = `sms:${phone}?body=${encodeURIComponent(texte)}`
-        onFait('SMS préparé dans ton téléphone')
+        if (surTelephone()) {
+          window.location.href = `sms:${phone}?body=${encodeURIComponent(texte)}`
+          onFait('SMS préparé dans ton téléphone')
+        } else {
+          await navigator.clipboard?.writeText(texte).catch(() => {})
+          onFait(`SMS copié : à envoyer au ${phone}`)
+        }
       }
     } catch (e) {
       setErreur(e.message)
@@ -95,7 +103,7 @@ function Relancer({ ecoleId, dossier, kind, onClose, onFait }) {
             onClick={partir}
             disabled={!lu || envoi || !texte.trim() || (kind === 'mail' && !sujet.trim())}
           >
-            {kind === 'mail' ? (envoi ? 'Envoi…' : 'Envoyer') : 'Ouvrir dans le téléphone'}
+            {kind === 'mail' ? (envoi ? 'Envoi…' : 'Envoyer') : surTelephone() ? 'Ouvrir dans le téléphone' : 'Copier le SMS'}
           </button>
         </div>
       }
@@ -200,7 +208,7 @@ export function DossierImpaye({ ecoleId, id, onClose, onChange }) {
         <button type="button" className="btn btn--secondary" onClick={() => setOuvert('mail')}>
           ✉ Mail{d.mails ? ` (${d.mails})` : ''}
         </button>
-        {d.has_phone && surTelephone() && (
+        {d.has_phone && (
           <button type="button" className="btn btn--secondary" onClick={() => setOuvert('sms')}>
             💬 SMS{d.sms ? ` (${d.sms})` : ''}
           </button>
@@ -325,11 +333,11 @@ export function LigneImpaye({ ecoleId, dossier, onOuvrir, onChange }) {
       {dossier.status.key !== 'closed' && dossier.status.key !== 'paid' && (
         <div className="relance__boutons">
           <button type="button" className="btn btn--secondary" onClick={() => setOuvert('mail')}>
-            ✉ Mail
+            ✉ Mail{dossier.mails ? ` (${dossier.mails})` : ''}
           </button>
-          {surTelephone() && (
+          {dossier.has_phone !== false && (
             <button type="button" className="btn btn--secondary" onClick={() => setOuvert('sms')}>
-              💬 SMS
+              💬 SMS{dossier.sms ? ` (${dossier.sms})` : ''}
             </button>
           )}
         </div>

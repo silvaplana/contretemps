@@ -321,10 +321,14 @@ def cases(db: Session, org_id: int, season_id: int) -> dict:
     members = _members(db, org_id, season_id)
     open_ = [c for c in rows if c.closed_at is None]
     open_.sort(key=lambda c: (c.paid_at is not None, c.due_date or "", c.last_name, c.first_name))
+    def row(c):
+        r = members.get(c.item_id)
+        return {**_row(c, events.get(c.id, []), getattr(r, "member_id", None)), "has_phone": bool(r and phone(r))}
+
     return {
-        "cases": [_row(c, events.get(c.id, []), getattr(members.get(c.item_id), "member_id", None)) for c in open_],
+        "cases": [row(c) for c in open_],
         "closed": [
-            _row(c, events.get(c.id, []), getattr(members.get(c.item_id), "member_id", None))
+            row(c)
             for c in sorted(rows, key=lambda c: c.closed_at or datetime.min, reverse=True)
             if c.closed_at is not None
         ],

@@ -246,7 +246,8 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   `item_id` + numéro d'échéance). Il reste dans la liste, même payé, jusqu'à « Classer le dossier » ;
   un dossier classé se rouvre.
 - **Liste « Impayés »** (à la place des lignes rouges) : nom, montant, « Paiement 2 du 5 oct. », statut,
-  boutons Mail et SMS (SMS sur téléphone). Statuts : Impayé, Relancé le …, A répondu : … (la
+  boutons Mail et SMS avec leur nombre d'envois (SMS si un téléphone est connu ; sur ordinateur,
+  « Copier le SMS » copie le texte et donne le numéro, Seb, 1er décembre 2026). Statuts : Impayé, Relancé le …, A répondu : … (la
   dernière réponse en un clic, ou « par mail »), Payé le … · à classer (vu payé par la
   synchronisation, par le lien de paiement, par le virement retrouvé, ou « Marquer comme payé »),
   Classé. En bas « Dossiers classés (n) ».
