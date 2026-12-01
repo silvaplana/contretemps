@@ -39,3 +39,36 @@ def licences(db: Session, org_id: int, members: int) -> dict | None:
         return None
     count = max(0, members + COACH_LICENCES - len(lists[LICENSEES]))
     return {"count": count, "price": FFST_LICENCE_PRICE}
+
+
+def mailboxes(core):
+    """The reminders of unpaid instalments (spec/modules/helloasso.md §7.4
+    bis) leave from a box of the Messagerie's Mail when the school chose
+    one: replies arrive in that box and a copy goes to its « Envoyés »."""
+    from fastapi import HTTPException
+
+    def boxes(db: Session, org_id: int) -> list[dict]:
+        connection = getattr(core, "mail_connection", None)
+        if connection is None or "mail" in disabled(db, org_id):
+            return []
+        return [{"id": a.id, "name": a.name, "address": a.address} for a in connection.accounts(db, org_id)]
+
+    def sender(box_id: int):
+        def send(db: Session, org_id: int, to: str, subject: str, text: str, html: str) -> None:
+            from ecoles.models import Ecole
+
+            ecole = db.get(Ecole, org_id)
+
+            def envoyer(w):
+                w.sender_name = ecole.nom if ecole else ""
+                return w.send(to=to, subject=subject, body=text)
+
+            try:
+                core.mail_receiver._call(db, org_id, box_id, envoyer)
+            except HTTPException as erreur:
+                raise RuntimeError(erreur.detail) from None
+            return None
+
+        return send
+
+    return boxes, sender

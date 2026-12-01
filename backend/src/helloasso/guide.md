@@ -98,9 +98,18 @@ Statistiques de la saison (saison imposée par HelloAsso)
   nombre d'échéances dépassées sans paiement)
 - En haut « À encaisser », « Rafraîchir » (recopie depuis HelloAsso puis relit) et le chiffre « Doit
   encore arriver sur le compte » (partie 1 + partie 2).
-- « 1. À payer à HelloAsso » : les échéances que les adhérents doivent encore payer (date, nom,
-  « Paiement 2 »…, somme). Dépassée sans paiement = en rouge, en tête, avec le nombre et le total ;
-  les autres par mois. « Aucune échéance à payer. »
+- « Impayés » : une ligne par échéance dépassée sans paiement (nom, montant, « Paiement 2 du 5 oct. »,
+  statut Impayé / Relancé le … / Payé le … · à classer), boutons ✉ Mail et 💬 SMS (téléphone). En bas
+  « Dossiers classés (n) ».
+- Toucher le nom ouvre le dossier : ✉ Mail, 💬 SMS, ⋯ › Marquer comme payé (virement, chèque,
+  espèces), « Ajouter un commentaire » (signé, daté), Journal, bouton « Classer le dossier » (ou
+  « Rouvrir le dossier »).
+- Mail ou SMS : déjà rempli pour la personne (au parent qui a payé pour un mineur), modifiable,
+  « Envoyer » / « Ouvrir dans le téléphone ».
+- Menu ⋮ de l'en-tête › « Message de relance » : De (Mail de l'appli ou une boîte de Messages ›
+  Mail), Signé par (Trésorier·e, Président·e du Bureau), Objet, Texte du mail, Texte du SMS, boutons
+  « Insérer » (Bonjour, montant, date, élève, solution 1, solution 3, signature…), Enregistrer.
+- « 1. À payer à HelloAsso » : les échéances à venir, par mois. « Aucune échéance à payer. »
 - « 2. HelloAsso doit verser au compte » : « Virement en route » et « Gardé par HelloAsso » (versé
   vers le 10 du mois suivant).
 - Sans campagne pour la saison : « Pas de campagne HelloAsso pour cette saison. »

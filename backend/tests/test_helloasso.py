@@ -1210,3 +1210,93 @@ def test_jour_du_remboursement():
     assert _refunded_on({}) is None
     assert _refunded_on({"refundOperations": [{"meta": {"createdAt": "2026-10-15T10:00:00"}},
                                               {"meta": {"createdAt": "2026-10-20T08:00:00"}}]}) == "2026-10-20"
+
+
+# --- Relancer les impayés (spec §7.4 bis, Seb 1/12) ---
+
+
+def test_relancer_un_impaye(client, db_session, ecole, campagnes, monkeypatch):
+    """Un dossier par échéance dépassée sans paiement ; mail rempli pour la
+    personne (le parent d'un mineur), avec la solution 1, la solution 3 si
+    l'école a un IBAN, et la signature du Bureau ; journal, commentaire,
+    payé, classé, rouvert."""
+    from app import main
+    from comptes import Compte
+    from groups.board import set_functions
+
+    def echeance(etat, jour, numero):
+        return {"amount": 8000, "date": f"{jour}T10:00:00", "state": etat, "means": "Card", "installment": numero}
+
+    naissance = {"id": "40", "name": "Date de naissance", "answer": "05/11/2015"}
+    telephone = {"id": "30", "name": "Téléphone", "type": "Phone", "answer": "06 12 34 56 78"}
+    lucas = {**_inscrit("1", "Lucas", "Martin", "sophie@test.fr", [naissance, telephone]),
+             "payer_name": "Sophie Martin", "payments": [
+                 echeance("Authorized", "2026-09-05", 1), echeance("Refused", "2026-10-05", 2),
+                 echeance("Pending", "2099-01-05", 3)]}
+    emma = {**_inscrit("2", "Emma", "Bernard", "emma@test.fr"), "payments": [echeance("Authorized", "2026-09-05", 1)]}
+    _saison_imposee(client, ecole, monkeypatch, [lucas, emma])
+    url = f"/ecoles/{ecole.id}/helloasso/relances"
+
+    lu = client.get(url).json()
+    assert lu["campaign"] is True and lu["closed"] == []
+    assert [(c["first_name"], c["amount"], c["installment"], c["status"]["label"]) for c in lu["cases"]] == [
+        ("Lucas", 8000, "2", "Impayé"),
+    ]
+    dossier = lu["cases"][0]["id"]
+
+    # Le Bureau signe ; l'IBAN de l'école donne la solution 3.
+    fiches = {db_session.get(Compte, int(i)).prenom: db_session.get(Compte, int(i))
+              for i in client.get(f"/ecoles/{ecole.id}/helloasso/adherents").json()["members"]}
+    tresoriere = fiches["Emma"]
+    tresoriere.telephone = "06 00 00 00 01"
+    set_functions(db_session, tresoriere, ["treasurer"])
+    ecole.iban = "FR7630006000011234567890189"
+    db_session.commit()
+
+    message = client.get(f"{url}/{dossier}/message").json()
+    assert message["to"] == "sophie@test.fr" and message["minor"] is True
+    assert message["sender"] == "Mail de l’appli"
+    corps = message["body"]
+    assert corps.startswith("Bonjour Sophie Martin,")
+    assert "le paiement de 80,00 € prévu le 5 octobre pour Lucas" in corps
+    assert "Régulariser mon paiement" in corps
+    assert "IBAN FR76 3000 6000 0112 3456 7890 189" in corps and f"COTISATION MARTIN R{dossier}" in corps
+    assert "Emma Bernard, Trésorier·e · 06 00 00 00 01" in corps and corps.endswith(ecole.nom)
+    assert "{" not in corps and "{" not in message["sms"] and "{" not in message["subject"]
+
+    envoyes = []
+    monkeypatch.setattr(main.core.helloasso_receiver, "send_mail",
+                        lambda db, org, a, sujet, texte, html: envoyes.append((a, sujet)) or None)
+    assert client.post(f"{url}/{dossier}/mail", json={"subject": "Rappel", "message": "Bonjour"}).json() == {
+        "to": "sophie@test.fr"}
+    assert envoyes == [("sophie@test.fr", "Rappel")]
+    assert client.post(f"{url}/{dossier}/sms", json={"message": "Bonjour"}).json() == {"phone": "+33612345678"}
+    assert client.post(f"{url}/{dossier}/commentaire", json={"text": "  "}).status_code == 422
+    fiche = client.post(f"{url}/{dossier}/commentaire", json={"text": "Appelée, paie jeudi"}).json()
+    assert fiche["status"]["label"].startswith("Relancé le ") and (fiche["mails"], fiche["sms"]) == (1, 1)
+    assert [e["kind"] for e in fiche["log"]] == ["comment", "sms", "mail", "refused"]
+
+    # Payé sur HelloAsso : vu à la relecture, reste « à classer ».
+    lucas["payments"][1]["state"] = "Authorized"
+    client.post(f"/ecoles/{ecole.id}/helloasso/synchroniser")
+    assert client.get(url).json()["cases"][0]["status"]["key"] == "paid"
+    client.post(f"{url}/{dossier}/classer")
+    lu = client.get(url).json()
+    assert lu["cases"] == [] and lu["closed"][0]["status"]["label"] == "Classé"
+    assert client.delete(f"{url}/{dossier}/classer").json()["status"]["key"] == "paid"
+    assert client.post(f"{url}/{dossier}/paye", json={"text": "chèque"}).json()["log"][0]["body"] == "Payé : chèque"
+
+
+def test_message_de_relance(client, db_session, ecole, campagnes, monkeypatch):
+    """Réglé une fois pour l'école ; une boîte inconnue est refusée."""
+    _saison_imposee(client, ecole, monkeypatch, [_inscrit("1", "Léa", "Martin", "p@test.fr")])
+    url = f"/ecoles/{ecole.id}/helloasso/message-de-relance"
+    lu = client.get(url).json()
+    assert lu["box_id"] is None and lu["sign_treasurer"] is True and "{solution 1}" in lu["body"]
+    assert lu["boxes"] == [] and set(lu["board"]) == {"treasurer", "president"}
+    nouveau = {"box_id": None, "sign_treasurer": False, "sign_president": True, "subject": "Rappel",
+               "body": "{bonjour}\n\nMerci.", "sms": "{bonjour} merci"}
+    assert client.put(url, json=nouveau).json()["subject"] == "Rappel"
+    assert client.get(url).json()["sign_president"] is True
+    assert client.put(url, json={**nouveau, "box_id": 99}).status_code == 422
+    assert client.put(url, json={**nouveau, "body": " "}).status_code == 422
