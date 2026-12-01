@@ -812,6 +812,7 @@ class RemindersReceiver:
             "box_id": s.box_id, "sign_treasurer": s.sign_treasurer, "sign_president": s.sign_president,
             "subject": s.subject, "body": s.body, "sms": s.sms,
             "boxes": self.mailboxes.list(db, ecole_id),
+            "app_sender": app_sender(db.get(Ecole, ecole_id)),
             "board": {f: board.get(f, []) for f in SIGNERS},
             "fields": list(FIELDS),
         }
@@ -844,7 +845,8 @@ class RemindersReceiver:
         db.commit()  # the secret of the links
         return {
             **message,
-            "sender": f"{box['name'] or box['address']} ({box['address']})" if box else "Mail de l’appli",
+            "sender": f"{box['name'] or box['address']} ({box['address']})" if box
+            else " ".join(x for x in ("Mail de l’appli", f"({app_sender(ecole)})" if app_sender(ecole) else "") if x),
         }
 
     def _send(self, db: Session, ecole_id: int) -> SendMail:
@@ -1058,6 +1060,20 @@ class RemindersReceiver:
             return _html(title, f"<p><b>Merci, votre paiement de {euros(case.amount)} est bien reçu.</b></p>")
         return _html(title, "<p>Le paiement n’est pas encore confirmé par HelloAsso.</p>"
                             f"<a class='main' href='../{token}'>Revenir</a>")
+
+
+def app_sender(ecole: Ecole | None) -> str:
+    """Where the app's mail leaves from (its brand's address, ecoles/
+    mail_ecole.py) and where replies go (the school's contact email)."""
+    from personnalisation import brands
+
+    if ecole is None:
+        return ""
+    from inscriptions.email_envoi import EmailEnvoi
+
+    sender = brands.of_nature(ecole.nature).sender_email or EmailEnvoi().expediteur or ""
+    contact = (ecole.email_contact or "").strip()
+    return ", ".join(x for x in (sender, f"réponses à {contact}" if contact else "") if x)
 
 
 def app_url(ecole: Ecole | None) -> str:

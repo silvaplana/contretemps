@@ -473,7 +473,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
                 checked={r.box_id === null}
                 onChange={() => changer('box_id', null)}
               />{' '}
-              Mail de l’appli
+              Mail de l’appli{r.app_sender ? ` (${r.app_sender})` : ''}
             </label>
             {r.boxes.map((b) => (
               <label key={b.id} className="relance__choix">

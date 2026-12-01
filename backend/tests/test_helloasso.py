@@ -1255,7 +1255,7 @@ def test_relancer_un_impaye(client, db_session, ecole, campagnes, monkeypatch):
 
     message = client.get(f"{url}/{dossier}/message").json()
     assert message["to"] == "sophie@test.fr" and message["minor"] is True
-    assert message["sender"] == "Mail de l’appli"
+    assert message["sender"].startswith("Mail de l’appli")
     corps = message["body"]
     assert corps.startswith("Bonjour Sophie Martin,")
     assert "le paiement de 80,00 € prévu le 5 octobre pour Lucas" in corps
