@@ -437,15 +437,51 @@ def minor(r: HelloAssoRegistration, today: date | None = None) -> bool:
     return years is not None and years < ADULT_AGE
 
 
+_GUARDIAN = re.compile(r"responsable|repr[ée]sentant|parent|tuteur|tutrice|p[èe]re|m[èe]re", re.I)
+
+
+def _plain(text: str) -> str:
+    import unicodedata
+
+    return " ".join(unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower().split())
+
+
+def guardian(r: HelloAssoRegistration, case: HelloAssoUnpaidCase) -> str | None:
+    """The name of a minor's legal guardian: the payer on HelloAsso when it
+    is not the student himself (on HelloAsso, a parent may fill in the
+    payer with the child's name), else the form's « responsable légal »
+    questions (first name, name, or the whole name)."""
+    payer = (r.payer_name or "").strip()
+    student = _plain(f"{case.first_name} {case.last_name}")
+    if payer and _plain(payer) not in (student, _plain(f"{case.last_name} {case.first_name}")):
+        return payer
+    first = last = whole = None
+    for a in r.answers or []:
+        name, answer = a.get("name") or "", str(a.get("answer") or "").strip()
+        if a.get("type") == "File" or not answer or not _GUARDIAN.search(name):
+            continue
+        if "@" in answer or sum(c.isdigit() for c in answer) >= 4 or _plain(answer) == student:
+            continue
+        if re.search(r"pr[ée]nom", name, re.I):
+            first = first or answer
+        elif re.search(r"\bnom\b", name, re.I):
+            last = last or answer
+        else:
+            whole = whole or answer
+    return " ".join(x for x in (first, last) if x) or whole
+
+
 def fill(text: str, case: HelloAssoUnpaidCase, r: HelloAssoRegistration | None, season: str, sign: str,
          today: date | None = None, iban: str | None = None, page: str | None = None, pay: bool = False,
          sms: bool = False) -> str:
     """The words of FIELDS for this person: « Bonjour Léa, » for an adult;
-    for a minor, the parent who paid on HelloAsso (« Bonjour Sophie
-    Martin, ») and « Léa » for the student."""
-    payer = (r.payer_name or "").strip() if r else ""
-    young = r is not None and minor(r, today)
-    hello = f"Bonjour {payer}," if young and payer else ("Bonjour," if young else f"Bonjour {case.first_name},")
+    for a minor, the legal guardian (guardian(): « Bonjour Sophie Martin, »,
+    or « Bonjour responsable légal de Léa, ») and « Léa » for the student."""
+    if r is not None and minor(r, today):
+        parent = guardian(r, case)
+        hello = f"Bonjour {parent}," if parent else f"Bonjour responsable légal de {case.first_name},"
+    else:
+        hello = f"Bonjour {case.first_name},"
     values = {
         "{bonjour}": hello,
         "{prénom}": case.first_name,
@@ -719,6 +755,15 @@ class RemindersReceiver:
         db.commit()
         return {"campaign": True, **cases(db, ecole_id, season_id)}
 
+    def _iban(self, db: Session, ecole: Ecole | None) -> str | None:
+        """The IBAN of solution 3: Admin › École's, else the current
+        account's in the Financier (bank connection)."""
+        if ecole is None or ecole.iban:
+            return ecole.iban if ecole else None
+        accounts = (self._ledger(db, ecole.id) or {}).get("accounts", [])
+        found = [a.get("iban") for a in accounts if a.get("iban") and a.get("kind") != "savings"]
+        return "".join(found[0].split()).upper() if found else None
+
     def _ledger(self, db: Session, ecole_id: int) -> dict | None:
         reader = getattr(self.sources, "ledger", None)
         try:
@@ -790,7 +835,7 @@ class RemindersReceiver:
         people = self._signers(db, ecole_id, case.season_id, s)
         box = next((b for b in self.mailboxes.list(db, ecole_id) if b["id"] == s.box_id), None)
         message = compose(db, case, s, people, saison.nom if saison else "", ecole.nom if ecole else "",
-                          iban=ecole.iban if ecole else None, app_url=app_url(ecole),
+                          iban=self._iban(db, ecole), app_url=app_url(ecole),
                           pay=school_keys(db, ecole_id) is not None)
         db.commit()  # the secret of the links
         return {

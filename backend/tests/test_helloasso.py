@@ -1371,6 +1371,14 @@ def test_relance_payer_et_repondre(client, db_session, ecole, campagnes, monkeyp
     assert [e["body"] for e in client.get(f"{url}/{dossiers['Tom']}").json()["log"] if e["kind"] == "paid"] == [
         "Payé par virement, vu dans les comptes le 20 novembre"]
 
+    # Sans IBAN dans Admin › École : celui du compte courant du Financier.
+    monkeypatch.setattr(main.core.helloasso_stats, "ledger", lambda db, org: {"rows": [], "accounts": [
+        {"kind": "savings", "iban": "FR7600000000000000000000001"},
+        {"kind": "checking", "iban": "FR76 3000 6000 0112 3456 7890 189"},
+    ]})
+    assert not ecole.iban
+    assert "IBAN FR76 3000 6000 0112 3456 7890 189" in client.get(f"{url}/{dossiers['Léa']}/message").json()["body"]
+
     # L'essai d'un lien de 1 €, puis son remboursement.
     crees.clear()
     assert client.post(f"/ecoles/{ecole.id}/helloasso/essai-paiement").json() == {
@@ -1408,3 +1416,29 @@ def test_page_d_un_impaye_sans_compte(client):
     assert client.post("/helloasso/r/inconnu/reponse?c=stop").status_code == 404
     assert client.get("/helloasso/r/inconnu/payer", follow_redirects=False).status_code == 404
     assert client.get("/ecoles/1/helloasso/relances").status_code == 401
+
+
+def test_relance_d_un_mineur_au_responsable_legal():
+    """Mineur : « Bonjour <responsable légal>, » : le payeur s'il n'est pas
+    l'élève, sinon les questions « responsable légal » du formulaire, sinon
+    « Bonjour responsable légal de Jélanie, »."""
+    from datetime import date
+
+    from helloasso.models import HelloAssoRegistration, HelloAssoUnpaidCase
+    from helloasso.reminders import fill
+
+    case = HelloAssoUnpaidCase(id=4, first_name="Jélanie", last_name="M'hadjou", amount=10000, due_date="2026-11-30",
+                               installment="2")
+    naissance = {"name": "Date de naissance", "answer": "05/11/2015"}
+
+    def bonjour(payeur, *reponses):
+        r = HelloAssoRegistration(payer_name=payeur, answers=[naissance, *reponses])
+        return fill("{bonjour}", case, r, "2026-2027", "", today=date(2026, 12, 1))
+
+    assert bonjour("Karim M'hadjou") == "Bonjour Karim M'hadjou,"
+    assert bonjour("Jelanie M'HADJOU") == "Bonjour responsable légal de Jélanie,"
+    assert bonjour("Jélanie M'hadjou", {"name": "Prénom du responsable légal", "answer": "Karim"},
+                   {"name": "Nom du responsable légal", "answer": "M'hadjou"},
+                   {"name": "Téléphone du responsable légal", "answer": "06 12 34 56 78"}) == "Bonjour Karim M'hadjou,"
+    assert bonjour("Jélanie M'hadjou", {"name": "Représentant légal", "answer": "Nadia Benali"}) == (
+        "Bonjour Nadia Benali,")

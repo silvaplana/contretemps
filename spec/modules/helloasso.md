@@ -259,7 +259,10 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   « Classer le dossier » (« Rouvrir le dossier » une fois classé). Table `helloasso_case_events`.
 - **Mail et SMS** : rempli depuis le modèle pour la personne, relu et modifiable avant de partir
   (« Envoyer », « Ouvrir dans le téléphone »). Au payeur gardé de HelloAsso ; mineur (date de
-  naissance du formulaire, moins de 18 ans) : « Bonjour <payeur>, », l'élève nommé par son prénom.
+  naissance du formulaire, moins de 18 ans) : « Bonjour <responsable légal>, », l'élève nommé par
+  son prénom (Seb, 1er décembre 2026). Le responsable légal : le payeur s'il n'a pas le nom de
+  l'élève, sinon les questions du formulaire qui parlent de responsable, représentant, parent ou
+  tuteur (prénom et nom), sinon « Bonjour responsable légal de <prénom>, ».
   Le mail est aussi compté dans le tableau des adhérents (§7.6).
 - **⋮ › Message de relance** (une fois par école, `helloasso_reminders`) : *De* « Mail de l'appli »
   ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
@@ -285,8 +288,8 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   connexion HelloAsso, la solution 2 et sa réponse disparaissent. L'école ne paie pas de frais.
 - **Solution 3** (Seb) : un virement sur l'IBAN d'Admin › École, seulement si les autres n'ont pas
   marché, avec un libellé propre au dossier, « COTISATION <NOM> R<n° du dossier> », à recopier
-  exactement : c'est lui que le relevé de banque montrera. Pas d'IBAN : la solution 3 disparaît.
-  À la lecture de la liste, un crédit des comptes du Financier dont le libellé porte « COTISATION
+  exactement : c'est lui que le relevé de banque montrera. Sans IBAN dans Admin › École, celui du
+  compte courant du Financier ; aucun des deux : la solution 3 disparaît. À la lecture de la liste, un crédit des comptes du Financier dont le libellé porte « COTISATION
   … R<n°> » et qui couvre le montant marque le dossier payé (« Payé par virement, vu dans les
   comptes le … »).
 - **Réponses en un clic** ({réponses}) : dans le mail, une ligne par réponse, un bouton dans le mail
