@@ -32,8 +32,9 @@ export default {
       value: 'helloasso-impayes',
       label: 'À encaisser',
       Ecran: Impayes,
-      // Pastille : les échéances dépassées sans paiement (Seb, 18 novembre 2026).
-      badge: (ecoleId) => api.impayes(ecoleId).then((r) => (r.campaign ? r.upcoming.filter((e) => e.overdue).length : 0)),
+      // Pastille : les impayés pas encore réglés (dossiers ouverts non payés, Seb 1er décembre 2026).
+      badge: (ecoleId) =>
+        api.dossiersImpayes(ecoleId).then((r) => r.cases.filter((d) => d.status.key !== 'paid').length),
     },
   ],
 }

@@ -1,6 +1,6 @@
 # AppBase — Module `helloasso`
 
-Version 1.9 du 18 novembre 2026 (§8.1 : le choix de la saison dans Éditer la saison ; §7.11 : étapes 6 à 10 faites ; §8.5 : étape 11 faite ; §8 : deux façons d'utiliser HelloAsso par saison, paiement par carte avec les clés de l'école ; §7 : adhérents entièrement imposés par HelloAsso, tableau repris de Sambo Admin, impayés, vérification, contact, résiliation). Décisions de Seb des 23, 26 et 27 octobre et du 18 novembre 2026. Repris de Sambo Admin
+Version 1.10 du 1er décembre 2026 (§7.4 bis : relancer les impayés ; §8.1 : le choix de la saison dans Éditer la saison ; §7.11 : étapes 6 à 10 faites ; §8.5 : étape 11 faite ; §8 : deux façons d'utiliser HelloAsso par saison, paiement par carte avec les clés de l'école ; §7 : adhérents entièrement imposés par HelloAsso, tableau repris de Sambo Admin, impayés, vérification, contact, résiliation). Décisions de Seb des 23, 26 et 27 octobre et du 18 novembre 2026. Repris de Sambo Admin
 (`silvaplana/test-python`, `backend/src/helloasso/`), qui lit HelloAsso en direct sans base ; ici on
 recopie en base et on synchronise. Maquette de la connexion :
 https://claude.ai/artifact/FhTWcRKXpVfdf9toaTSeXS. Socle : `spec/core.md` §4.3 et §9.3.
@@ -235,6 +235,55 @@ d'échéances dépassées sans paiement (`badge` des `adminTabs`).
 - Lu dans `helloasso_registrations` (paiements déjà recopiés), rien de plus en base. La liste par
   adhérent de Sambo Admin (Email, Total, Impayé) n'est plus montrée ; la route la donne encore
   (`members`).
+
+### 7.4 bis Relancer les impayés (Seb, 1er décembre 2026)
+
+Des 2e versements refusés à ASC. Maquette validée par Seb le 1er décembre 2026 :
+https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout admin, saison affichée.
+
+- **Dossier** : un par échéance dont la date est passée sans paiement (refusée, ou jamais tentée),
+  d'une adhésion non résiliée, ouvert à la lecture de l'écran (`helloasso_unpaid_cases`, clé saison +
+  `item_id` + numéro d'échéance). Il reste dans la liste, même payé, jusqu'à « Classer le dossier » ;
+  un dossier classé se rouvre.
+- **Liste « Impayés »** (à la place des lignes rouges) : nom, montant, « Paiement 2 du 5 oct. », statut,
+  boutons Mail et SMS (SMS sur téléphone). Statuts : Impayé, Relancé le …, Payé le … · à classer
+  (vu payé par la synchronisation, ou « Marquer comme payé »), Classé. En bas « Dossiers classés (n) ».
+  Pastille de l'onglet = dossiers ouverts pas encore payés. « 1. À payer à HelloAsso » garde les
+  échéances à venir, par mois.
+- **Dossier** (toucher le nom) : échéance, montant, statut ; Mail, SMS, ⋯ › « Marquer comme payé »
+  (virement, chèque, espèces) ; « Ajouter un commentaire », signé et daté par la personne connectée,
+  vu des seuls admins ; **Journal**, du plus récent au plus ancien (mails envoyés ou pas partis, SMS
+  préparés, commentaires, payé, classé, rouvert ; en bas le refus HelloAsso) ; bouton principal
+  « Classer le dossier » (« Rouvrir le dossier » une fois classé). Table `helloasso_case_events`.
+- **Mail et SMS** : rempli depuis le modèle pour la personne, relu et modifiable avant de partir
+  (« Envoyer », « Ouvrir dans le téléphone »). Au payeur gardé de HelloAsso ; mineur (date de
+  naissance du formulaire, moins de 18 ans) : « Bonjour <payeur>, », l'élève nommé par son prénom.
+  Le mail est aussi compté dans le tableau des adhérents (§7.6).
+- **⋮ › Message de relance** (une fois par école, `helloasso_reminders`) : *De* « Mail de l'appli »
+  ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
+  par* Trésorier·e et/ou Président·e, pris dans le Bureau de la saison (Admin › École ›
+  Administrateurs), nom, téléphone, mail ; objet, texte du mail, texte du SMS ; boutons « Insérer »
+  des mots remplis : {bonjour}, {prénom}, {élève}, {montant}, {date}, {saison}, {solution 1},
+  {solution 3}, {signature}. Modèle par défaut au « vous », tiré de la lettre de Seb.
+- **Solution 1** : « Régulariser mon paiement » dans le mail d'échec de HelloAsso ou l'espace
+  HelloAsso (Se connecter › Mes paiements). L'API ne donne pas ce lien personnel : le mail donne
+  l'adresse de HelloAsso et le chemin.
+- **Solution 3** (Seb) : un virement sur l'IBAN d'Admin › École, seulement si les autres n'ont pas
+  marché, avec un libellé propre au dossier, « COTISATION <NOM> R<n° du dossier> », à recopier
+  exactement : c'est lui que le relevé de banque montrera. Pas d'IBAN : la solution 3 disparaît.
+- **Lien** : les boîtes appartiennent au module Mail. Le module HelloAsso les attend dans
+  `core.helloasso_mailboxes` (`boxes`, `sender`, vides par défaut) ; Contretemps les branche dans
+  `helloasso_contretemps/adapter.py`.
+- Routes : `GET …/helloasso/relances`, `GET …/relances/{id}`, `GET …/relances/{id}/message`,
+  `POST …/relances/{id}/mail|sms|commentaire|paye|classer`, `DELETE …/relances/{id}/classer`,
+  `GET|PUT …/helloasso/message-de-relance`.
+- Étapes : 1. ci-dessus. 2. Solution 2 : lien de paiement personnel HelloAsso (Checkout, une fois,
+  montant de l'échéance ; « HelloAsso vous proposera une contribution volontaire à son
+  fonctionnement : vous pouvez la mettre à 0 € »), rapproché seul ; virement de la solution 3
+  rapproché seul par son libellé dans les comptes du Financier. 3. Quatre boutons de réponse en un
+  clic dans le mail (« J'ai régularisé sur HelloAsso par la solution 1 », « … par la solution 2 »,
+  « Je souhaite en parler à un membre du bureau », « J'arrête le club »), qui ne marquent rien payé
+  ni résilié ; réponses aux mails lues dans la boîte choisie, dans le journal.
 
 ### 7.5 Vérification des dossiers
 

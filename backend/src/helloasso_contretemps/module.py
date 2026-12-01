@@ -14,6 +14,7 @@ def mount(app, core) -> None:
     finances = getattr(core, "finances_client", None)
     core.helloasso_stats.ledger = adapter.ledger(finances) if finances is not None else None
     core.helloasso_stats.licences = adapter.licences
+    core.helloasso_mailboxes.boxes, core.helloasso_mailboxes.sender = adapter.mailboxes(core)
 
 
 MODULE = replace(HELLOASSO, mount=mount)

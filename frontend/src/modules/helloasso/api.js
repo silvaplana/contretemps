@@ -104,3 +104,27 @@ export const validerDossier = (ecoleId, ficheId) =>
   requete(`/ecoles/${ecoleId}/helloasso/adherents/${ficheId}/valider`, { method: 'POST' })
 export const devaliderDossier = (ecoleId, ficheId) =>
   requete(`/ecoles/${ecoleId}/helloasso/adherents/${ficheId}/valider`, { method: 'DELETE' })
+
+// Relancer les impayés (spec §7.4 bis) : un dossier par échéance dépassée.
+// → { campaign, cases: [{ id, member_id, first_name, last_name, amount, due_date, installment,
+//   status: { key, label }, mails, sms }], closed: [...] }
+const relances = (ecoleId) => `/ecoles/${ecoleId}/helloasso/relances`
+export const dossiersImpayes = (ecoleId) => requete(relances(ecoleId))
+// → la ligne + { email, has_phone, log: [{ kind, at, author, subject, body, error }] }
+export const dossierImpaye = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}`)
+// → { to, to_name, minor, subject, body, sms, sender } : rempli pour la personne.
+export const messageImpaye = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/message`)
+export const relancerParMail = (ecoleId, id, subject, message) =>
+  requete(`${relances(ecoleId)}/${id}/mail`, json('POST', { subject, message }))
+export const relancerParSms = (ecoleId, id, message) =>
+  requete(`${relances(ecoleId)}/${id}/sms`, json('POST', { message }))
+export const commenterImpaye = (ecoleId, id, text) =>
+  requete(`${relances(ecoleId)}/${id}/commentaire`, json('POST', { text }))
+export const marquerPaye = (ecoleId, id, text) => requete(`${relances(ecoleId)}/${id}/paye`, json('POST', { text }))
+export const classerDossier = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/classer`, { method: 'POST' })
+export const rouvrirDossier = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/classer`, { method: 'DELETE' })
+// « Message de relance » de l'école → { box_id, sign_treasurer, sign_president, subject, body, sms,
+//   boxes: [{ id, name, address }], board: { treasurer: [personne], president: [personne] }, fields }
+export const messageDeRelance = (ecoleId) => requete(`/ecoles/${ecoleId}/helloasso/message-de-relance`)
+export const reglerMessageDeRelance = (ecoleId, reglage) =>
+  requete(`/ecoles/${ecoleId}/helloasso/message-de-relance`, json('PUT', reglage))

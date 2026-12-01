@@ -171,3 +171,62 @@ class HelloAssoCheck(Base):
     model: Mapped[str | None] = mapped_column(String(60), nullable=True)
     cost: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     checked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class HelloAssoUnpaidCase(Base):
+    """The file of one unpaid instalment (spec §7.4 bis, Seb, 1 December
+    2026): opened when an instalment's day has passed without payment, kept
+    until « Classer le dossier », even once paid. `installment` is the
+    instalment's HelloAsso number (or its day when it has none)."""
+
+    __tablename__ = "helloasso_unpaid_cases"
+    __table_args__ = (UniqueConstraint("season_id", "item_id", "installment"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    season_id: Mapped[int] = mapped_column(ForeignKey("saisons.id"), nullable=False, index=True)
+    item_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    installment: Mapped[str] = mapped_column(String(20), nullable=False)
+    # A copy, readable if the member leaves HelloAsso.
+    first_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    last_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    due_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    opened_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    # Seen paid by the synchronisation.
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class HelloAssoCaseEvent(Base):
+    """One line of a file's log: « mail », « sms », « comment », « paid »,
+    « closed », « reopened ». `author`: the name of whoever did it."""
+
+    __tablename__ = "helloasso_case_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("helloasso_unpaid_cases.id"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    author: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    subject: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # A mail that did not leave.
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class HelloAssoReminder(Base):
+    """« Message de relance » of a school (one row at most): the mailbox it
+    is sent from (a box of the Messagerie's Mail; None: the app's mail),
+    who signs, and the preset mail and text message."""
+
+    __tablename__ = "helloasso_reminders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, unique=True)
+    box_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sign_treasurer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sign_president: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    sms: Mapped[str] = mapped_column(Text, nullable=False)
