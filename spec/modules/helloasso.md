@@ -294,8 +294,9 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   compte courant du Financier ; aucun des deux : la solution 3 disparaît. À la lecture de la liste, un crédit des comptes du Financier dont le libellé porte « COTISATION
   … R<n°> » et qui couvre le montant marque le dossier payé (« Payé par virement, vu dans les
   comptes le … »).
-- **Réponses en un clic** ({réponses}) : dans le mail, une ligne par réponse, un bouton dans le mail
-  de l'appli ; dans le SMS, un lien vers la page du dossier. Page publique, sans compte, secret dans
+- **Réponses en un clic** ({réponses}) : dans le mail, une ligne par réponse dans le texte, un bouton
+  dans sa version HTML (mail de l'appli comme boîte de Messages › Mail, qui envoie aussi en HTML) ;
+  « M'envoyer un essai » envoie le même mail à la personne connectée, sans rien au dossier ; dans le SMS, un lien vers la page du dossier. Page publique, sans compte, secret dans
   l'adresse (`helloasso_unpaid_cases.token`) : nom, montant, « Payer <montant> par carte », puis les
   quatre réponses. Un bouton du mail ouvre la page, qui envoie la réponse d'elle-même (un lecteur de
   mail qui ouvre les liens à l'avance ne répond pas). Une réponse ne marque rien payé ni résilié ;

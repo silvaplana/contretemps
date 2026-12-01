@@ -92,7 +92,16 @@ def _links(escaped: str) -> str:
         r"^- (.+?) : (https?://\S+)$", lambda m: f'<a href="{m[2]}" style="{BUTTON}">{m[1]}</a>', escaped,
         flags=re.M,
     )
-    return re.sub(r'(?<!href=")(https?://[^\s<]+)', r'<a href="\1">\1</a>', escaped)
+    # Not the punctuation that follows an address (« …helloasso.com, Se connecter »).
+    return re.sub(r'(?<!href=")(https?://[^\s<]*[^\s<.,;:!?)»])', r'<a href="\1">\1</a>', escaped)
+
+
+def html_of(text: str) -> str:
+    """The HTML of a mail: paragraphs, links, reply buttons."""
+    return "".join(
+        f"<p>{_links(html.escape(block)).replace(chr(10), '<br>')}</p>"
+        for block in re.split(r"\n\s*\n", text) if block.strip()
+    )
 
 
 def send_mail(db: Session, send: SendMail, r: HelloAssoRegistration, subject: str, text: str) -> HelloAssoMail:
@@ -106,10 +115,7 @@ def send_mail(db: Session, send: SendMail, r: HelloAssoRegistration, subject: st
     to = (r.payer_email or "").strip()
     if not to:
         raise ContactError("Cet adhérent n’a pas d’adresse email chez HelloAsso")
-    paragraphs = "".join(
-        f"<p>{_links(html.escape(block)).replace(chr(10), '<br>')}</p>"
-        for block in re.split(r"\n\s*\n", text) if block.strip()
-    )
+    paragraphs = html_of(text)
     mail = HelloAssoMail(
         org_id=r.org_id, item_id=r.item_id, first_name=r.first_name, last_name=r.last_name,
         to_email=to, subject=subject, body=text,
