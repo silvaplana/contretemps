@@ -6164,6 +6164,25 @@ tr.is-resiliee td.data-table__name button {
   gap: 6px;
   margin: 12px 0 4px;
 }
+.relance__editeur {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  height: auto;
+  cursor: text;
+}
+.relance__editeur--ligne {
+  white-space: normal;
+}
+/* Le même badge que le bouton « Insérer », dans le texte. */
+.relance__mot.relance__mot--texte {
+  display: inline-block;
+  min-height: 0;
+  padding: 0 6px;
+  line-height: 1.4;
+  cursor: default;
+  user-select: all;
+}
 .relance__mot {
   padding: 0 10px;
   border: 1px solid #d9b800;
