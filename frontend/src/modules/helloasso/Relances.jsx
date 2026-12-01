@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Modal from '../../components/Modal.jsx'
 import * as api from './api.js'
 import { dehors, useToast } from './Contact.jsx'
+import TexteAMots from './TexteAMots.jsx'
 
 // Relancer les impayés (spec/modules/helloasso.md §7.4 bis, maquette validée
 // par Seb le 1er décembre 2026 : https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G).
@@ -371,7 +372,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
   const [r, setR] = useState(null)
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
-  const champ = useRef(null)
+  const champs = { subject: useRef(null), body: useRef(null), sms: useRef(null) }
   const [dernier, setDernier] = useState('body')
   const [essai, setEssai] = useState(false)
 
@@ -384,13 +385,8 @@ export function MessageDeRelance({ ecoleId, onClose }) {
 
   const changer = (cle, valeur) => setR((x) => ({ ...x, [cle]: valeur }))
 
-  function inserer(mot) {
-    const el = champ.current
-    const texte = r[dernier]
-    const debut = el && el.dataset.cle === dernier ? el.selectionStart : texte.length
-    const fin = el && el.dataset.cle === dernier ? el.selectionEnd : texte.length
-    changer(dernier, texte.slice(0, debut) + mot + texte.slice(fin))
-  }
+  // Au curseur du dernier texte touché (objet, mail ou SMS).
+  const inserer = (mot) => champs[dernier].current?.inserer(mot)
 
   async function enregistrer() {
     setErreur('')
@@ -430,15 +426,15 @@ export function MessageDeRelance({ ecoleId, onClose }) {
       : 'Personne dans le Bureau de la saison (Admin › École › Administrateurs).'
 
   const zone = (cle, id, lignes) => (
-    <textarea
+    <TexteAMots
       id={id}
-      ref={dernier === cle ? champ : undefined}
-      data-cle={cle}
-      className="field-input relance__texte"
-      rows={lignes}
+      ref={champs[cle]}
       value={r[cle]}
+      mots={MOTS}
+      unLigne={cle === 'subject'}
+      lignes={lignes}
       onFocus={() => setDernier(cle)}
-      onChange={(e) => changer(cle, e.target.value)}
+      onChange={(valeur) => changer(cle, valeur)}
     />
   )
 
@@ -514,12 +510,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
           <label className="contact__lab" htmlFor="relance-modele-objet">
             Objet du mail
           </label>
-          <input
-            id="relance-modele-objet"
-            className="field-input"
-            value={r.subject}
-            onChange={(e) => changer('subject', e.target.value)}
-          />
+          {zone('subject', 'relance-modele-objet')}
           <div className="relance__mots">
             <span className="muted">Insérer :</span>
             {r.fields.map((mot) => (
@@ -537,11 +528,11 @@ export function MessageDeRelance({ ecoleId, onClose }) {
           </label>
           {zone('sms', 'relance-modele-sms', 4)}
           <p className="muted">
-            Les mots entre accolades sont remplis pour chaque personne. {'{bonjour}'} : « Bonjour Emma, » pour un
-            majeur ; pour un mineur, le nom du parent qui a payé sur HelloAsso. {'{solution 2}'} : un lien pour
-            payer le montant par carte, en une fois. {'{solution 3}'} : le virement, avec l’IBAN d’Admin › École et
-            un libellé propre au dossier, retrouvé tout seul dans les comptes. {'{réponses}'} : les 4 réponses en un
-            clic dans le mail, un lien vers elles dans le SMS.
+            Les badges sont remplis pour chaque personne ; touchez le texte puis un bouton Insérer pour en ajouter
+            un. Bonjour : « Bonjour Emma, » pour un majeur ; pour un mineur, son responsable légal. Solution 2 : un
+            lien pour payer le montant par carte, en une fois. Solution 3 : le virement, avec l’IBAN de l’école et
+            un libellé propre au dossier, retrouvé tout seul dans les comptes. Réponses en un clic : les 4 réponses
+            dans le mail, un lien vers elles dans le SMS.
           </p>
           <button type="button" className="btn btn--secondary" onClick={essayer} disabled={essai}>
             {essai ? 'Ouverture…' : 'Essayer un lien de paiement (1 €)'}

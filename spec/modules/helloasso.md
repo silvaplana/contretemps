@@ -268,7 +268,8 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
   par* Trésorier·e et/ou Président·e, pris dans le Bureau de la saison (Admin › École ›
   Administrateurs), nom, téléphone, mail ; objet, texte du mail, texte du SMS ; boutons « Insérer »
-  des mots remplis : {bonjour}, {prénom}, {élève}, {montant}, {date}, {saison}, {solution 1},
+  des mots remplis, montrés dans les textes par les mêmes badges (Seb, 1er décembre 2026 ; inséré au
+  curseur, effacé d'un coup), gardés en base entre accolades : {bonjour}, {prénom}, {élève}, {montant}, {date}, {saison}, {solution 1},
   {solution 2}, {solution 3}, {réponses}, {signature}. Modèle par défaut au « vous », tiré de la
   lettre de Seb. Un modèle enregistré avant le 1er décembre au soir n'a pas {solution 2} ni
   {réponses} : on les insère. Bouton « Essayer un lien de paiement (1 €) » : un vrai paiement par
