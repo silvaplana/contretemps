@@ -62,7 +62,7 @@ def mailboxes(core):
 
             def envoyer(w):
                 w.sender_name = ecole.nom if ecole else ""
-                return w.send(to=to, subject=subject, body=text)
+                return w.send(to=to, subject=subject, body=text, html=html)
 
             try:
                 core.mail_receiver._call(db, org_id, box_id, envoyer)

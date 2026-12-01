@@ -52,6 +52,7 @@ function Relancer({ ecoleId, dossier, kind, onClose, onFait }) {
   const [texte, setTexte] = useState('')
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
+  const [essaiFait, setEssaiFait] = useState('')
 
   useEffect(() => {
     api
@@ -63,6 +64,18 @@ function Relancer({ ecoleId, dossier, kind, onClose, onFait }) {
       })
       .catch((e) => setErreur(e.message))
   }, [ecoleId, dossier.id, kind])
+
+  // Le même mail, envoyé à soi-même pour voir les boutons ; rien au dossier.
+  async function essai() {
+    setErreur('')
+    setEssaiFait('')
+    try {
+      const { to } = await api.essaiMailImpaye(ecoleId, dossier.id, sujet, texte)
+      setEssaiFait(`Essai envoyé à ${to}. Un clic sur ses boutons répond pour ce dossier.`)
+    } catch (e) {
+      setErreur(e.message)
+    }
+  }
 
   async function partir() {
     setErreur('')
@@ -138,6 +151,12 @@ function Relancer({ ecoleId, dossier, kind, onClose, onFait }) {
         value={texte}
         onChange={(e) => setTexte(e.target.value)}
       />
+      {kind === 'mail' && (
+        <button type="button" className="btn btn--secondary" onClick={essai} disabled={!lu || envoi || !texte.trim()}>
+          M’envoyer un essai
+        </button>
+      )}
+      {essaiFait && <p className="muted">{essaiFait}</p>}
       <p className="muted">Le modèle se change dans ⋮ › Message de relance.</p>
       {erreur && <p className="login-screen__erreur">{erreur}</p>}
     </Modal>

@@ -28,7 +28,7 @@ from db import get_db
 
 from . import api
 from .checks import ADULT_AGE, age
-from .contact import ContactError, SendMail, phone, prepare_sms, send_mail
+from .contact import ContactError, SendMail, html_of, phone, prepare_sms, send_mail
 from .models import HelloAssoCaseEvent, HelloAssoRegistration, HelloAssoReminder, HelloAssoUnpaidCase
 from .stats import PAID, REFUNDED
 from .sync import is_cancelled
@@ -715,6 +715,7 @@ class RemindersReceiver:
         app.get(base + "/{case_id}/message")(self.message)
         app.post(base + "/{case_id}/mail")(self.mail)
         app.post(base + "/{case_id}/sms")(self.sms)
+        app.post(base + "/{case_id}/essai-mail")(self.essai_mail)
         app.post(base + "/{case_id}/commentaire")(self.commentaire)
         app.post(base + "/{case_id}/paye")(self.paye)
         app.post(base + "/{case_id}/classer")(self.classer)
@@ -870,6 +871,21 @@ class RemindersReceiver:
         if sent.error:
             raise HTTPException(status_code=502, detail=f"Le mail n’est pas parti : {sent.error}")
         return {"to": sent.to_email}
+
+    def essai_mail(self, ecole_id: int, case_id: int, data: CaseIn, db: Session = Depends(get_db),
+                   appelant: Compte = Depends(rbac.compte_appelant)):
+        """« M'envoyer un essai » : the same mail, to the person connected,
+        from the same box; nothing goes in the file."""
+        self._case(db, ecole_id, case_id, appelant)
+        to = next(iter(getattr(appelant, "emails", None) or []), None)
+        if not to:
+            raise HTTPException(status_code=422, detail="Votre fiche n’a pas d’adresse mail")
+        try:
+            self._send(db, ecole_id)(db, ecole_id, to, f"[Essai] {data.subject}".strip(), data.message,
+                                     html_of(data.message))
+        except Exception as erreur:  # noqa: BLE001 - shown as is
+            raise HTTPException(status_code=502, detail=f"Le mail n’est pas parti : {erreur}") from None
+        return {"to": to}
 
     def sms(self, ecole_id: int, case_id: int, data: CaseIn, db: Session = Depends(get_db),
             appelant: Compte = Depends(rbac.compte_appelant)):

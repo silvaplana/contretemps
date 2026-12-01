@@ -116,6 +116,9 @@ export const dossierImpaye = (ecoleId, id) => requete(`${relances(ecoleId)}/${id
 export const messageImpaye = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/message`)
 export const relancerParMail = (ecoleId, id, subject, message) =>
   requete(`${relances(ecoleId)}/${id}/mail`, json('POST', { subject, message }))
+// « M'envoyer un essai » : le même mail, à la personne connectée → { to }.
+export const essaiMailImpaye = (ecoleId, id, subject, message) =>
+  requete(`${relances(ecoleId)}/${id}/essai-mail`, json('POST', { subject, message }))
 export const relancerParSms = (ecoleId, id, message) =>
   requete(`${relances(ecoleId)}/${id}/sms`, json('POST', { message }))
 export const commenterImpaye = (ecoleId, id, text) =>

@@ -427,9 +427,11 @@ def build_message(
     in_reply_to: str = "",
     references: str = "",
     attachments: list[tuple[str, str, bytes]] = (),
+    html: str = "",
 ) -> tuple[EmailMessage, list[str]]:
     """Mail a envoyer et liste de tous ses destinataires (Cci comprise,
-    ajoutee par l'appelant). attachments : (nom, type, contenu)."""
+    ajoutee par l'appelant). attachments : (nom, type, contenu) ; html :
+    une version HTML en plus du texte (boutons d'une relance HelloAsso)."""
     to_list = parse_recipients(to)
     cc_list = parse_recipients(cc)
     if not to_list and not cc_list:
@@ -450,6 +452,8 @@ def build_message(
         message["In-Reply-To"] = in_reply_to.strip()
         message["References"] = (references.strip() + " " + in_reply_to.strip()).strip()
     message.set_content(body or "")
+    if html:
+        message.add_alternative(html, subtype="html")
     total = 0
     for name, content_type, data in attachments:
         total += len(data)
@@ -795,6 +799,7 @@ class Webmail:
         attachments: list[tuple[str, str, bytes]] = (),
         forward: tuple[str, int] | None = None,
         answered: tuple[str, int] | None = None,
+        html: str = "",
     ) -> dict:
         """Envoie par SMTP. forward : (dossier, UID) dont les pieces jointes
         sont reprises ; answered : (dossier, UID) marque "repondu"."""
@@ -811,7 +816,7 @@ class Webmail:
                 data, filename, content_type = attachment_from(raw, item["index"])
                 attachments.append((filename, content_type, data))
         message, recipients = build_message(
-            self.address, self.sender_name, to, cc, subject, body, in_reply_to, references, attachments
+            self.address, self.sender_name, to, cc, subject, body, in_reply_to, references, attachments, html
         )
         hidden = [address for _name, address in getaddresses(parse_recipients(bcc))]
         try:

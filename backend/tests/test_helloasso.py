@@ -1442,3 +1442,44 @@ def test_relance_d_un_mineur_au_responsable_legal():
                    {"name": "Téléphone du responsable légal", "answer": "06 12 34 56 78"}) == "Bonjour Karim M'hadjou,"
     assert bonjour("Jélanie M'hadjou", {"name": "Représentant légal", "answer": "Nadia Benali"}) == (
         "Bonjour Nadia Benali,")
+
+
+def test_relance_depuis_une_boite_avec_boutons():
+    """Depuis une boîte de Messages › Mail, la relance part aussi en HTML :
+    les réponses en un clic y sont des boutons ; la ponctuation qui suit
+    une adresse ne fait pas partie du lien."""
+    from helloasso.contact import _links
+    from mail.imap import build_message
+
+    message, _ = build_message("club@test.fr", "Club", "p@test.fr", subject="Rappel", body="texte",
+                               html='<p><a href="https://x/r/T?c=1">Bouton</a></p>')
+    assert message.get_body(("html",)).get_content().strip() == '<p><a href="https://x/r/T?c=1">Bouton</a></p>'
+    assert message.get_body(("plain",)).get_content().strip() == "texte"
+    assert _links("(https://www.helloasso.com, Se)") == '(<a href="https://www.helloasso.com">https://www.helloasso.com</a>, Se)'
+
+
+def test_relance_essai_a_soi_meme(client, db_session, ecole, campagnes, monkeypatch):
+    """« M'envoyer un essai » : le mail part à la personne connectée, en
+    HTML avec les boutons, et rien ne va au dossier."""
+    from app import main
+    from comptes import rbac
+    from comptes.models import Compte
+
+    impaye = {"amount": 8000, "date": "2026-10-05T10:00:00", "state": "Refused", "installment": 2}
+    _saison_imposee(client, ecole, monkeypatch, [{**_inscrit("1", "Léa", "Martin", "lea@test.fr"), "payments": [impaye]}])
+    url = f"/ecoles/{ecole.id}/helloasso/relances"
+    dossier = client.get(url).json()["cases"][0]["id"]
+    moi = Compte(ecole_id=ecole.id, nom="Richard", prenom="Seb")
+    db_session.add(moi)
+    db_session.flush()
+    moi.definir_emails("seb@test.fr")
+    db_session.commit()
+    main.app.dependency_overrides[rbac.compte_appelant] = lambda: moi
+    envoyes = []
+    monkeypatch.setattr(main.core.helloasso_receiver, "send_mail",
+                        lambda db, org, a, sujet, texte, html: envoyes.append((a, sujet, html)) or None)
+    texte = "Bonjour\n\nRépondez-nous en un clic :\n- J’arrête le club : https://x/r/T?c=stop"
+    assert client.post(f"{url}/{dossier}/essai-mail", json={"subject": "Rappel", "message": texte}).json() == {
+        "to": "seb@test.fr"}
+    assert envoyes[0][:2] == ("seb@test.fr", "[Essai] Rappel") and ">J’arrête le club</a>" in envoyes[0][2]
+    assert client.get(f"{url}/{dossier}").json()["mails"] == 0
