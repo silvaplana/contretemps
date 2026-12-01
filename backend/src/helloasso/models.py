@@ -196,6 +196,11 @@ class HelloAssoUnpaidCase(Base):
     # Seen paid by the synchronisation.
     paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # The secret of the links of the mail and the text message (pay by card,
+    # one-click replies), made with the first message.
+    token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    # The last HelloAsso payment link opened from it (solution 2).
+    checkout_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class HelloAssoCaseEvent(Base):

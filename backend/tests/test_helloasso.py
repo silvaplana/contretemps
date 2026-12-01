@@ -1287,6 +1287,104 @@ def test_relancer_un_impaye(client, db_session, ecole, campagnes, monkeypatch):
     assert client.post(f"{url}/{dossier}/paye", json={"text": "chèque"}).json()["log"][0]["body"] == "Payé : chèque"
 
 
+def test_relance_payer_et_repondre(client, db_session, ecole, campagnes, monkeypatch):
+    """Solution 2 : un lien de paiement par carte du montant de l'échéance,
+    vérifié auprès de HelloAsso au retour ; les 4 réponses en un clic (page
+    publique, aussi pour le SMS) ; les réponses lues dans la boîte ; le
+    virement de la solution 3 retrouvé dans les comptes par son libellé ;
+    l'essai d'un lien de 1 €, remboursable."""
+    from app import main
+    from helloasso import reminders
+
+    impaye = {"amount": 8000, "date": "2026-10-05T10:00:00", "state": "Refused", "installment": 2}
+    lea = {**_inscrit("1", "Léa", "Martin", "lea@test.fr"), "payments": [impaye]}
+    tom = {**_inscrit("2", "Tom", "Petit", "tom@test.fr"), "payments": [{**impaye}]}
+    _saison_imposee(client, ecole, monkeypatch, [lea, tom])
+    url = f"/ecoles/{ecole.id}/helloasso/relances"
+    dossiers = {c["first_name"]: c["id"] for c in client.get(url).json()["cases"]}
+
+    message = client.get(f"{url}/{dossiers['Léa']}/message").json()
+    corps = message["body"]
+    jeton = corps.split("/api/helloasso/r/")[1].split("/payer")[0]
+    assert f"/api/helloasso/r/{jeton}/payer" in corps and "vous pouvez la mettre à 0 €" in corps
+    assert f"- Je souhaite en parler à un membre du bureau : " in corps and f"/r/{jeton}?c=stop" in corps
+    assert f"Pour payer ou nous répondre : " in message["sms"] and f"/r/{jeton}" in message["sms"]
+    assert "{" not in corps and "{" not in message["sms"]
+    assert client.get("/helloasso/r/inconnu").status_code == 404
+
+    # La page : payer par carte, ou répondre. Le lien d'un bouton du mail
+    # n'enregistre rien tant que la page n'a pas envoyé la réponse.
+    page = client.get(f"/helloasso/r/{jeton}").text
+    assert "Payer 80,00 € par carte" in page and page.count("<form") == 4
+    assert "document.getElementById('f').submit()" in client.get(f"/helloasso/r/{jeton}?c=bureau").text
+    assert client.get(url).json()["cases"][0]["status"]["label"] == "Impayé"
+    assert client.post(f"/helloasso/r/{jeton}/reponse?c=x").status_code == 422
+    for _ in range(2):
+        assert "membre du bureau" in client.post(f"/helloasso/r/{jeton}/reponse?c=bureau").text
+    fiche = client.get(f"{url}/{dossiers['Léa']}").json()
+    assert fiche["status"]["label"] == "A répondu : veut en parler au bureau"
+    assert [e["kind"] for e in fiche["log"]] == ["reply", "refused"]
+
+    # Solution 2 : un lien neuf à chaque clic, payé seulement si HelloAsso le dit.
+    crees, intentions = [], {}
+    monkeypatch.setattr(reminders.api, "create_checkout", lambda *a, **k: crees.append((a, k)) or {
+        "id": 77, "redirectUrl": "https://helloasso.test/paiement"})
+    monkeypatch.setattr(reminders.api, "get_checkout", lambda cid, sec, slug, i: intentions[i])
+    aller = client.get(f"/helloasso/r/{jeton}/payer", follow_redirects=False)
+    assert aller.status_code == 303 and aller.headers["location"] == "https://helloasso.test/paiement"
+    (montant, nom), options = crees[0][0][3:5], crees[0][1]
+    assert montant == 8000 and "Léa Martin" in nom and options["metadata"] == {"unpaid_case": dossiers["Léa"]}
+    assert options["return_url"].endswith(f"/api/helloasso/r/{jeton}/retour")
+    payee = {"order": {"payments": [{"id": 9, "state": "Authorized"}]}}
+    intentions[5] = {**payee, "metadata": {"unpaid_case": dossiers["Tom"]}}
+    assert "pas encore confirmé" in client.get(f"/helloasso/r/{jeton}/retour?checkoutIntentId=5").text
+    intentions[77] = {**payee, "metadata": {"unpaid_case": str(dossiers["Léa"])}}
+    assert "bien reçu" in client.get(f"/helloasso/r/{jeton}/retour?checkoutIntentId=77").text
+    fiche = client.get(f"{url}/{dossiers['Léa']}").json()
+    assert fiche["status"]["key"] == "paid" and fiche["log"][0]["body"] == "Payé par carte avec le lien de paiement"
+    assert "Ce paiement est réglé" in client.get(f"/helloasso/r/{jeton}").text
+
+    # Réponse par mail, lue dans la boîte choisie (après le premier mail).
+    boite = {"id": 3, "name": "Club", "address": "club@test.fr"}
+    mailboxes = main.core.helloasso_mailboxes
+    monkeypatch.setattr(mailboxes, "boxes", lambda db, org: [boite])
+    monkeypatch.setattr(mailboxes, "sender", lambda box: lambda db, org, a, sujet, texte, html: None)
+    monkeypatch.setattr(mailboxes, "replies", lambda db, org, box, adresses: [
+        {"from": "tom@test.fr", "subject": "Re: Rappel", "date": "2099-01-01T10:00:00+00:00", "snippet": "Je paie jeudi"},
+        {"from": "tom@test.fr", "subject": "Ancien", "date": "2000-01-01T10:00:00+00:00", "snippet": "Avant"},
+    ])
+    reglage = client.get(f"/ecoles/{ecole.id}/helloasso/message-de-relance").json()
+    client.put(f"/ecoles/{ecole.id}/helloasso/message-de-relance", json={
+        **{k: reglage[k] for k in ("sign_treasurer", "sign_president", "subject", "body", "sms")}, "box_id": 3})
+    client.post(f"{url}/{dossiers['Tom']}/mail", json={"subject": "Rappel", "message": "Bonjour"})
+    lignes = {c["first_name"]: c for c in client.get(url).json()["cases"]}
+    assert lignes["Tom"]["status"]["label"] == "A répondu : par mail"
+    recu = client.get(f"{url}/{dossiers['Tom']}").json()["log"][0]
+    assert (recu["kind"], recu["subject"], recu["body"]) == ("received", "Re: Rappel", "Je paie jeudi")
+
+    # Solution 3 : le virement au bon libellé, vu dans les comptes.
+    monkeypatch.setattr(main.core.helloasso_stats, "ledger", lambda db, org: {"rows": [
+        {"date": "2026-11-20", "amount": 80.0, "label": f"VIR SEPA M PETIT COTISATION PETIT R{dossiers['Tom']}"},
+    ]})
+    fiche = {c["first_name"]: c for c in client.get(url).json()["cases"]}["Tom"]
+    assert fiche["status"]["key"] == "paid"
+    assert [e["body"] for e in client.get(f"{url}/{dossiers['Tom']}").json()["log"] if e["kind"] == "paid"] == [
+        "Payé par virement, vu dans les comptes le 20 novembre"]
+
+    # L'essai d'un lien de 1 €, puis son remboursement.
+    crees.clear()
+    assert client.post(f"/ecoles/{ecole.id}/helloasso/essai-paiement").json() == {
+        "url": "https://helloasso.test/paiement"}
+    assert crees[0][0][3] == 100 and crees[0][1]["metadata"] == {"trial": ecole.id}
+    intentions[78] = {**payee, "metadata": {"trial": ecole.id}}
+    assert "Rembourser l’essai" in client.get(f"/helloasso/essai/{ecole.id}/retour?checkoutIntentId=78").text
+    rembourses = []
+    monkeypatch.setattr(reminders.api, "refund", lambda cid, sec, paiement: rembourses.append(paiement))
+    assert "Essai remboursé" in client.post(f"/helloasso/essai/{ecole.id}/rembourser?checkoutIntentId=78").text
+    assert "pas un essai" in client.post(f"/helloasso/essai/{ecole.id}/rembourser?checkoutIntentId=77").text
+    assert rembourses == [9]
+
+
 def test_message_de_relance(client, db_session, ecole, campagnes, monkeypatch):
     """Réglé une fois pour l'école ; une boîte inconnue est refusée."""
     _saison_imposee(client, ecole, monkeypatch, [_inscrit("1", "Léa", "Martin", "p@test.fr")])
@@ -1300,3 +1398,13 @@ def test_message_de_relance(client, db_session, ecole, campagnes, monkeypatch):
     assert client.get(url).json()["sign_president"] is True
     assert client.put(url, json={**nouveau, "box_id": 99}).status_code == 422
     assert client.put(url, json={**nouveau, "body": " "}).status_code == 422
+
+
+@pytest.mark.rbac_reel
+def test_page_d_un_impaye_sans_compte(client):
+    """La page ouverte depuis le mail ou le SMS de relance ne demande pas
+    de connexion : seul le secret de l'adresse compte."""
+    assert client.get("/helloasso/r/inconnu").status_code == 404
+    assert client.post("/helloasso/r/inconnu/reponse?c=stop").status_code == 404
+    assert client.get("/helloasso/r/inconnu/payer", follow_redirects=False).status_code == 404
+    assert client.get("/ecoles/1/helloasso/relances").status_code == 401

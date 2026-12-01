@@ -128,3 +128,6 @@ export const rouvrirDossier = (ecoleId, id) => requete(`${relances(ecoleId)}/${i
 export const messageDeRelance = (ecoleId) => requete(`/ecoles/${ecoleId}/helloasso/message-de-relance`)
 export const reglerMessageDeRelance = (ecoleId, reglage) =>
   requete(`/ecoles/${ecoleId}/helloasso/message-de-relance`, json('PUT', reglage))
+// Un vrai lien de paiement de 1 € pour l'essayer → { url } (page HelloAsso).
+export const essayerLienDePaiement = (ecoleId) =>
+  requete(`/ecoles/${ecoleId}/helloasso/essai-paiement`, { method: 'POST' })

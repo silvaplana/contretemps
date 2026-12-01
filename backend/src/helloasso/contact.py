@@ -79,6 +79,22 @@ def delete_template(db: Session, org_id: int, kind: str, template_id: int) -> li
 # --- Mail and text message ---
 
 
+BUTTON = (
+    "display:inline-block;margin:4px 0;padding:12px 16px;border:1px solid #111;border-radius:10px;"
+    "color:#111;text-decoration:none;font-size:17px"
+)
+
+
+def _links(escaped: str) -> str:
+    """Links clickable in the HTML of a mail; a line « - Label : link »
+    (the one-click replies of a reminder) becomes a button."""
+    escaped = re.sub(
+        r"^- (.+?) : (https?://\S+)$", lambda m: f'<a href="{m[2]}" style="{BUTTON}">{m[1]}</a>', escaped,
+        flags=re.M,
+    )
+    return re.sub(r'(?<!href=")(https?://[^\s<]+)', r'<a href="\1">\1</a>', escaped)
+
+
 def send_mail(db: Session, send: SendMail, r: HelloAssoRegistration, subject: str, text: str) -> HelloAssoMail:
     """Mails the payer of this membership: the address kept from HelloAsso,
     never one given by the screen. A failure is logged too."""
@@ -91,7 +107,8 @@ def send_mail(db: Session, send: SendMail, r: HelloAssoRegistration, subject: st
     if not to:
         raise ContactError("Cet adhérent n’a pas d’adresse email chez HelloAsso")
     paragraphs = "".join(
-        f"<p>{html.escape(block).replace(chr(10), '<br>')}</p>" for block in re.split(r"\n\s*\n", text) if block.strip()
+        f"<p>{_links(html.escape(block)).replace(chr(10), '<br>')}</p>"
+        for block in re.split(r"\n\s*\n", text) if block.strip()
     )
     mail = HelloAssoMail(
         org_id=r.org_id, item_id=r.item_id, first_name=r.first_name, last_name=r.last_name,

@@ -7,6 +7,9 @@ membership (`item_id`, HelloAsso number)."""
 
 from __future__ import annotations
 
+import re
+import secrets
+from html import escape
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -14,6 +17,7 @@ from datetime import date, datetime, timezone
 from comptes import Compte, rbac
 from ecoles.models import Ecole
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from saisons import Saison, saison_courante_id
 from saisons.portee import saison_demandee
@@ -22,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from db import get_db
 
+from . import api
 from .checks import ADULT_AGE, age
 from .contact import ContactError, SendMail, phone, prepare_sms, send_mail
 from .models import HelloAssoCaseEvent, HelloAssoRegistration, HelloAssoReminder, HelloAssoUnpaidCase
@@ -36,8 +41,48 @@ SOLUTION_1 = (
 )
 
 # The words filled for each person, as the screen inserts them.
-FIELDS = ("{bonjour}", "{prénom}", "{élève}", "{montant}", "{date}", "{saison}", "{solution 1}", "{solution 3}",
-          "{signature}")
+FIELDS = ("{bonjour}", "{prénom}", "{élève}", "{montant}", "{date}", "{saison}", "{solution 1}", "{solution 2}",
+          "{solution 3}", "{réponses}", "{signature}")
+
+# The one-click replies (Seb, 1 December 2026): they mark nothing paid or
+# stopped, they only tell the club. {key: (button, status)}.
+REPLIES = {
+    "1": ("J’ai régularisé sur HelloAsso par la solution 1", "régularisé par la solution 1"),
+    "2": ("J’ai régularisé sur HelloAsso par la solution 2", "régularisé par la solution 2"),
+    "bureau": ("Je souhaite en parler à un membre du bureau", "veut en parler au bureau"),
+    "stop": ("J’arrête le club", "arrête le club"),
+}
+
+# Seb's trial of a payment link (« Essayer un lien de paiement »): 1 €.
+TRIAL_AMOUNT = 100
+
+
+def solution_2(amount: str, url: str | None) -> str:
+    """A payment link of the app, by card in one go (HelloAsso Checkout)."""
+    if not url:
+        return ""
+    return (
+        f"Solution 2 : payez {amount} par carte, en une fois, avec ce lien : {url}\n"
+        "HelloAsso vous proposera une contribution volontaire à son fonctionnement : vous pouvez la mettre à 0 €. "
+        "N’utilisez pas ce lien si vous avez déjà fait la solution 1."
+    )
+
+
+def offered(pay: bool) -> dict:
+    """The replies offered: solution 2 only when the school can make a
+    payment link."""
+    return {key: value for key, value in REPLIES.items() if pay or key != "2"}
+
+
+def replies_text(url: str | None, sms: bool = False, pay: bool = False) -> str:
+    """The one-click replies: one line per button in the mail, one link to
+    the page of the buttons in the text message."""
+    if not url:
+        return ""
+    if sms:
+        return f"Pour payer ou nous répondre : {url}" if pay else f"Pour nous répondre : {url}"
+    lines = [f"- {button} : {url}?c={key}" for key, (button, _) in offered(pay).items()]
+    return "\n".join(["Répondez-nous en un clic :", *lines])
 
 
 def reference(case) -> str:
@@ -71,7 +116,11 @@ Pour continuer les cours, merci de régulariser votre situation avant la prochai
 
 {solution 1}
 
+{solution 2}
+
 {solution 3}
+
+{réponses}
 
 Si vous avez décidé d'arrêter, merci de nous le confirmer en répondant à ce mail, afin que nous puissions clôturer votre dossier et libérer votre place.
 
@@ -82,7 +131,7 @@ Merci de votre compréhension.
 {signature}"""
 DEFAULT_SMS = (
     "{bonjour} le paiement de {montant} prévu le {date} pour {élève} a été refusé. Merci de le régulariser "
-    "dans votre espace HelloAsso (Mes paiements › Régulariser mon paiement). {signature}"
+"dans votre espace HelloAsso (Mes paiements › Régulariser mon paiement). {réponses} {signature}"
 )
 
 # Bureau functions that can sign, as groups/board.py names them.
@@ -117,11 +166,14 @@ def day(iso: str | None) -> str:
 class Mailboxes:
     """The school's mailboxes, from the Messagerie's Mail (another module,
     plugged by the app, helloasso_contretemps): `boxes(db, org_id)` ->
-    [{id, name, address}], `sender(box_id)` -> a SendMail through that box.
+    [{id, name, address}], `sender(box_id)` -> a SendMail through that box,
+    `replies(db, org_id, box_id, addresses)` -> the mails received in that
+    box from these addresses [{from, subject, date, snippet}].
     Empty: only the app's mail."""
 
     boxes: Callable[[Session, int], list[dict]] | None = None
     sender: Callable[[int], SendMail] | None = None
+    replies: Callable[[Session, int, int, list[str]], list[dict]] | None = None
 
     def list(self, db: Session, org_id: int) -> list[dict]:
         return self.boxes(db, org_id) if self.boxes else []
@@ -130,10 +182,30 @@ class Mailboxes:
 # --- Files ---
 
 
-def refresh(db: Session, org_id: int, season_id: int, today: date | None = None) -> None:
+def transfers(ledger: dict | None) -> dict[int, tuple[str, float]]:
+    """The transfers of solution 3 seen in the accounts, by their label
+    (« COTISATION MARTIN R12 », reference()): {file id: (day, euros)}."""
+    import unicodedata
+
+    found: dict[int, tuple[str, float]] = {}
+    for row in (ledger or {}).get("rows", []):
+        amount = row.get("amount") or 0
+        if amount <= 0:
+            continue
+        label = unicodedata.normalize("NFKD", str(row.get("label") or "")).encode("ascii", "ignore").decode().upper()
+        match = re.search(r"COTISATION\b.*?\bR\s?(\d+)\b", label)
+        if match:
+            case_id = int(match[1])
+            day_, total = found.get(case_id, (row.get("date") or "", 0.0))
+            found[case_id] = (min(day_, row.get("date") or day_), total + amount)
+    return found
+
+
+def refresh(db: Session, org_id: int, season_id: int, today: date | None = None, ledger: dict | None = None) -> None:
     """Opens a file for each instalment whose day has passed without payment
     (refused, or never tried) of a membership not cancelled, and notes the
-    open files paid since. No commit."""
+    open files paid since: on HelloAsso, or by a transfer with the label of
+    the file in the Financier's accounts (`ledger`). No commit."""
     today_iso = (today or date.today()).isoformat()
     cases = {
         (c.item_id, c.installment): c
@@ -168,6 +240,14 @@ def refresh(db: Session, org_id: int, season_id: int, today: date | None = None)
                 db.add(case)
                 cases[(r.item_id, case.installment)] = case
     db.flush()
+    seen = transfers(ledger)
+    for case in cases.values():
+        found = seen.get(case.id)
+        if found and case.paid_at is None and found[1] * 100 >= case.amount:
+            case.paid_at = _now()
+            db.add(HelloAssoCaseEvent(case_id=case.id, kind="paid",
+                                      body=f"Payé par virement, vu dans les comptes le {day(found[0])}"))
+    db.flush()
 
 
 def _events(db: Session, case_ids: list[int]) -> dict[int, list[HelloAssoCaseEvent]]:
@@ -184,12 +264,17 @@ def _events(db: Session, case_ids: list[int]) -> dict[int, list[HelloAssoCaseEve
 
 
 def status(case: HelloAssoUnpaidCase, events: list[HelloAssoCaseEvent]) -> dict:
-    """{key, label}: « Classé », « Payé · à classer », « Relancé le … » or
-    « Impayé »."""
+    """{key, label}: « Classé », « Payé · à classer », « A répondu : … »,
+    « Relancé le … » or « Impayé »."""
     if case.closed_at is not None:
         return {"key": "closed", "label": "Classé"}
     if case.paid_at is not None:
         return {"key": "paid", "label": f"Payé le {day(case.paid_at.isoformat())} · à classer"}
+    answers = [e for e in events if e.kind in ("reply", "received")]
+    if answers:
+        last = answers[-1]
+        said = REPLIES[last.subject][1] if last.kind == "reply" and last.subject in REPLIES else "par mail"
+        return {"key": "replied", "label": f"A répondu : {said}"}
     sent = [e for e in events if (e.kind == "mail" and not e.error) or e.kind == "sms"]
     if sent:
         return {"key": "reminded", "label": f"Relancé le {day(sent[-1].at.isoformat())}"}
@@ -353,7 +438,8 @@ def minor(r: HelloAssoRegistration, today: date | None = None) -> bool:
 
 
 def fill(text: str, case: HelloAssoUnpaidCase, r: HelloAssoRegistration | None, season: str, sign: str,
-         today: date | None = None, iban: str | None = None) -> str:
+         today: date | None = None, iban: str | None = None, page: str | None = None, pay: bool = False,
+         sms: bool = False) -> str:
     """The words of FIELDS for this person: « Bonjour Léa, » for an adult;
     for a minor, the parent who paid on HelloAsso (« Bonjour Sophie
     Martin, ») and « Léa » for the student."""
@@ -368,7 +454,9 @@ def fill(text: str, case: HelloAssoUnpaidCase, r: HelloAssoRegistration | None, 
         "{date}": day(case.due_date),
         "{saison}": season,
         "{solution 1}": SOLUTION_1,
+        "{solution 2}": solution_2(euros(case.amount), f"{page}/payer" if page and pay else None),
         "{solution 3}": solution_3(iban, euros(case.amount), reference(case)),
+        "{réponses}": replies_text(page, sms, pay),
         "{signature}": sign,
     }
     for word, value in values.items():
@@ -376,21 +464,35 @@ def fill(text: str, case: HelloAssoUnpaidCase, r: HelloAssoRegistration | None, 
     # A solution left empty (no IBAN) leaves no hole.
     while "\n\n\n" in text:
         text = text.replace("\n\n\n", "\n\n")
-    return text.strip()
+    return re.sub(r"  +", " ", text).strip()
+
+
+def page(case: HelloAssoUnpaidCase, app_url: str | None) -> str | None:
+    """The file's public page (replies, payment by card), its secret made
+    the first time."""
+    if not app_url:
+        return None
+    if case.token is None:
+        case.token = secrets.token_urlsafe(16)
+    return f"{app_url}/api/helloasso/r/{case.token}"
 
 
 def compose(db: Session, case: HelloAssoUnpaidCase, s: HelloAssoReminder, people: list[dict], season: str,
-            school: str, iban: str | None = None, today: date | None = None) -> dict:
+            school: str, iban: str | None = None, today: date | None = None, app_url: str | None = None,
+            pay: bool = False) -> dict:
     """The mail and the text message for this file, ready to be read again
-    and changed."""
+    and changed. `app_url`: the school's address, for the links of the
+    file's page (one-click replies); `pay`: the school's HelloAsso keys can
+    make a payment link (solution 2)."""
     r = registration(db, case)
+    url = page(case, app_url)
     return {
         "to": r.payer_email if r else None,
         "to_name": ((r.payer_name or "").strip() or f"{case.first_name} {case.last_name}") if r else "",
         "minor": bool(r and minor(r, today)),
         "subject": fill(s.subject, case, r, season, "", today),
-        "body": fill(s.body, case, r, season, signature(people, school), today, iban),
-        "sms": fill(s.sms, case, r, season, signature(people, school, sms=True), today),
+        "body": fill(s.body, case, r, season, signature(people, school), today, iban, url, pay),
+        "sms": fill(s.sms, case, r, season, signature(people, school, sms=True), today, page=url, pay=pay, sms=True),
     }
 
 
@@ -440,6 +542,89 @@ def mark_paid(db: Session, case: HelloAssoUnpaidCase, author: str, how: str) -> 
     db.flush()
 
 
+def reply(db: Session, case: HelloAssoUnpaidCase, key: str) -> None:
+    """A one-click reply of the member: noted in the file (twice the same
+    in a row, once), it marks nothing paid or stopped."""
+    if key not in REPLIES:
+        raise ContactError("Réponse inconnue")
+    last = db.scalar(
+        select(HelloAssoCaseEvent)
+        .where(HelloAssoCaseEvent.case_id == case.id, HelloAssoCaseEvent.kind == "reply")
+        .order_by(HelloAssoCaseEvent.id.desc())
+    )
+    if last is not None and last.subject == key:
+        return
+    r = registration(db, case)
+    db.add(HelloAssoCaseEvent(case_id=case.id, kind="reply", subject=key, body=REPLIES[key][0],
+                              author=(r.payer_name or "").strip() if r else ""))
+    db.flush()
+
+
+def received(db: Session, rows: list[HelloAssoUnpaidCase], found: list[dict]) -> None:
+    """Notes in each open file the mails received from its payer after the
+    first reminder mail (`found`: Mailboxes.replies), each once."""
+    for case in rows:
+        r = registration(db, case)
+        address = (r.payer_email or "").strip().lower() if r else ""
+        events = _events(db, [case.id]).get(case.id, [])
+        mails = [e.at for e in events if e.kind == "mail" and not e.error]
+        if not address or not mails:
+            continue
+        known = {(e.subject, e.at) for e in events if e.kind == "received"}
+        for m in found:
+            if (m.get("from") or "").lower() != address:
+                continue
+            try:
+                at = datetime.fromisoformat(m["date"]).astimezone(timezone.utc).replace(tzinfo=None)
+            except (KeyError, TypeError, ValueError):
+                continue
+            subject = (m.get("subject") or "")[:255]
+            if at > mails[0] and (subject, at) not in known:
+                db.add(HelloAssoCaseEvent(case_id=case.id, kind="received", author=m["from"], subject=subject,
+                                          body=m.get("snippet") or "", at=at))
+                known.add((subject, at))
+    db.flush()
+
+
+def school_keys(db: Session, org_id: int) -> tuple[str, str, str] | None:
+    """(client_id, secret, slug) of the school's HelloAsso connection, any
+    season choice; None when not connected."""
+    from .campaign import Campaigns
+    from .connection import Connection
+
+    connection = Connection.row(db, org_id)
+    if connection is None or not connection.active:
+        return None
+    try:
+        return Campaigns._keys(connection)
+    except api.HelloAssoError:
+        return None
+
+
+def pay_by_card(db: Session, case: HelloAssoUnpaidCase, intent: dict) -> bool:
+    """Notes the file paid when this HelloAsso checkout is its own and paid
+    (solution 2). No commit."""
+    if str((intent.get("metadata") or {}).get("unpaid_case")) != str(case.id) or api.checkout_paid(intent) is None:
+        return False
+    if case.paid_at is None:
+        case.paid_at = _now()
+        db.add(HelloAssoCaseEvent(case_id=case.id, kind="paid", body="Payé par carte avec le lien de paiement"))
+        db.flush()
+    return True
+
+
+def check_checkouts(db: Session, org_id: int, rows: list[HelloAssoUnpaidCase]) -> None:
+    """The payment links opened and not yet seen paid (a payer who closed
+    the page before coming back)."""
+    waiting = [c for c in rows if c.checkout_id and c.paid_at is None and c.closed_at is None]
+    keys = school_keys(db, org_id) if waiting else None
+    for case in waiting if keys else []:
+        try:
+            pay_by_card(db, case, api.get_checkout(*keys, case.checkout_id))
+        except api.HelloAssoError as erreur:
+            print(f"HelloAsso, dossier d'impayé {case.id} : lien de paiement illisible ({erreur})")
+
+
 def close(db: Session, case: HelloAssoUnpaidCase, author: str, closed: bool) -> None:
     """« Classer le dossier », or reopen it."""
     if (case.closed_at is not None) == closed:
@@ -473,11 +658,15 @@ class ReminderIn(BaseModel):
 class RemindersReceiver:
     """Every admin, the shown season (like the rest of À encaisser)."""
 
-    def __init__(self, app: FastAPI, helloasso, mailboxes: Mailboxes) -> None:
+    def __init__(self, app: FastAPI, helloasso, mailboxes: Mailboxes, sources=None) -> None:
         """`helloasso`: the HelloAssoReceiver (its campaigns and the core's
-        mail service, `send_mail`)."""
+        mail service, `send_mail`); `sources`: the statistics' Sources (the
+        Financier's accounts, for the transfers of solution 3)."""
         self.helloasso = helloasso
         self.mailboxes = mailboxes
+        self.sources = sources
+        # Last reading of the replies in the box, by school (every 5 min).
+        self._read_at: dict[int, float] = {}
         base = "/ecoles/{ecole_id}/helloasso/relances"
         app.get(base)(self.liste)
         app.get("/ecoles/{ecole_id}/helloasso/message-de-relance")(self.reglage)
@@ -490,6 +679,14 @@ class RemindersReceiver:
         app.post(base + "/{case_id}/paye")(self.paye)
         app.post(base + "/{case_id}/classer")(self.classer)
         app.delete(base + "/{case_id}/classer")(self.rouvrir)
+        app.post("/ecoles/{ecole_id}/helloasso/essai-paiement")(self.essai)
+        # Public pages, opened from the mail or the text message (no login).
+        app.get("/helloasso/r/{token}", response_class=HTMLResponse)(self.public_page)
+        app.post("/helloasso/r/{token}/reponse", response_class=HTMLResponse)(self.public_reply)
+        app.get("/helloasso/r/{token}/payer")(self.public_pay)
+        app.get("/helloasso/r/{token}/retour", response_class=HTMLResponse)(self.public_paid)
+        app.get("/helloasso/essai/{ecole_id}/retour", response_class=HTMLResponse)(self.essai_retour)
+        app.post("/helloasso/essai/{ecole_id}/rembourser", response_class=HTMLResponse)(self.essai_rembourser)
 
     @staticmethod
     def _author(appelant: Compte) -> str:
@@ -513,9 +710,42 @@ class RemindersReceiver:
         season_id = self._season(db, ecole_id)
         if season_id is None:
             return {"campaign": False, "cases": [], "closed": []}
-        refresh(db, ecole_id, season_id)
+        refresh(db, ecole_id, season_id, ledger=self._ledger(db, ecole_id))
+        rows = list(db.scalars(select(HelloAssoUnpaidCase).where(
+            HelloAssoUnpaidCase.org_id == ecole_id, HelloAssoUnpaidCase.season_id == season_id
+        )))
+        check_checkouts(db, ecole_id, rows)
+        self._replies(db, ecole_id, rows)
         db.commit()
         return {"campaign": True, **cases(db, ecole_id, season_id)}
+
+    def _ledger(self, db: Session, ecole_id: int) -> dict | None:
+        reader = getattr(self.sources, "ledger", None)
+        try:
+            return reader(db, ecole_id) if reader else None
+        except Exception as erreur:  # noqa: BLE001 (the list never depends on it)
+            print(f"HelloAsso, impayés de l'école {ecole_id} : comptes illisibles ({erreur})")
+            return None
+
+    def _replies(self, db: Session, ecole_id: int, rows: list[HelloAssoUnpaidCase]) -> None:
+        """The replies arrived in the chosen box, read at most every 5 min."""
+        import time
+
+        s = settings(db, ecole_id)
+        open_ = [c for c in rows if c.closed_at is None and c.paid_at is None]
+        if s.box_id is None or self.mailboxes.replies is None or not open_:
+            return
+        if time.monotonic() - self._read_at.get(ecole_id, -1e9) < 300:
+            return
+        self._read_at[ecole_id] = time.monotonic()
+        addresses = sorted({(r.payer_email or "").strip().lower() for c in open_
+                            if (r := registration(db, c)) is not None and r.payer_email})
+        try:
+            found = self.mailboxes.replies(db, ecole_id, s.box_id, addresses)
+        except Exception as erreur:  # noqa: BLE001 (the list never depends on it)
+            print(f"HelloAsso, impayés de l'école {ecole_id} : boîte illisible ({erreur})")
+            return
+        received(db, open_, found)
 
     def dossier(self, ecole_id: int, case_id: int, db: Session = Depends(get_db),
                 appelant: Compte = Depends(rbac.compte_appelant)):
@@ -559,9 +789,12 @@ class RemindersReceiver:
         saison = db.get(Saison, case.season_id)
         people = self._signers(db, ecole_id, case.season_id, s)
         box = next((b for b in self.mailboxes.list(db, ecole_id) if b["id"] == s.box_id), None)
+        message = compose(db, case, s, people, saison.nom if saison else "", ecole.nom if ecole else "",
+                          iban=ecole.iban if ecole else None, app_url=app_url(ecole),
+                          pay=school_keys(db, ecole_id) is not None)
+        db.commit()  # the secret of the links
         return {
-            **compose(db, case, s, people, saison.nom if saison else "", ecole.nom if ecole else "",
-                      iban=ecole.iban if ecole else None),
+            **message,
             "sender": f"{box['name'] or box['address']} ({box['address']})" if box else "Mail de l’appli",
         }
 
@@ -630,3 +863,175 @@ class RemindersReceiver:
         close(db, case, self._author(appelant), False)
         db.commit()
         return detail(db, case)
+
+    # --- Seb's trial of a payment link (Message de relance) ---
+
+    def essai(self, ecole_id: int, db: Session = Depends(get_db), appelant: Compte = Depends(rbac.compte_appelant)):
+        """A real payment of 1 € to the school, by card, to see the link
+        work; the page HelloAsso comes back to offers to refund it."""
+        rbac.require_admin(appelant, ecole_id)
+        keys = school_keys(db, ecole_id)
+        if keys is None:
+            raise HTTPException(status_code=409, detail="HelloAsso n’est pas connecté (Admin › École › Connexions)")
+        base = app_url(db.get(Ecole, ecole_id))
+        try:
+            intent = api.create_checkout(
+                *keys, TRIAL_AMOUNT, "Essai du lien de paiement", back_url=base, error_url=base,
+                return_url=f"{base}/api/helloasso/essai/{ecole_id}/retour", metadata={"trial": ecole_id},
+            )
+        except api.HelloAssoError as erreur:
+            raise HTTPException(status_code=502, detail=str(erreur)) from None
+        return {"url": intent["redirectUrl"]}
+
+    def _trial(self, db: Session, ecole_id: int, checkout_id: int) -> tuple[tuple, int | None]:
+        keys = school_keys(db, ecole_id)
+        if keys is None:
+            raise api.HelloAssoError("HelloAsso n’est plus connecté")
+        intent = api.get_checkout(*keys, checkout_id)
+        if str((intent.get("metadata") or {}).get("trial")) != str(ecole_id):
+            raise api.HelloAssoError("Ce paiement n’est pas un essai")
+        return keys, api.checkout_paid(intent)
+
+    def essai_retour(self, ecole_id: int, checkoutIntentId: int = 0, db: Session = Depends(get_db)):  # noqa: N803
+        base = app_url(db.get(Ecole, ecole_id))
+        try:
+            _keys, payment = self._trial(db, ecole_id, checkoutIntentId)
+        except api.HelloAssoError as erreur:
+            return _html("Essai du lien de paiement", f"<p>{escape(str(erreur))}</p>", base)
+        if payment is None:
+            return _html("Essai du lien de paiement", "<p>Le paiement n’est pas passé.</p>", base)
+        return _html("L’essai a marché", (
+            f"<p>{euros(TRIAL_AMOUNT)} payé par carte : il arrive dans l’espace HelloAsso de l’association.</p>"
+            f"<form method='post' action='rembourser?checkoutIntentId={checkoutIntentId}'>"
+            "<button class='main'>Rembourser l’essai</button></form>"
+        ), base)
+
+    def essai_rembourser(self, ecole_id: int, checkoutIntentId: int = 0, db: Session = Depends(get_db)):  # noqa: N803
+        base = app_url(db.get(Ecole, ecole_id))
+        try:
+            keys, payment = self._trial(db, ecole_id, checkoutIntentId)
+            if payment is None:
+                raise api.HelloAssoError("Le paiement n’est pas passé : rien à rembourser.")
+            api.refund(*keys[:2], payment)
+        except api.HelloAssoError as erreur:
+            return _html("Remboursement", (
+                f"<p>{escape(str(erreur))}</p><p>Vous pouvez aussi le rembourser dans l’espace HelloAsso de "
+                "l’association.</p>"
+            ), base)
+        return _html("Essai remboursé", f"<p>HelloAsso rembourse {euros(TRIAL_AMOUNT)} sur la carte.</p>", base)
+
+    # --- The file's public page (mail, text message) ---
+
+    def _by_token(self, db: Session, token: str) -> HelloAssoUnpaidCase:
+        case = db.scalar(select(HelloAssoUnpaidCase).where(HelloAssoUnpaidCase.token == token)) if token else None
+        if case is None:
+            raise HTTPException(status_code=404, detail="Lien inconnu")
+        return case
+
+    def public_page(self, token: str, c: str = "", db: Session = Depends(get_db)):
+        case = self._by_token(db, token)
+        ecole = db.get(Ecole, case.org_id)
+        title = ecole.nom if ecole else "Cotisation"
+        head = f"<p>{escape(case.first_name)} {escape(case.last_name)} · paiement de {euros(case.amount)} du {day(case.due_date)}</p>"
+        if case.paid_at is not None:
+            return _html(title, head + "<p><b>Ce paiement est réglé. Merci !</b></p>")
+        if c in REPLIES:
+            # From a button of the mail: sent at once by the page (a mail
+            # reader that opens the links in advance does not answer).
+            return _html(title, head + (
+                f"<form id='f' method='post' action='{token}/reponse?c={c}'><p>Votre réponse :</p>"
+                f"<button class='main'>{escape(REPLIES[c][0])}</button></form>"
+                "<script>document.getElementById('f').submit()</script>"
+            ))
+        body = head
+        pay = school_keys(db, case.org_id) is not None
+        if pay:
+            body += (
+                f"<a class='main' href='{token}/payer'>Payer {euros(case.amount)} par carte</a>"
+                "<p class='small'>HelloAsso vous proposera une contribution volontaire à son fonctionnement : "
+                "vous pouvez la mettre à 0 €. N’utilisez pas ce lien si vous avez déjà régularisé dans votre "
+                "espace HelloAsso.</p>"
+            )
+        body += "<p>Ou répondez-nous :</p>" + "".join(
+            f"<form method='post' action='{token}/reponse?c={key}'><button>{escape(button)}</button></form>"
+            for key, (button, _) in offered(pay).items()
+        )
+        return _html(title, body)
+
+    def public_reply(self, token: str, c: str = "", db: Session = Depends(get_db)):
+        case = self._by_token(db, token)
+        try:
+            reply(db, case, c)
+        except ContactError as erreur:
+            raise HTTPException(status_code=422, detail=str(erreur)) from None
+        db.commit()
+        ecole = db.get(Ecole, case.org_id)
+        return _html(ecole.nom if ecole else "Merci", (
+            f"<p>Merci, votre réponse est transmise au club :</p><p><b>{escape(REPLIES[c][0])}</b></p>"
+        ))
+
+    def public_pay(self, token: str, db: Session = Depends(get_db)):
+        """A fresh HelloAsso checkout for the amount of the instalment, then
+        HelloAsso's page (a link of HelloAsso lasts only a little while)."""
+        case = self._by_token(db, token)
+        page_url = f"{app_url(db.get(Ecole, case.org_id))}/api/helloasso/r/{token}"
+        keys = school_keys(db, case.org_id)
+        if case.paid_at is not None or keys is None:
+            return RedirectResponse(page_url, status_code=303)
+        saison = db.get(Saison, case.season_id)
+        name = f"Cotisation {saison.nom if saison else ''} de {case.first_name} {case.last_name}"
+        try:
+            intent = api.create_checkout(
+                *keys, case.amount, " ".join(name.split()), back_url=page_url, error_url=page_url,
+                return_url=f"{page_url}/retour", metadata={"unpaid_case": case.id},
+            )
+        except api.HelloAssoError as erreur:
+            raise HTTPException(status_code=502, detail=str(erreur)) from None
+        case.checkout_id = intent["id"]
+        db.commit()
+        return RedirectResponse(intent["redirectUrl"], status_code=303)
+
+    def public_paid(self, token: str, checkoutIntentId: int = 0, db: Session = Depends(get_db)):  # noqa: N803
+        """HelloAsso comes back here: the payment is checked with HelloAsso,
+        never trusted from the address."""
+        case = self._by_token(db, token)
+        ecole = db.get(Ecole, case.org_id)
+        title = ecole.nom if ecole else "Cotisation"
+        keys = school_keys(db, case.org_id)
+        paid = False
+        if keys is not None and checkoutIntentId:
+            try:
+                paid = pay_by_card(db, case, api.get_checkout(*keys, checkoutIntentId))
+            except api.HelloAssoError:
+                paid = False
+        db.commit()
+        if paid:
+            return _html(title, f"<p><b>Merci, votre paiement de {euros(case.amount)} est bien reçu.</b></p>")
+        return _html(title, "<p>Le paiement n’est pas encore confirmé par HelloAsso.</p>"
+                            f"<a class='main' href='../{token}'>Revenir</a>")
+
+
+def app_url(ecole: Ecole | None) -> str:
+    """The school's address (Admin › École › Personnalisation)."""
+    from auth.mails import MailsAcces
+
+    return MailsAcces().appli(ecole.sous_domaine if ecole else None, ecole.nature if ecole else None)
+
+
+STYLE = (
+    "body{font-family:system-ui,sans-serif;font-size:18px;max-width:520px;margin:0 auto;padding:16px;color:#111}"
+    "h1{font-size:24px}button,.main{display:block;width:100%;box-sizing:border-box;min-height:52px;margin:10px 0;"
+    "padding:12px;border:1px solid #111;border-radius:10px;background:#fff;font-size:18px;text-align:center;"
+    "color:#111;text-decoration:none}.main{background:#111;color:#fff;font-weight:700}.small{font-size:17px;"
+    "color:#555}"
+)
+
+
+def _html(title: str, body: str, back: str | None = None) -> HTMLResponse:
+    link = f"<p><a href='{escape(back)}'>Revenir à l’appli</a></p>" if back else ""
+    return HTMLResponse(
+        "<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<meta name='robots' content='noindex'><title>{escape(title)}</title><style>{STYLE}</style></head>"
+        f"<body><h1>{escape(title)}</h1>{body}{link}</body></html>"
+    )

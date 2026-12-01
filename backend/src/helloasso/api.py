@@ -337,3 +337,50 @@ def cancel_order(client_id: str, client_secret: str, order_id: str) -> None:
         )
     if not reponse.ok:
         raise HelloAssoError(f"HelloAsso a refusé la résiliation ({reponse.status_code}) : {reponse.text[:200]}")
+
+
+def _send(method: str, path: str, client_id: str, client_secret: str, body: dict | None = None) -> dict:
+    token = _cached_token(client_id, client_secret)
+    reponse = _une_fois_de_plus(
+        lambda: requests.request(
+            method, f"{_base()}{path}", headers={"Authorization": f"Bearer {token}"}, json=body, timeout=DELAI
+        )
+    )
+    if reponse.status_code in (401, 403):
+        _TOKENS.pop(client_id, None)
+        raise HelloAssoError("Ces clés n’ont pas le droit de faire cela sur HelloAsso.")
+    if not reponse.ok:
+        raise HelloAssoError(f"HelloAsso a répondu par une erreur ({reponse.status_code}) : {reponse.text[:200]}")
+    return reponse.json() if reponse.content else {}
+
+
+def create_checkout(client_id: str, client_secret: str, slug: str, amount: int, item_name: str,
+                    back_url: str, error_url: str, return_url: str, metadata: dict) -> dict:
+    """A payment of `amount` cents in one go (HelloAsso Checkout): {id,
+    redirectUrl}. HelloAsso offers the payer a voluntary contribution to
+    its running costs, which he can set to 0 €; the school pays no fee."""
+    return _send("POST", f"/v5/organizations/{slug}/checkout-intents", client_id, client_secret, {
+        "totalAmount": amount, "initialAmount": amount, "itemName": item_name[:250],
+        "backUrl": back_url, "errorUrl": error_url, "returnUrl": return_url,
+        "containsDonation": False, "metadata": metadata,
+    })
+
+
+def get_checkout(client_id: str, client_secret: str, slug: str, checkout_id: int) -> dict:
+    """The truth on a checkout (never the return of the browser): its
+    `metadata`, and its `order` once paid."""
+    return _send("GET", f"/v5/organizations/{slug}/checkout-intents/{checkout_id}", client_id, client_secret)
+
+
+def checkout_paid(intent: dict) -> int | None:
+    """The id of the paid payment of a checkout, or None."""
+    for p in (intent.get("order") or {}).get("payments") or []:
+        if p.get("state") in ("Authorized", "Registered"):
+            return p.get("id")
+    return None
+
+
+def refund(client_id: str, client_secret: str, payment_id: int) -> None:
+    """Refunds a payment (`POST /v5/payments/{id}/refund`, RefundManagement
+    right of the key)."""
+    _send("POST", f"/v5/payments/{payment_id}/refund?sendRefundMail=true", client_id, client_secret)

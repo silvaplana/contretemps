@@ -99,7 +99,7 @@ Statistiques de la saison (saison imposée par HelloAsso)
 - En haut « À encaisser », « Rafraîchir » (recopie depuis HelloAsso puis relit) et le chiffre « Doit
   encore arriver sur le compte » (partie 1 + partie 2).
 - « Impayés » : une ligne par échéance dépassée sans paiement (nom, montant, « Paiement 2 du 5 oct. »,
-  statut Impayé / Relancé le … / Payé le … · à classer), boutons ✉ Mail et 💬 SMS (téléphone). En bas
+  statut Impayé / Relancé le … / A répondu : … / Payé le … · à classer), boutons ✉ Mail et 💬 SMS (téléphone). En bas
   « Dossiers classés (n) ».
 - Toucher le nom ouvre le dossier : ✉ Mail, 💬 SMS, ⋯ › Marquer comme payé (virement, chèque,
   espèces), « Ajouter un commentaire » (signé, daté), Journal, bouton « Classer le dossier » (ou
@@ -108,7 +108,12 @@ Statistiques de la saison (saison imposée par HelloAsso)
   « Envoyer » / « Ouvrir dans le téléphone ».
 - Menu ⋮ de l'en-tête › « Message de relance » : De (Mail de l'appli ou une boîte de Messages ›
   Mail), Signé par (Trésorier·e, Président·e du Bureau), Objet, Texte du mail, Texte du SMS, boutons
-  « Insérer » (Bonjour, montant, date, élève, solution 1, solution 3, signature…), Enregistrer.
+  « Insérer » (Bonjour, montant, date, élève, solution 1, solution 2, solution 3, réponses en un clic,
+  signature…), bouton « Essayer un lien de paiement (1 €) », Enregistrer.
+- Payé par carte (solution 2) ou par virement au bon libellé (solution 3) : le dossier passe seul à
+  « Payé ». Les réponses en un clic et les mails reçus dans la boîte choisie vont au Journal.
+- L'adhérent, depuis le mail ou le SMS, ouvre une page sans compte : « Payer … par carte » et les
+  4 réponses.
 - « 1. À payer à HelloAsso » : les échéances à venir, par mois. « Aucune échéance à payer. »
 - « 2. HelloAsso doit verser au compte » : « Virement en route » et « Gardé par HelloAsso » (versé
   vers le 10 du mois suivant).
