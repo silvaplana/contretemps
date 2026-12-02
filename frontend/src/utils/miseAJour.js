@@ -62,3 +62,69 @@ export async function verifierServeur(fetchNatif) {
   changer(true)
   attendre(fetchNatif)
 }
+
+// --- Ligne « Chargement… » / « Pas de réseau, nouvel essai… » (Seb,
+// 2 décembre 2026, maquette https://claude.ai/artifact/L54MbtQLvznGT7TUcSWNVc).
+// Chaque lecture (GET) vers notre API est suivie (voir api/identite.js).
+// Rien la première seconde (souvent tout arrive avant) ; au-delà,
+// « Chargement… » ; une demande échouée et toujours rien au bout de 5 s :
+// « Pas de réseau, nouvel essai… » (les relances de utils/reessayer.js
+// tournent en fond). La première réponse du serveur efface tout.
+
+const enCours = new Map()
+let numero = 0
+let echecDepuis = null
+let dernierEchec = 0
+let attente = ''
+let minuteur = null
+const abonnesAttente = new Set()
+
+export const etatAttente = () => attente
+
+export function surAttente(rappel) {
+  abonnesAttente.add(rappel)
+  return () => abonnesAttente.delete(rappel)
+}
+
+function calculer() {
+  // Plus aucun essai depuis 40 s (les relances ont lieu au moins toutes
+  // les 30 s) : rien ne réessaie plus, la ligne s'efface.
+  if (echecDepuis !== null && !enCours.size && Date.now() - dernierEchec > 40000) echecDepuis = null
+  const debuts = [...enCours.values()]
+  if (echecDepuis !== null) debuts.push(echecDepuis)
+  if (!debuts.length) return ''
+  const depuis = Date.now() - Math.min(...debuts)
+  if (depuis < 1000) return ''
+  return echecDepuis !== null && depuis >= 5000 ? 'reseau' : 'chargement'
+}
+
+function rafraichir() {
+  const etat = calculer()
+  if (etat !== attente) {
+    attente = etat
+    abonnesAttente.forEach((rappel) => rappel(etat))
+  }
+  if (!enCours.size && echecDepuis === null) {
+    clearInterval(minuteur)
+    minuteur = null
+  }
+}
+
+export function debutLecture() {
+  numero += 1
+  enCours.set(numero, Date.now())
+  if (!minuteur) minuteur = setInterval(rafraichir, 250)
+  return numero
+}
+
+// `repondu` : le serveur a répondu, même par une erreur ; sinon pas de
+// réponse du tout (réseau coupé) ; null : abandonnée par l'écran.
+export function finLecture(id, repondu) {
+  enCours.delete(id)
+  if (repondu) echecDepuis = null
+  else if (repondu === false) {
+    dernierEchec = Date.now()
+    if (echecDepuis === null) echecDepuis = dernierEchec
+  }
+  rafraichir()
+}

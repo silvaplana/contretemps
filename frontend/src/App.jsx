@@ -29,6 +29,7 @@ import { chargerTauxChange } from './utils/euros.js'
 import { useTeleversementsTermines } from './utils/videoUploads.js'
 import BandeauInstallation from './components/BandeauInstallation.jsx'
 import BandeauMiseAJour from './components/BandeauMiseAJour.jsx'
+import LigneChargement from './components/LigneChargement.jsx'
 import BandeauNotifications from './components/BandeauNotifications.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import Header from './components/Header.jsx'
@@ -362,6 +363,9 @@ function App() {
   // chargées de façon async via api/<domaine>.js (voir api/README.md) —
   // rechargées à chaque connexion, pas seulement au montage.
   const [eleves, setEleves] = useState([])
+  // École dont les élèves sont arrivés : avant, « Élèves » sans nombre,
+  // jamais un faux 0 (Seb, 2 décembre 2026).
+  const [elevesChargesPour, setElevesChargesPour] = useState(null)
   const [professeurs, setProfesseurs] = useState([])
   const [cours, setCours] = useState([])
   const [groupes, setGroupes] = useState([])
@@ -631,6 +635,7 @@ function App() {
       .then((liste) => {
         if (!liste.length) journalAppli.noter('GET', `/eleves?ecole_id=${ecoleId}`, '0 élève reçu')
         setEleves(liste)
+        setElevesChargesPour(ecoleId)
       })
       .catch(() => {})
     reessayer(() => profsApi.lister(ecoleId)).then(setProfesseurs).catch(() => {})
@@ -1130,6 +1135,7 @@ function App() {
     return (
       <div className="login-screen">
         <BandeauMiseAJour />
+        <LigneChargement />
         <div className="login-screen__brand">
           <Logo size={110} />
           <h1>{apparenceApi.ENSEIGNES[apparenceApi.apparenceActuelle().enseigne]?.nom ?? 'Contretemps'}</h1>
@@ -1267,6 +1273,7 @@ function App() {
             : undefined
         }
       />
+      <LigneChargement />
 
       {/* Consultation d'une ancienne saison (spec §2.6), rappel toujours
           visible, sur tous les écrans. */}
@@ -1311,6 +1318,7 @@ function App() {
         {activeTab === 'admin' && isAdmin(activeUser) && (
           <AdminScreen
             eleves={eleves}
+            elevesCharges={elevesChargesPour === ecole.id}
             setEleves={setEleves}
             professeurs={professeurs}
             setProfesseurs={setProfesseurs}
