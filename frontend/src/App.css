@@ -6332,3 +6332,44 @@ tr.is-resiliee td.data-table__name button {
   font-weight: 700;
   opacity: 1;
 }
+
+/* Le serveur tarde (LigneChargement.jsx, Seb 2/12/2026) : une ligne sous le
+   bandeau du haut, « Chargement… » puis « Pas de réseau, nouvel essai… ». */
+.ligne-chargement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 17px;
+}
+.ligne-chargement svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.ligne-chargement__roue {
+  animation: ligne-chargement-tourne 0.9s linear infinite;
+}
+@keyframes ligne-chargement-tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* À la place du nombre d'élèves tant qu'il n'est pas arrivé : jamais « 0 ». */
+.nombre-attente {
+  display: inline-block;
+  width: 28px;
+  height: 12px;
+  margin-left: 6px;
+  border-radius: 6px;
+  background: currentColor;
+  opacity: 0.35;
+  animation: nombre-attente-pulse 1.2s ease-in-out infinite;
+}
+@keyframes nombre-attente-pulse {
+  50% {
+    opacity: 0.15;
+  }
+}

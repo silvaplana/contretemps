@@ -102,6 +102,11 @@ ouverture sans réseau (téléphone qui se réveille, mise en ligne en cours) ef
   revient dans une minute » (au lieu d'écrans vides), `/health` est relu toutes les 3 s, et au retour
   l'appli se recharge seule (sans recharger si une saisie est en cours : les listes sont relues).
   Téléphone hors réseau : pas de bandeau.
+- **Ligne d'attente** (Seb, 2/12/2026, maquette https://claude.ai/artifact/L54MbtQLvznGT7TUcSWNVc) :
+  une lecture du serveur qui tarde fait apparaître sous le bandeau du haut, après 1 s, « Chargement… »
+  (petite roue) ; une lecture restée sans réponse et toujours rien au bout de 5 s : « Pas de réseau,
+  nouvel essai… » (les relances tournent en fond). Rien la première seconde. Admin : « Élèves » sans
+  nombre (un petit gris) tant que la liste n'est pas arrivée, jamais « 0 ».
 - **Mise en ligne sans coupure** (Seb, 21/11/2026) : le Caddy du conteneur frontend fait attendre les
   demandes `/api` jusqu'à 90 s pendant que le backend redémarre (`lb_try_duration`), au lieu de
   répondre en erreur. Le bandeau ci-dessus ne reste que pour une coupure plus longue.

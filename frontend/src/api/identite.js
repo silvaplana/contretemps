@@ -15,7 +15,7 @@
 import { ENTETE_SAISON, lireSaisonConsultee, signalerSaison } from './saison.js'
 import { compteEnCours, jetonEnCours, lireEcoleChoisie, remplacerJeton } from './session.js'
 import * as journal from '../utils/journalAppli.js'
-import { verifierServeur } from '../utils/miseAJour.js'
+import { debutLecture, finLecture, verifierServeur } from '../utils/miseAJour.js'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 export const ENTETE_COMPTE = 'X-Compte-Id'
@@ -54,8 +54,11 @@ export function installerIdentiteAppelant() {
     const methode = options.method ?? (entree instanceof Request ? entree.method : 'GET')
     const chemin = url.slice(url.indexOf(BASE_URL) + BASE_URL.length) || url
     const aNoter = !chemin.startsWith(journal.CHEMIN_JOURNAL)
+    // Ligne « Chargement… » (voir utils/miseAJour.js) : les lectures seules.
+    const lecture = aNoter && methode.toUpperCase() === 'GET' ? debutLecture() : null
     return fetchNatif(entree, { ...options, headers: entetes }).then(
       (reponse) => {
+        if (lecture) finLecture(lecture, true)
         // Session prolongée (30 jours glissants) : le serveur remet de temps
         // en temps un jeton neuf, qui remplace l'ancien.
         const renouvele = reponse.headers.get(ENTETE_JETON_RENOUVELE)
@@ -68,6 +71,7 @@ export function installerIdentiteAppelant() {
         return reponse
       },
       (erreur) => {
+        if (lecture) finLecture(lecture, erreur?.name === 'AbortError' ? null : false)
         // Abandon voulu par l'écran (AbortController) : pas un problème.
         if (erreur?.name !== 'AbortError') verifierServeur(fetchNatif)
         if (aNoter && erreur?.name !== 'AbortError') journal.noter(methode, chemin, `pas de réponse (${erreur?.message ?? erreur})`)

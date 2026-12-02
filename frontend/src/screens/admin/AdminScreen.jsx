@@ -26,6 +26,7 @@ const SUB_TABS = [
 // autres écrans (Présence, Chorégraphie, Vidéo...) via App.jsx.
 export default function AdminScreen({
   eleves,
+  elevesCharges = true,
   setEleves,
   professeurs,
   setProfesseurs,
@@ -63,15 +64,26 @@ export default function AdminScreen({
   // Tout est relu quand on change de saison affichée (Seb, 19 novembre 2026).
   const saisonId = useSaisonConsultee()?.id ?? null
   const [imposee, setImposee] = useState(null)
+  const [imposeeChargee, setImposeeChargee] = useState(false)
   const [compteImpose, setCompteImpose] = useState(null)
   useEffect(() => {
     if (!ecole?.id) return
     setCompteImpose(null)
+    setImposeeChargee(false)
     reessayer(() => listeImposee(ecole.id))
       .then(setImposee)
       .catch(() => setImposee(null))
+      .finally(() => setImposeeChargee(true))
   }, [ecole?.id, saisonId])
-  const nombreEleves = compteImpose ?? (imposee ? imposee.liste.compte(imposee.donnees, eleves) : eleves.length)
+  // null tant que la liste n'est pas arrivée : un gris à la place du
+  // nombre, jamais « 0 » (Seb, 2 décembre 2026).
+  const nombreEleves =
+    compteImpose ??
+    (!elevesCharges || !imposeeChargee
+      ? null
+      : imposee
+        ? imposee.liste.compte(imposee.donnees, eleves)
+        : eleves.length)
   // Repart du dernier sous-onglet affiché sur cet appareil.
   const [subTab, setSubTab] = useState(() => {
     const dernier = sessionApi.lireEcran('admin')
@@ -98,7 +110,15 @@ export default function AdminScreen({
   // (Personnalisation de l'application > Vocabulaire).
   const { motEcole, motEleves, motProfs, motCours } = useApparence()
   const sousOnglets = useMemo(() => {
-    const mots = { ecole: motEcole, eleves: `${motEleves} (${nombreEleves})`, professeurs: motProfs, cours: motCours }
+    const mots = { ecole: motEcole, eleves:
+        nombreEleves === null ? (
+          <>
+            {motEleves}
+            <span className="nombre-attente" aria-label="chargement" />
+          </>
+        ) : (
+          `${motEleves} (${nombreEleves})`
+        ), professeurs: motProfs, cours: motCours }
     const libelle = ({ value, label }) => ({
       value,
       label: pastilles[value] > 0 ? (
