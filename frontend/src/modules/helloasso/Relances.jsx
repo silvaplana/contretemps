@@ -4,6 +4,15 @@ import * as api from './api.js'
 import { dehors, useToast } from './Contact.jsx'
 import TexteAMots from './TexteAMots.jsx'
 
+// Qui signe la relance : une seule fonction, prise dans le Bureau de la saison.
+const SIGNATAIRES = [
+  ['treasurer', 'Trésorier(ère)'],
+  ['president', 'Président(e)'],
+  ['secretary', 'Secrétaire'],
+  ['board', 'Le Bureau'],
+]
+const signataire = (r) => ['treasurer', 'president', 'secretary'].find((f) => r[`sign_${f}`]) ?? 'board'
+
 // Relancer les impayés (spec/modules/helloasso.md §7.4 bis, maquette validée
 // par Seb le 1er décembre 2026 : https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G).
 // Admin › À encaisser : une ligne par impayé (nom, montant, statut, Mail,
@@ -411,6 +420,9 @@ export function MessageDeRelance({ ecoleId, onClose }) {
   }, [ecoleId])
 
   const changer = (cle, valeur) => setR((x) => ({ ...x, [cle]: valeur }))
+  // Une seule fonction signe (Seb, 2 décembre 2026) ; aucune = Le Bureau.
+  const signer = (cle) =>
+    setR((x) => ({ ...x, ...Object.fromEntries(['treasurer', 'president', 'secretary'].map((f) => [`sign_${f}`, f === cle])) }))
 
   // Au curseur du dernier texte touché (objet, mail ou SMS).
   const inserer = (mot) => champs[dernier].current?.inserer(mot)
@@ -515,33 +527,15 @@ export function MessageDeRelance({ ecoleId, onClose }) {
 
           <fieldset className="relance__groupe">
             <legend>Signé par</legend>
-            <label className="relance__choix">
-              <input
-                type="checkbox"
-                checked={r.sign_treasurer}
-                onChange={(e) => changer('sign_treasurer', e.target.checked)}
-              />{' '}
-              Trésorier·e
-            </label>
-            <p className="muted relance__retrait">{personnes(r.board.treasurer)}</p>
-            <label className="relance__choix">
-              <input
-                type="checkbox"
-                checked={r.sign_president}
-                onChange={(e) => changer('sign_president', e.target.checked)}
-              />{' '}
-              Président·e
-            </label>
-            <p className="muted relance__retrait">{personnes(r.board.president)}</p>
-            <label className="relance__choix">
-              <input
-                type="checkbox"
-                checked={r.sign_secretary}
-                onChange={(e) => changer('sign_secretary', e.target.checked)}
-              />{' '}
-              Secrétaire
-            </label>
-            <p className="muted relance__retrait">{personnes(r.board.secretary)}</p>
+            {SIGNATAIRES.map(([cle, nom]) => (
+              <div key={cle}>
+                <label className="relance__choix">
+                  <input type="radio" name="relance-signe" checked={signataire(r) === cle} onChange={() => signer(cle)} />{' '}
+                  {nom}
+                </label>
+                {cle !== 'board' && <p className="muted relance__retrait">{personnes(r.board[cle])}</p>}
+              </div>
+            ))}
           </fieldset>
 
           <label className="contact__lab" htmlFor="relance-modele-objet">

@@ -1261,7 +1261,8 @@ def test_relancer_un_impaye(client, db_session, ecole, campagnes, monkeypatch):
     assert "le paiement de 80,00 € prévu le 5 octobre pour Lucas" in corps
     assert "Régulariser mon paiement" in corps
     assert "IBAN FR76 3000 6000 0112 3456 7890 189" in corps and f"COTISATION MARTIN R{dossier}" in corps
-    assert "Emma Bernard\nTrésorier·e · 06 00 00 00 01\n" in corps and corps.endswith(ecole.nom)
+    # Modèle de Seb : nom, fonction, association, portable.
+    assert corps.endswith(f"Cordialement,\n\nEmma Bernard\nTrésorier(ère)\n{ecole.nom}\n06 00 00 00 01")
     assert "Cordialement," in corps
     assert "{" not in corps and "{" not in message["sms"] and "{" not in message["subject"]
 
@@ -1488,3 +1489,18 @@ def test_relance_essai_a_soi_meme(client, db_session, ecole, campagnes, monkeypa
         "to": "seb@test.fr"}
     assert envoyes[0][:2] == ("seb@test.fr", "[Essai] Rappel") and ">J’arrête le club</a>" in envoyes[0][2]
     assert client.get(f"{url}/{dossier}").json()["mails"] == 0
+
+
+def test_signature_une_seule_fonction():
+    """Seb, 2 décembre 2026 : seule la fonction choisie signe ; aucune = Le Bureau."""
+    from types import SimpleNamespace
+
+    from helloasso.reminders import signature, signers
+
+    bureau = {"treasurer": [{"name": "Emma Bernard", "phone": "06 00 00 00 01"}, {"name": "Paul Roy", "phone": None}],
+              "secretary": [{"name": "Julie Moreau", "phone": "06 00 00 00 03"}]}
+    deux = SimpleNamespace(sign_treasurer=True, sign_president=False, sign_secretary=True)
+    assert signature(signers(bureau, deux), "ASC") == "Emma Bernard\nTrésorier(ère)\nASC\n06 00 00 00 01"
+    aucune = SimpleNamespace(sign_treasurer=False, sign_president=False, sign_secretary=False)
+    assert signature(signers(bureau, aucune), "ASC") == "Le Bureau\nASC"
+    assert signature(signers(bureau, aucune), "ASC", sms=True) == "Le Bureau, ASC"
