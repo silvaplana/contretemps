@@ -267,8 +267,9 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   Le mail est aussi compté dans le tableau des adhérents (§7.6).
 - **⋮ › Message de relance** (une fois par école, `helloasso_reminders`) : *De* « Mail de l'appli »
   ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
-  par* Trésorier·e et/ou Président·e, pris dans le Bureau de la saison (Admin › École ›
-  Administrateurs), nom, téléphone, mail ; objet, texte du mail, texte du SMS ; boutons « Insérer »
+  par* Trésorier·e, Président·e et/ou Secrétaire, pris dans le Bureau de la saison (Admin › École ›
+  Administrateurs). Signature (Seb, 2 décembre 2026) : après « Cordialement, », pour chacun son
+  nom, puis sa fonction et son portable, puis le nom de l'association ; objet, texte du mail, texte du SMS ; boutons « Insérer »
   des mots remplis, montrés dans les textes par les mêmes badges (Seb, 1er décembre 2026 ; inséré au
   curseur, effacé d'un coup), gardés en base entre accolades : {bonjour}, {prénom}, {élève}, {montant}, {date}, {saison}, {solution 1},
   {solution 2}, {solution 3}, {réponses}, {signature}. Modèle par défaut au « vous », tiré de la

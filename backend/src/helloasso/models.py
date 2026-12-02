@@ -232,6 +232,7 @@ class HelloAssoReminder(Base):
     box_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sign_treasurer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sign_president: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    sign_secretary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     sms: Mapped[str] = mapped_column(Text, nullable=False)

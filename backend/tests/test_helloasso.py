@@ -1261,7 +1261,8 @@ def test_relancer_un_impaye(client, db_session, ecole, campagnes, monkeypatch):
     assert "le paiement de 80,00 € prévu le 5 octobre pour Lucas" in corps
     assert "Régulariser mon paiement" in corps
     assert "IBAN FR76 3000 6000 0112 3456 7890 189" in corps and f"COTISATION MARTIN R{dossier}" in corps
-    assert "Emma Bernard, Trésorier·e · 06 00 00 00 01" in corps and corps.endswith(ecole.nom)
+    assert "Emma Bernard\nTrésorier·e · 06 00 00 00 01\n" in corps and corps.endswith(ecole.nom)
+    assert "Cordialement," in corps
     assert "{" not in corps and "{" not in message["sms"] and "{" not in message["subject"]
 
     envoyes = []
@@ -1399,11 +1400,12 @@ def test_message_de_relance(client, db_session, ecole, campagnes, monkeypatch):
     url = f"/ecoles/{ecole.id}/helloasso/message-de-relance"
     lu = client.get(url).json()
     assert lu["box_id"] is None and lu["sign_treasurer"] is True and "{solution 1}" in lu["body"]
-    assert lu["boxes"] == [] and set(lu["board"]) == {"treasurer", "president"}
-    nouveau = {"box_id": None, "sign_treasurer": False, "sign_president": True, "subject": "Rappel",
+    assert lu["boxes"] == [] and set(lu["board"]) == {"treasurer", "president", "secretary"}
+    nouveau = {"box_id": None, "sign_treasurer": False, "sign_president": True, "sign_secretary": True, "subject": "Rappel",
                "body": "{bonjour}\n\nMerci.", "sms": "{bonjour} merci"}
     assert client.put(url, json=nouveau).json()["subject"] == "Rappel"
-    assert client.get(url).json()["sign_president"] is True
+    lu = client.get(url).json()
+    assert lu["sign_president"] is True and lu["sign_secretary"] is True and "secretary" in lu["board"]
     assert client.put(url, json={**nouveau, "box_id": 99}).status_code == 422
     assert client.put(url, json={**nouveau, "body": " "}).status_code == 422
 
