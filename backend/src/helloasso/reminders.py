@@ -375,9 +375,33 @@ def detail(db: Session, case: HelloAssoUnpaidCase) -> dict:
 # --- Message de relance ---
 
 
+THANKS = "Merci de votre compréhension et de votre réactivité."
+
+
+def closing(body: str) -> str:
+    """The end of Seb's model (2 December 2026), given to a message saved
+    before it: the thanks, « Cordialement, », then {signature}. A message
+    that already says « Cordialement » is left as it is."""
+    if "cordialement" in body.lower():
+        return body
+    text = body.rstrip()
+    if "réactivité" not in text:
+        if "Merci de votre compréhension." in text:
+            text = text.replace("Merci de votre compréhension.", THANKS, 1)
+        else:
+            text = text.removesuffix("{signature}").rstrip() + "\n\n" + THANKS
+    if "{signature}" in text:
+        return text.replace("{signature}", "Cordialement,\n\n{signature}", 1)
+    return text + "\n\nCordialement,\n\n{signature}"
+
+
 def settings(db: Session, org_id: int) -> HelloAssoReminder:
-    """The school's settings, the defaults when never saved (not stored)."""
+    """The school's settings, the defaults when never saved (not stored).
+    A message saved before Seb's model of 2 December gets its end
+    (closing()), kept at the next save."""
     saved = db.scalar(select(HelloAssoReminder).where(HelloAssoReminder.org_id == org_id))
+    if saved is not None:
+        saved.body = closing(saved.body)
     return saved or HelloAssoReminder(
         org_id=org_id, box_id=None, sign_treasurer=True, sign_president=False, sign_secretary=False,
         subject=DEFAULT_SUBJECT, body=DEFAULT_BODY, sms=DEFAULT_SMS,

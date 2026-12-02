@@ -1406,6 +1406,9 @@ def test_message_de_relance(client, db_session, ecole, campagnes, monkeypatch):
     assert client.put(url, json=nouveau).json()["subject"] == "Rappel"
     lu = client.get(url).json()
     assert lu["sign_president"] is True and lu["sign_secretary"] is True and "secretary" in lu["board"]
+    # Un message enregistré avant le modèle de Seb (2 décembre) prend sa fin.
+    assert lu["body"] == ("{bonjour}\n\nMerci.\n\nMerci de votre compréhension et de votre réactivité.\n\n"
+                          "Cordialement,\n\n{signature}")
     assert client.put(url, json={**nouveau, "box_id": 99}).status_code == 422
     assert client.put(url, json={**nouveau, "body": " "}).status_code == 422
 

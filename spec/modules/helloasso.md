@@ -269,7 +269,9 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
   par* Trésorier·e, Président·e et/ou Secrétaire, pris dans le Bureau de la saison (Admin › École ›
   Administrateurs). Signature (Seb, 2 décembre 2026) : après « Cordialement, », pour chacun son
-  nom, puis sa fonction et son portable, puis le nom de l'association ; objet, texte du mail, texte du SMS ; boutons « Insérer »
+  nom, puis sa fonction et son portable, puis le nom de l'association. Un message enregistré avant
+  reçoit la fin du modèle (« Merci de votre compréhension et de votre réactivité. », « Cordialement, »,
+  la signature) s'il ne dit pas déjà « Cordialement » ; objet, texte du mail, texte du SMS ; boutons « Insérer »
   des mots remplis, montrés dans les textes par les mêmes badges (Seb, 1er décembre 2026 ; inséré au
   curseur, effacé d'un coup), gardés en base entre accolades : {bonjour}, {prénom}, {élève}, {montant}, {date}, {saison}, {solution 1},
   {solution 2}, {solution 3}, {réponses}, {signature}. Modèle par défaut au « vous », tiré de la
