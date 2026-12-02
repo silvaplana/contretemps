@@ -126,7 +126,9 @@ Si vous avez décidé d'arrêter, merci de nous le confirmer en répondant à ce
 
 Si le paiement est parti ces derniers jours, ne tenez pas compte de ce message. En cas de difficulté, contactez-nous rapidement pour que nous en discutions.
 
-Merci de votre compréhension.
+Merci de votre compréhension et de votre réactivité.
+
+Cordialement,
 
 {signature}"""
 DEFAULT_SMS = (
@@ -135,7 +137,7 @@ DEFAULT_SMS = (
 )
 
 # Bureau functions that can sign, as groups/board.py names them.
-SIGNERS = {"treasurer": "Trésorier·e", "president": "Président·e"}
+SIGNERS = {"treasurer": "Trésorier·e", "president": "Président·e", "secretary": "Secrétaire"}
 
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
           "novembre", "décembre")
@@ -377,12 +379,13 @@ def settings(db: Session, org_id: int) -> HelloAssoReminder:
     """The school's settings, the defaults when never saved (not stored)."""
     saved = db.scalar(select(HelloAssoReminder).where(HelloAssoReminder.org_id == org_id))
     return saved or HelloAssoReminder(
-        org_id=org_id, box_id=None, sign_treasurer=True, sign_president=False,
+        org_id=org_id, box_id=None, sign_treasurer=True, sign_president=False, sign_secretary=False,
         subject=DEFAULT_SUBJECT, body=DEFAULT_BODY, sms=DEFAULT_SMS,
     )
 
 
-def save(db: Session, org_id: int, *, box_id, sign_treasurer, sign_president, subject, body, sms) -> None:
+def save(db: Session, org_id: int, *, box_id, sign_treasurer, sign_president, sign_secretary=False, subject, body,
+         sms) -> None:
     subject, body, sms = " ".join((subject or "").split()), (body or "").strip(), (sms or "").strip()
     if not subject or not body or not sms:
         raise ContactError("L’objet, le mail et le SMS sont obligatoires")
@@ -391,6 +394,7 @@ def save(db: Session, org_id: int, *, box_id, sign_treasurer, sign_president, su
         row = HelloAssoReminder(org_id=org_id)
         db.add(row)
     row.box_id, row.sign_treasurer, row.sign_president = box_id, sign_treasurer, sign_president
+    row.sign_secretary = sign_secretary
     row.subject, row.body, row.sms = subject, body, sms
     db.flush()
 
@@ -417,7 +421,8 @@ def signers(board: dict[str, list[dict]], s: HelloAssoReminder) -> list[dict]:
     """Who signs, from the Bureau of the season: [{function, name, phone,
     email}]."""
     out = []
-    for function, wanted in (("treasurer", s.sign_treasurer), ("president", s.sign_president)):
+    for function, wanted in (("treasurer", s.sign_treasurer), ("president", s.sign_president),
+                             ("secretary", s.sign_secretary)):
         if wanted:
             out += [{"function": SIGNERS[function], **p} for p in board.get(function, [])]
     return out
@@ -427,10 +432,10 @@ def signature(people: list[dict], school: str, sms: bool = False) -> str:
     if sms:
         names = " et ".join(p["name"] for p in people)
         return f"{names}, {school}" if names else school
-    lines = [
-        " · ".join(x for x in (f"{p['name']}, {p['function']}", p.get("phone"), p.get("email")) if x)
-        for p in people
-    ]
+    # Seb, 2 December 2026: name, then function and mobile, then the school.
+    lines = []
+    for p in people:
+        lines += [p["name"], " · ".join(x for x in (p["function"], p.get("phone")) if x)]
     return "\n".join([*lines, school])
 
 
@@ -690,6 +695,7 @@ class ReminderIn(BaseModel):
     box_id: int | None = None
     sign_treasurer: bool = True
     sign_president: bool = False
+    sign_secretary: bool = False
     subject: str = Field(max_length=255)
     body: str = Field(max_length=20000)
     sms: str = Field(max_length=2000)
@@ -811,6 +817,7 @@ class RemindersReceiver:
         board = bureau(db, ecole_id, season_id) if season_id else {}
         return {
             "box_id": s.box_id, "sign_treasurer": s.sign_treasurer, "sign_president": s.sign_president,
+            "sign_secretary": s.sign_secretary,
             "subject": s.subject, "body": s.body, "sms": s.sms,
             "boxes": self.mailboxes.list(db, ecole_id),
             "app_sender": app_sender(db.get(Ecole, ecole_id)),

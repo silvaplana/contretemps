@@ -126,7 +126,7 @@ export const commenterImpaye = (ecoleId, id, text) =>
 export const marquerPaye = (ecoleId, id, text) => requete(`${relances(ecoleId)}/${id}/paye`, json('POST', { text }))
 export const classerDossier = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/classer`, { method: 'POST' })
 export const rouvrirDossier = (ecoleId, id) => requete(`${relances(ecoleId)}/${id}/classer`, { method: 'DELETE' })
-// « Message de relance » de l'école → { box_id, sign_treasurer, sign_president, subject, body, sms,
+// « Message de relance » de l'école → { box_id, sign_treasurer, sign_president, sign_secretary, subject, body, sms,
 //   boxes: [{ id, name, address }], board: { treasurer: [personne], president: [personne] }, fields }
 export const messageDeRelance = (ecoleId) => requete(`/ecoles/${ecoleId}/helloasso/message-de-relance`)
 export const reglerMessageDeRelance = (ecoleId, reglage) =>

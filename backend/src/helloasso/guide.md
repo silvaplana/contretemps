@@ -107,7 +107,7 @@ Statistiques de la saison (saison imposée par HelloAsso)
 - Mail ou SMS : déjà rempli pour la personne (au parent qui a payé pour un mineur), modifiable,
   « Envoyer » / « Ouvrir dans le téléphone ».
 - Menu ⋮ de l'en-tête › « Message de relance » : De (Mail de l'appli ou une boîte de Messages ›
-  Mail), Signé par (Trésorier·e, Président·e du Bureau), Objet, Texte du mail, Texte du SMS, boutons
+  Mail), Signé par (Trésorier·e, Président·e, Secrétaire du Bureau), Objet, Texte du mail, Texte du SMS, boutons
   « Insérer » (Bonjour, montant, date, élève, solution 1, solution 2, solution 3, réponses en un clic,
   signature…), bouton « Essayer un lien de paiement (1 €) », Enregistrer.
 - Payé par carte (solution 2) ou par virement au bon libellé (solution 3) : le dossier passe seul à

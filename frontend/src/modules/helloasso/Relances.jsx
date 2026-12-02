@@ -423,6 +423,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
         box_id: r.box_id,
         sign_treasurer: r.sign_treasurer,
         sign_president: r.sign_president,
+        sign_secretary: r.sign_secretary,
         subject: r.subject,
         body: r.body,
         sms: r.sms,
@@ -449,7 +450,7 @@ export function MessageDeRelance({ ecoleId, onClose }) {
 
   const personnes = (liste) =>
     liste?.length
-      ? liste.map((p) => [p.name, p.phone, p.email].filter(Boolean).join(' · ')).join(' ; ')
+      ? liste.map((p) => [p.name, p.phone].filter(Boolean).join(' · ')).join(' ; ')
       : 'Personne dans le Bureau de la saison (Admin › École › Administrateurs).'
 
   const zone = (cle, id, lignes) => (
@@ -532,6 +533,15 @@ export function MessageDeRelance({ ecoleId, onClose }) {
               Président·e
             </label>
             <p className="muted relance__retrait">{personnes(r.board.president)}</p>
+            <label className="relance__choix">
+              <input
+                type="checkbox"
+                checked={r.sign_secretary}
+                onChange={(e) => changer('sign_secretary', e.target.checked)}
+              />{' '}
+              Secrétaire
+            </label>
+            <p className="muted relance__retrait">{personnes(r.board.secretary)}</p>
           </fieldset>
 
           <label className="contact__lab" htmlFor="relance-modele-objet">
