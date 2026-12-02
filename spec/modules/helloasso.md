@@ -271,7 +271,8 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   Président(e) ou Secrétaire, la première personne de cette fonction dans le Bureau de la saison
   (Admin › École › Administrateurs), ou Le Bureau. Signature (modèle de Seb, maquette
   https://claude.ai/artifact/Lme59QGeTw4gB4X8QnpD6y) : après « Cordialement, », ligne par ligne :
-  Prénom Nom / Fonction / Nom de l'association / portable ; « Le Bureau » : la fonction et
+  Prénom Nom / Fonction / Nom de l'association / portable (celui de la fiche, sinon celui de
+  son inscription HelloAsso de la saison) ; « Le Bureau » : la fonction et
   l'association seulement. Un message enregistré avant
   reçoit la fin du modèle (« Merci de votre compréhension et de votre réactivité. », « Cordialement, »,
   la signature) s'il ne dit pas déjà « Cordialement » ; objet, texte du mail, texte du SMS ; boutons « Insérer »
