@@ -267,9 +267,12 @@ https://claude.ai/artifact/L65Bo7pPcynCZwPMFZwx8G. Admin › À encaisser, tout 
   Le mail est aussi compté dans le tableau des adhérents (§7.6).
 - **⋮ › Message de relance** (une fois par école, `helloasso_reminders`) : *De* « Mail de l'appli »
   ou une boîte de Messages › Mail (les réponses y arrivent, copie dans ses « Envoyés ») ; *Signé
-  par* Trésorier·e, Président·e et/ou Secrétaire, pris dans le Bureau de la saison (Admin › École ›
-  Administrateurs). Signature (Seb, 2 décembre 2026) : après « Cordialement, », pour chacun son
-  nom, puis sa fonction et son portable, puis le nom de l'association. Un message enregistré avant
+  par* un seul choix (Seb, 2 décembre 2026 : « juste celui qu'on choisit ») : Trésorier(ère),
+  Président(e) ou Secrétaire, la première personne de cette fonction dans le Bureau de la saison
+  (Admin › École › Administrateurs), ou Le Bureau. Signature (modèle de Seb, maquette
+  https://claude.ai/artifact/Lme59QGeTw4gB4X8QnpD6y) : après « Cordialement, », ligne par ligne :
+  Prénom Nom / Fonction / Nom de l'association / portable ; « Le Bureau » : la fonction et
+  l'association seulement. Un message enregistré avant
   reçoit la fin du modèle (« Merci de votre compréhension et de votre réactivité. », « Cordialement, »,
   la signature) s'il ne dit pas déjà « Cordialement » ; objet, texte du mail, texte du SMS ; boutons « Insérer »
   des mots remplis, montrés dans les textes par les mêmes badges (Seb, 1er décembre 2026 ; inséré au

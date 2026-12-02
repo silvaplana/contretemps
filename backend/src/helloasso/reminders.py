@@ -138,6 +138,10 @@ DEFAULT_SMS = (
 
 # Bureau functions that can sign, as groups/board.py names them.
 SIGNERS = {"treasurer": "Trésorier·e", "president": "Président·e", "secretary": "Secrétaire"}
+# The functions as Seb writes them in the letter.
+LETTER_FUNCTIONS = {"Trésorier·e": "Trésorier(ère)", "Président·e": "Président(e)"}
+# The signer when no function is chosen.
+BOARD = "Le Bureau"
 
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
           "novembre", "décembre")
@@ -442,25 +446,31 @@ def bureau(db: Session, org_id: int, season_id: int) -> dict[str, list[dict]]:
 
 
 def signers(board: dict[str, list[dict]], s: HelloAssoReminder) -> list[dict]:
-    """Who signs, from the Bureau of the season: [{function, name, phone,
-    email}]."""
-    out = []
-    for function, wanted in (("treasurer", s.sign_treasurer), ("president", s.sign_president),
-                             ("secretary", s.sign_secretary)):
-        if wanted:
-            out += [{"function": SIGNERS[function], **p} for p in board.get(function, [])]
-    return out
+    """Who signs (Seb, 2 December 2026: « juste celui qu'on choisit »): the
+    one function chosen in the settings, the first of its people in the
+    Bureau of the season; none chosen is « Le Bureau ». [{function, name,
+    phone}]."""
+    function = next((f for f, wanted in (("treasurer", s.sign_treasurer), ("president", s.sign_president),
+                                         ("secretary", s.sign_secretary)) if wanted), None)
+    if function is None:
+        return [{"function": BOARD, "name": "", "phone": None}]
+    person = next(iter(board.get(function, [])), {"name": "", "phone": None})
+    return [{"function": SIGNERS[function], **person}]
 
 
 def signature(people: list[dict], school: str, sms: bool = False) -> str:
     if sms:
-        names = " et ".join(p["name"] for p in people)
+        names = " et ".join(p["name"] or LETTER_FUNCTIONS.get(p["function"], p["function"]) for p in people)
         return f"{names}, {school}" if names else school
-    # Seb, 2 December 2026: name, then function and mobile, then the school.
-    lines = []
-    for p in people:
-        lines += [p["name"], " · ".join(x for x in (p["function"], p.get("phone")) if x)]
-    return "\n".join([*lines, school])
+    # Seb's model (2 December 2026), line by line: name, function,
+    # association, mobile.
+    if not people:
+        return school
+    return "\n\n".join(
+        "\n".join(x for x in (p["name"], LETTER_FUNCTIONS.get(p["function"], p["function"]), school, p.get("phone"))
+                  if x)
+        for p in people
+    )
 
 
 def minor(r: HelloAssoRegistration, today: date | None = None) -> bool:
