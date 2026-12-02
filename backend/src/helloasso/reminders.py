@@ -427,18 +427,33 @@ def save(db: Session, org_id: int, *, box_id, sign_treasurer, sign_president, si
     db.flush()
 
 
+def national(number: str | None) -> str | None:
+    """+33686138454 -> 06 86 13 84 54, as a mobile is written in a letter."""
+    if number and number.startswith("+33") and len(number) == 12:
+        digits = "0" + number[3:]
+        return " ".join(digits[i : i + 2] for i in range(0, 10, 2))
+    return number
+
+
 def bureau(db: Session, org_id: int, season_id: int) -> dict[str, list[dict]]:
     """The Bureau of the season (core groups, groups/board.py):
     {function: [{name, phone, email}]}."""
     from comptes.models import Compte as Fiche
     from groups.board import board
 
+    from .contact import phone
+    from .members import _by_member, _main
+
+    # A member of the Bureau who is also a student: his mobile is in his
+    # HelloAsso registration, not on his card (Seb, 2 December 2026).
+    registrations = _by_member(db, org_id, season_id)
     out: dict[str, list[dict]] = {}
     for member_id, functions in board(db, org_id, season_id).items():
         fiche = db.get(Fiche, member_id)
         if fiche is None:
             continue
-        person = {"name": f"{fiche.prenom} {fiche.nom}".strip(), "phone": fiche.telephone or None,
+        mobile = fiche.telephone or (member_id in registrations and national(phone(_main(registrations[member_id]))))
+        person = {"name": f"{fiche.prenom} {fiche.nom}".strip(), "phone": mobile or None,
                   "email": next(iter(fiche.emails), None)}
         for function in functions:
             out.setdefault(function, []).append(person)

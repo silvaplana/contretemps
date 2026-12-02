@@ -1504,3 +1504,22 @@ def test_signature_une_seule_fonction():
     aucune = SimpleNamespace(sign_treasurer=False, sign_president=False, sign_secretary=False)
     assert signature(signers(bureau, aucune), "ASC") == "Le Bureau\nASC"
     assert signature(signers(bureau, aucune), "ASC", sms=True) == "Le Bureau, ASC"
+
+
+def test_signature_prend_le_06_de_helloasso(client, db_session, ecole, campagnes, monkeypatch):
+    """Seb, 2 décembre 2026 : le président est aussi élève, son 06 est dans
+    son inscription HelloAsso et pas sur sa fiche : la signature le prend."""
+    from comptes import Compte
+    from groups.board import set_functions
+    from helloasso.reminders import bureau
+    from saisons.saisons import saison_courante_id
+
+    telephone = {"id": "30", "name": "Téléphone", "type": "Phone", "answer": "06 86 13 84 54"}
+    _saison_imposee(client, ecole, monkeypatch, [_inscrit("1", "Roland", "Pons", "roland@test.fr", [telephone])])
+    (fiche_id,) = client.get(f"/ecoles/{ecole.id}/helloasso/adherents").json()["members"]
+    roland = db_session.get(Compte, int(fiche_id))
+    assert not roland.telephone
+    set_functions(db_session, roland, ["president"])
+    db_session.commit()
+    saison = saison_courante_id(db_session, ecole.id)
+    assert bureau(db_session, ecole.id, saison)["president"][0]["phone"] == "06 86 13 84 54"
