@@ -68,6 +68,8 @@ signatures, et **les certificats médicaux en pièces jointes**.
 Puce **Essais** d'Admin, entre Adhérents et Profs, visible des administrateurs quand le module est
 allumé.
 
+- Ordre du tableau (Seb, 4 décembre 2026) : les séances les plus récentes en haut, c'est-à-dire
+  par date du dernier cours, sinon par date d'inscription.
 - Titre « Élèves à l'essai (n) », bouton principal **Scanner les QR codes**, menu ⋮ : **Ajouter un
   inscrit à la main** (ouvre le formulaire de la page publique, comme Sambo Admin), **Page d'essai**
   (§5), **Copier le lien de la page d'essai**.
@@ -109,10 +111,12 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
   « ••• »** (ex. « Karim, Haddad, 06 12 34 56 ••• ») pour que le suivant ne lise pas le 06 ou
   le mail ; un **crayon** à droite de chaque ligne la rouvre en entier pour la corriger, une
   coche la referme. En dessous apparaît **Élève 2**, vide, et ainsi de suite.
-- Chaque Valider (et chaque correction) enregistre tout de suite un élève à l'essai (§7) : rien
-  n'est perdu si on quitte. Le 1er cours d'essai est noté aujourd'hui, mode « à la main »
-  (hypothèse, à confirmer par Seb). Même prénom, nom et 06 ou mail qu'un inscrit existant :
-  pas de doublon, le cours du jour est noté sur sa fiche.
+- Chaque Valider (et chaque correction) enregistre tout de suite la personne dans le tableau
+  Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (mêmes prénom et nom,
+  sans tenir compte des accents ni des majuscules) : la date du jour va dans son 1er cours libre,
+  donc son 2e cours si le 1er est fait. Sinon une ligne est créée avec la date du jour en 1er
+  cours. Mode « à la main » (Seb, 4 décembre). Cours déjà noté aujourd'hui ou les 2 cours déjà
+  faits : rien n'est ajouté, comme au scan.
 - Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
 
 **Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
