@@ -455,10 +455,14 @@ class Accounting:
             "splitSuggestion": suggestion,
         }
 
-    def set_lines(self, db: Session, member: Member, operation_id: int, lines: list[dict]) -> dict:
+    def set_lines(self, db: Session, member: Member, operation_id: int, lines: list[dict], follow: bool = True) -> dict:
         """Le trésorier confirme le compte d'une opération, ou sa ventilation
         sur plusieurs comptes ({"accountId", "amount" en euros}) : la somme
-        doit faire le montant de la banque. Liste vide : on retire le compte."""
+        doit faire le montant de la banque. Liste vide : on retire le compte.
+        `follow` (Seb, 4/12) : après un compte posé, la catégorisation
+        automatique repasse sur les transactions déjà là (`autoDone`), et la
+        fiche rend les autres transactions au même libellé encore sans compte
+        (`similar`), que l'écran propose de mettre dans le même compte."""
         _check(member)
         op = self._operation(db, member.org_id, operation_id)
         if op.transfer_id is not None:
@@ -483,7 +487,36 @@ class Accounting:
             for account_id, amount in cleaned
         )
         db.commit()
-        return self.operation(db, member, op.id)
+        result = self.operation(db, member, op.id)
+        if follow and cleaned:
+            result["autoDone"] = self.auto_classify(db, member.org_id)
+            db.commit()
+            result["similar"] = self._similar(db, member.org_id, op) if len(cleaned) == 1 else None
+        return result
+
+    def _similar(self, db: Session, org_id: int, op: FinOperation) -> dict | None:
+        """Les autres transactions au même libellé (sans ce qui change d'une
+        fois à l'autre) et dans le même sens, encore sans compte, sans pièce,
+        hors remise de chèques, virement interne et saison clôturée."""
+        key = label_key(op.label)
+        if not key or is_cheque_deposit(op.label, op.details or ""):
+            return None
+        lines = self._lines(db, org_id)
+        pieces = self.pieces(db, org_id) if self.pieces is not None else {}
+        ids = [
+            o.id
+            for o in db.scalars(select(FinOperation).join(FinAccount).where(FinAccount.org_id == org_id).order_by(FinOperation.date))
+            if o.id != op.id and o.transfer_id is None and o.id not in lines and o.id not in pieces
+            and (o.amount < 0) == (op.amount < 0) and label_key(o.label) == key and self.closing_of(db, org_id, o.date) is None
+        ]
+        return {"operationIds": ids, "name": key.title()} if ids else None
+
+    def unconfirm_many(self, db: Session, member: Member, operation_ids: list[int]) -> int:
+        """« Annuler » après « mettre aussi les autres dans ce compte » : le compte est retiré de ces transactions."""
+        _check(member)
+        for operation_id in operation_ids:
+            self.set_lines(db, member, operation_id, [])
+        return len(operation_ids)
 
     # ----- « Proposer des comptes » (§8.2, Seb 20/11) -----
 
@@ -587,8 +620,12 @@ class Accounting:
             op = self._operation(db, member.org_id, operation_id)
             if op.transfer_id is not None or (lines.get(op.id) and not all(l.auto for l in lines[op.id])):
                 continue
-            self.set_lines(db, member, op.id, [{"accountId": account_id}])
+            self.set_lines(db, member, op.id, [{"accountId": account_id}], follow=False)
             done += 1
+        if done:
+            # Les habitudes viennent de changer : la catégorisation automatique repasse (Seb, 4/12).
+            self.auto_classify(db, member.org_id)
+            db.commit()
         return done
 
     def auto_classify(self, db: Session, org_id: int) -> int:

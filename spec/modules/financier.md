@@ -844,6 +844,18 @@ un **mot-clé** du compte (règles explicites du trésorier, dans Plan comptable
 Préparer, étape 3 (« Posé automatiquement », compté parmi les transactions à valider) ; une fois validé ou
 modifié, la marque disparaît. Une pièce rattachée ensuite remplace un compte auto (la pièce impose son
 compte) ; un compte confirmé n'est jamais touché. Une proposition incertaine reste « 627 ? », à confirmer.
+**Après une catégorisation dans Comptes (Seb, 4 décembre 2026)** : Seb a catégorisé un virement de salaire et
+s'attendait à voir les autres suivre. Deux changements. (1) Quand le trésorier pose un seul compte sur une
+transaction, un bandeau propose **« Mettre aussi les N autres « Libellé » dans <compte> ? » Oui / Non** : les
+autres transactions au même libellé (sans les mots à chiffres : dates, références) et dans le même sens,
+encore sans compte, sans pièce, hors remise de chèques, virement interne et saison clôturée. « Oui » les
+confirme au nom du trésorier (pas de marque auto), puis **« Annuler »** pendant 10 s retire ces comptes.
+(2) La catégorisation automatique **repasse aussi sur les transactions déjà là** après chaque compte posé à la
+main (fiche, « Oui » du bandeau, « Valider le compte » de Préparer), avec la même règle de sûreté : dès la
+deuxième fois, les autres suivent seules, et le bandeau dit « N autres transactions catégorisées
+automatiquement, d'après vos habitudes ». Retirer un compte ne déclenche rien. Routes : `PUT
+/finances/operations/{id}/accounts` rend en plus `similar` ({operationIds, name}) et `autoDone` ;
+`POST /finances/operations/confirm-accounts`, `POST /finances/operations/unconfirm-accounts`.
 **D'où viennent les montants de la Balance (Seb, 20/11)** : la Balance, le Grand livre et le Compte de
 résultat partent des **transactions bancaires** (et de la caisse), jamais des pièces : chaque transaction
 fait 512 d'un côté et, de l'autre, **le compte de la ou des pièces rattachées** (écrit sur la transaction au

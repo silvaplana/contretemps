@@ -303,8 +303,9 @@ def test_auto_classify_habit_needs_two_and_no_disagreement(accounting, finances,
     db_session.commit()
     accounting.set_lines(db_session, TRESORIER, mystere.id, [{"accountId": accounts["627"]}])
     assert accounting.auto_classify(db_session, 1) == 0  # une seule fois : pas sûr
-    accounting.set_lines(db_session, TRESORIER, clones[0].id, [{"accountId": accounts["627"]}])
-    assert accounting.auto_classify(db_session, 1) == 2
+    # La deuxième fois, l'habitude est sûre : les transactions déjà là sont catégorisées aussitôt (Seb, 4/12).
+    assert accounting.set_lines(db_session, TRESORIER, clones[0].id, [{"accountId": accounts["627"]}])["autoDone"] == 2
+    assert accounting.auto_classify(db_session, 1) == 0
     lines = {l.operation_id: l for l in db_session.scalars(select(FinOperationAccount))}
     assert lines[clones[1].id].auto and lines[clones[1].id].account_id == accounts["627"]
     assert lines[clones[1].id].confirmed_by is None
@@ -315,6 +316,35 @@ def test_auto_classify_habit_needs_two_and_no_disagreement(accounting, finances,
     accounting.set_lines(db_session, TRESORIER, clones[1].id, [{"accountId": accounts["606"]}])
     accounting.set_lines(db_session, TRESORIER, clones[2].id, [])
     assert accounting.auto_classify(db_session, 1) == 0
+
+
+def test_one_account_set_offers_the_other_transactions_with_the_same_label(accounting, finances, db_session):
+    """Seb, 4/12 : après une catégorisation dans Comptes, l'appli propose de
+    mettre dans le même compte les autres transactions au même libellé ; on
+    peut annuler."""
+    from finances.models import FinOperation, FinOperationAccount
+    from sqlalchemy import select
+
+    accounts = {a["number"]: a["id"] for a in accounting.chart(db_session, TRESORIER)["accounts"]}
+    mystere = db_session.scalar(select(FinOperation).where(FinOperation.label == "PRLV MYSTERE"))
+    clones = [
+        FinOperation(account_id=mystere.account_id, source=mystere.source, position=90 + i, date=mystere.date,
+                     value_date=mystere.value_date, label=f"PRLV MYSTERE {i}1/10", details="", amount=amount)
+        for i, amount in enumerate((-1200, -1300, 500))
+    ]
+    db_session.add_all(clones)
+    db_session.commit()
+    result = accounting.set_lines(db_session, TRESORIER, mystere.id, [{"accountId": accounts["627"]}])
+    # Même libellé sans les chiffres, même sens : le crédit n'en est pas.
+    assert result["similar"] == {"operationIds": [clones[0].id, clones[1].id], "name": "Prlv Mystere"}
+    assert accounting.confirm_many(db_session, TRESORIER, result["similar"]["operationIds"], accounts["627"]) == 2
+    lines = {l.operation_id: l for l in db_session.scalars(select(FinOperationAccount))}
+    assert not lines[clones[0].id].auto and lines[clones[0].id].confirmed_by == TRESORIER.person_id
+    # Annuler : le compte est retiré, et rien n'est reposé tout seul derrière.
+    assert accounting.unconfirm_many(db_session, TRESORIER, result["similar"]["operationIds"]) == 2
+    assert {clones[0].id, clones[1].id}.isdisjoint(accounting._lines(db_session, 1))
+    # Retirer un compte ou ventiler ne propose rien.
+    assert "similar" not in accounting.set_lines(db_session, TRESORIER, mystere.id, [])
 
 
 def test_auto_lines_validated_in_bulk(accounting, finances, db_session):

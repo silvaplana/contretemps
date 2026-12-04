@@ -192,6 +192,10 @@ class DocumentChoicesRequest(BaseModel):
     items: list[dict]
 
 
+class OperationIdsRequest(BaseModel):
+    operationIds: list[int]
+
+
 class ConfirmAccountsRequest(BaseModel):
     operationIds: list[int]
     accountId: int
@@ -524,6 +528,15 @@ class FinancesReceiver:
             operation_id: int, data: LinesRequest, db: Session = db_dep, member: Member = member_dep
         ) -> dict:
             return call(accounting.set_lines, db, member, operation_id, data.lines)
+
+        @app.post("/finances/operations/confirm-accounts")
+        def confirm_operations(data: ConfirmAccountsRequest, db: Session = db_dep, member: Member = member_dep) -> dict:
+            """« Mettre aussi les autres dans ce compte » (Comptes, Seb 4/12)."""
+            return {"confirmed": call(accounting.confirm_many, db, member, data.operationIds, data.accountId)}
+
+        @app.post("/finances/operations/unconfirm-accounts")
+        def unconfirm_operations(data: OperationIdsRequest, db: Session = db_dep, member: Member = member_dep) -> dict:
+            return {"removed": call(accounting.unconfirm_many, db, member, data.operationIds)}
 
         @app.get("/finances/cash")
         def get_cash(db: Session = db_dep, member: Member = member_dep) -> dict:

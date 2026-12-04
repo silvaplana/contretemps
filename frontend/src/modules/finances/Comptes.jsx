@@ -14,6 +14,7 @@ import RevueReleves from "./RevueReleves.jsx";
 import RelevesGrille, { RELEVES_EVENT } from "./RelevesGrille.jsx";
 import Caisse from "./compta/Caisse.jsx";
 import FicheOperation from "./compta/FicheOperation.jsx";
+import MemeLibelle from "./compta/MemeLibelle.jsx";
 import { useLieu } from "../../app/lieu.js";
 import PlanComptable, {
   PLAN_EVENTS,
@@ -399,6 +400,8 @@ export default function Comptes({ onChange }) {
   // Fiche d'une opération (appui sur une ligne, spec §8.4), volet
   // ⋯ › Plan comptable (§8.2), puces À catégoriser / Justificatif manquant.
   const [ficheOp, setFicheOp] = useState(null);
+  const [suite, setSuite] = useState(null); // après une catégorisation : les autres au même libellé (Seb, 4/12)
+  const fermerSuite = useCallback(() => setSuite(null), []);
   const [volet, setVolet] = useState(null); // null | 'plan' | 'soldes' | 'releves' | 'balance'
   const [manque, setManque] = useState(null); // null | 'account' | 'piece'
   // Pour l'assistant (app/lieu.js) : le volet ouvert, sinon le compte, l'affichage
@@ -726,10 +729,22 @@ export default function Comptes({ onChange }) {
         <FicheOperation
           operationId={ficheOp}
           onClose={() => setFicheOp(null)}
+          onChange={(suite) => {
+            load();
+            onChange?.();
+            setSuite(suite?.similar || suite?.autoDone ? suite : null);
+          }}
+        />
+      )}
+      {suite && (
+        <MemeLibelle
+          key={suite.id}
+          suite={suite}
           onChange={() => {
             load();
             onChange?.();
           }}
+          onClose={fermerSuite}
         />
       )}
       <div className="account-card-header">
