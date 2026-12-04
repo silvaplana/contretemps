@@ -68,10 +68,12 @@ export default function Inscription({ ecoleId, onQuitter }) {
     setEdition(null)
   }
 
-  const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  // Juste la date, « Vendredi 4 décembre » (Seb, 4 décembre 2026).
+  const jourLong = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const jour = jourLong.charAt(0).toUpperCase() + jourLong.slice(1)
 
   return (
-    <div className="seance" role="dialog" aria-modal="true" aria-label={`Séance du ${jour}`}>
+    <div className="seance" role="dialog" aria-modal="true" aria-label={jour}>
       <div className="seance__haut">
         <button type="button" className="seance__croix" onClick={onQuitter} aria-label="Quitter">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -79,14 +81,13 @@ export default function Inscription({ ecoleId, onQuitter }) {
           </svg>
         </button>
       </div>
-      <h1 className="seance__titre">Séance du {jour}</h1>
+      <h1 className="seance__titre">{jour}</h1>
       <div className="seance__liste">
         {lignes.map((l, i) => {
           const a = avis(l.resultat)
           const ouverte = edition?.i === i
           return (
             <div key={i} className="seance__eleve">
-              <span className="seance__label">Élève {i + 1}</span>
               <div className="seance__rangee">
                 {ouverte ? (
                   <input
@@ -94,7 +95,7 @@ export default function Inscription({ ecoleId, onQuitter }) {
                     className="seance__champ seance__champ--edition"
                     type="text"
                     autoComplete="off"
-                    aria-label={`Élève ${i + 1}`}
+                    aria-label={`Ligne ${i + 1}`}
                     value={edition.texte}
                     onChange={(e) => setEdition({ i, texte: e.target.value })}
                     onKeyDown={(e) => e.key === 'Enter' && basculer(i)}
@@ -128,8 +129,10 @@ export default function Inscription({ ecoleId, onQuitter }) {
           )
         })}
         <div className="seance__eleve">
+          {/* Seb, 4 décembre : la consigne au lieu de « Élève n » ; elle
+              disparaît des lignes validées. */}
           <label className="seance__label seance__label--courant" htmlFor="seance-eleve">
-            Élève {lignes.length + 1}
+            Inscrivez vos prénom, nom, 06 ou mail
           </label>
           <input
             id="seance-eleve"
@@ -140,6 +143,8 @@ export default function Inscription({ ecoleId, onQuitter }) {
             placeholder="Prénom, Nom, 06 ou mail"
             value={brouillon}
             onChange={(e) => setBrouillon(e.target.value)}
+            // Le clavier s'ouvre : le champ remonte au milieu de l'écran.
+            onFocus={(e) => setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300)}
             onKeyDown={(e) => e.key === 'Enter' && valider()}
           />
         </div>

@@ -371,3 +371,13 @@ def test_phrase_de_la_formule():
         "Pour ton inscription, tu devras choisir la formule « Adulte » et entrer le code promo « X »."
     )
     assert sentence("", "X") == ""
+
+
+def test_liste_des_prenoms_dans_le_paquet_installe():
+    """La liste des prénoms doit partir dans l'image (pip install .) :
+    sans elle, Valider à l'écran Inscription rend une erreur 500 (4 décembre)."""
+    import tomllib
+    from pathlib import Path
+
+    pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    assert "first_names.tsv" in pyproject["tool"]["setuptools"]["package-data"].get("trials", [])

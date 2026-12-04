@@ -46,9 +46,9 @@ Page d'essai : Admin › Essais › ⋮ › Page d'essai (← revient à la list
 
 Inscription à la séance : Admin › Essais › « Inscription » (plein écran, la croix revient à la liste)
 - Pour ceux qui viennent essayer sans s'être inscrits : ils s'inscrivent eux-mêmes sur le téléphone
-  du prof. Titre « Séance du <jour> », champ « Élève 1 » (« Prénom, Nom, 06 ou mail »), « Valider ».
+  du prof. Titre : la date (« Vendredi 4 décembre »), consigne « Inscrivez vos prénom, nom, 06 ou mail », champ, « Valider ».
 - Après Valider, la ligne est figée, ses 3 derniers caractères cachés (•••) ; le crayon la rouvre
-  pour la corriger, la coche la referme. « Élève 2 » apparaît dessous, et ainsi de suite.
+  pour la corriger, la coche la referme. Un nouveau champ vide apparaît dessous, et ainsi de suite.
 - Chaque ligne validée va tout de suite dans le tableau, avec un cours aujourd'hui « à la main » :
   personne déjà là (même à peu près) → son cours suivant, jusqu'à un 3e ; sinon nouvelle ligne.
   Dans ce cas : « <Prénom Nom> a déjà n cours d'essai. » et « (2e cours) » après la ligne.
