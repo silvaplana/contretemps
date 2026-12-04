@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import Icon from '../../components/Icon.jsx'
 import MenuEntete from '../../components/MenuEntete.jsx'
 import Modal from '../../components/Modal.jsx'
 import * as api from './api.js'
@@ -127,6 +128,18 @@ export default function Essais({ ecoleId }) {
       clearTimeout(envoi)
       relire()
     })
+  }
+
+  // Poubelle du tableau (Seb, 4 décembre) : supprimé tout de suite, sans
+  // Annuler, ce ne sont que des élèves à l'essai.
+  async function supprimerTout(s) {
+    try {
+      await api.supprimer(ecoleId, s.id)
+      setListe((l) => l.filter((x) => x.id !== s.id))
+      montrer(`${nom(s)} supprimé`)
+    } catch (e) {
+      setErreur(e.message)
+    }
   }
 
   async function copierLien() {
@@ -266,6 +279,7 @@ export default function Essais({ ecoleId }) {
           <table className="data-table essais__table">
             <thead>
               <tr>
+                <th aria-label="Supprimer"></th>
                 <th>Inscrit</th>
                 <th>Contact</th>
                 <th>1er cours</th>
@@ -283,15 +297,29 @@ export default function Essais({ ecoleId }) {
                 {/* Trait de la séance du jour, puis « Avant » (§4, Seb 4 décembre). */}
                 {i === 0 && faitAujourdhui(s) && (
                   <tr className="essais__separateur">
-                    <td colSpan={9}>Séance d'aujourd'hui · {jourLong}</td>
+                    <td colSpan={10}>Séance d'aujourd'hui · {jourLong}</td>
                   </tr>
                 )}
                 {!faitAujourdhui(s) && (i === 0 ? visibles.some(faitAujourdhui) : faitAujourdhui(visibles[i - 1])) && (
                   <tr className="essais__separateur">
-                    <td colSpan={9}>Avant</td>
+                    <td colSpan={10}>Avant</td>
                   </tr>
                 )}
                 <tr className={`essais__ligne essais__ligne--${etat(s)}${visibles.some(faitAujourdhui) && !faitAujourdhui(s) ? ' essais__ligne--avant' : ''}`} onClick={() => setEcran({ nom: 'fiche', id: s.id })}>
+                  {/* Seb, 4 décembre : une poubelle par inscrit, suppression directe. */}
+                  <td className="essais__poubelle">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Supprimer ${nom(s)}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        supprimerTout(s)
+                      }}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </td>
                   <td className="essais__nom">{nom(s)}</td>
                   <td>
                     {(s.email || s.phone) && (
