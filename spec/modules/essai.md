@@ -110,7 +110,8 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 - Admin > Essais : bouton **Inscription**, pareil que **Scanner les QR codes** et à sa gauche, sous le titre
   (Seb, 4 décembre). Il ouvre un écran
   **plein écran** (sans bandeau ni barre du bas), en gros caractères (champs et textes ≥ 26 px).
-- En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre : juste la
+- En haut à droite, une **croix** pour quitter (retour à Admin > Essais), qui reste visible quand on
+  fait défiler, comme celle d'une fenêtre (Seb, 4 décembre). Titre : juste la
   date (« Vendredi 4 décembre », Seb 4 décembre). Tout l'écran défile (gros caractères, clavier du
   téléphone) ; le champ remonte au milieu quand le clavier s'ouvre.
 - Au-dessus du champ, la consigne **Inscrivez vos prénom, nom, 06 ou mail** (Seb, 4 décembre : au lieu
@@ -137,7 +138,7 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 - Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
 
 **Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
-1. Le 06 (au moins 10 chiffres, ou +33) ou le mail (avec @) est repéré où qu'il soit et retiré.
+1. Le 06 (au moins 8 chiffres, pour un numéro mal tapé : Seb, 4 décembre ; ou +33) ou le mail (avec @) est repéré où qu'il soit et retiré.
 2. Avec des virgules : 1er morceau = prénom, 2e = nom.
 3. Sans virgule : un mot tout en MAJUSCULES est le nom. Sinon l'appli s'aide de la liste des
    prénoms donnés en France, gardée dans l'appli avec la fréquence de chacun

@@ -17,7 +17,7 @@ from pathlib import Path
 from .trials import normalize
 
 EMAIL = re.compile(r"[^\s,;]+@[^\s,;]+\.[^\s,;]+")
-PHONE = re.compile(r"\+?\d[\d .\-/]{8,}\d")
+PHONE = re.compile(r"\+?\d[\d .\-/]{6,}\d")
 # Un prénom en fin de ligne ne l'emporte que s'il est bien plus courant que
 # le premier mot (« Thomas Bernard » : Thomas reste le prénom).
 SUFFIX_RATIO = 10
@@ -89,7 +89,8 @@ def parse_line(text: str) -> Line:
         rest = rest[: m.start()] + " " + rest[m.end() :]
     phone = ""
     for m in PHONE.finditer(rest):
-        if len(re.sub(r"\D", "", m.group(0))) >= 10:
+        # 8 chiffres et plus : un 06, même mal tapé (Seb, 4 décembre : « Seb Ri 066043332 »).
+        if len(re.sub(r"\D", "", m.group(0))) >= 8:
             phone = " ".join(m.group(0).split())
             rest = rest[: m.start()] + " " + rest[m.end() :]
             break
