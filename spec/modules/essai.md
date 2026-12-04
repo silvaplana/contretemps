@@ -94,6 +94,37 @@ allumé.
   (rouge). Vibration au cours ajouté. Un QR code scanné avec l'appareil photo du téléphone ouvre
   l'appli sur cet écran (adresse `…/?essai=<jeton>`), après connexion si besoin.
 
+## 4 bis. Inscription à la séance (Seb, 4 décembre 2026)
+
+Pour les élèves venus essayer sans s'être inscrits : ils s'inscrivent eux-mêmes sur le téléphone
+ou la tablette du prof, au début du cours. Maquette validée par Seb le 4 décembre 2026 :
+https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
+
+- Admin > Essais : bouton **Inscription** à côté de **Scanner les QR codes**. Il ouvre un écran
+  **plein écran** (sans bandeau ni barre du bas), en gros caractères (champs et textes ≥ 26 px).
+- En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre **Séance du
+  <jour> <date>** (ex. « Séance du vendredi 4 décembre »).
+- Un label **Élève 1** et un champ, grisé « Prénom, Nom, 06 ou mail ». **Valider** en bas.
+- Après Valider : la ligne d'Élève 1 est figée, ses **3 derniers caractères remplacés par
+  « ••• »** (ex. « Karim, Haddad, 06 12 34 56 ••• ») pour que le suivant ne lise pas le 06 ou
+  le mail ; un **crayon** à droite de chaque ligne la rouvre en entier pour la corriger, une
+  coche la referme. En dessous apparaît **Élève 2**, vide, et ainsi de suite.
+- Chaque Valider (et chaque correction) enregistre tout de suite un élève à l'essai (§7) : rien
+  n'est perdu si on quitte. Le 1er cours d'essai est noté aujourd'hui, mode « à la main »
+  (hypothèse, à confirmer par Seb). Même prénom, nom et 06 ou mail qu'un inscrit existant :
+  pas de doublon, le cours du jour est noté sur sa fiche.
+- Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
+
+**Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
+1. Le 06 (au moins 10 chiffres, ou +33) ou le mail (avec @) est repéré où qu'il soit et retiré.
+2. Avec des virgules : 1er morceau = prénom, 2e = nom.
+3. Sans virgule : un mot tout en MAJUSCULES est le nom. Sinon l'appli s'aide de la liste des
+   prénoms donnés en France (fichier public des prénoms de l'INSEE, Licence ouverte, gardé dans
+   l'appli) : les mots reconnus comme prénoms forment le prénom, qu'ils soient au début ou à la
+   fin (« Jean Emmanuel Dupont », « Dupont Pierre-Henri »). Un prénom avec trait d'union compte
+   pour un mot. Aucun mot reconnu : le 1er mot est le prénom, le reste le nom.
+4. Si l'appli se trompe, on corrige dans la fiche de l'élève à l'essai (Modifier).
+
 ## 5. Page d'essai (réglages de l'école)
 
 Admin > Essais > ⋮ > **Page d'essai**. Ce qui était écrit dans le code de Sambo Admin pour ASC
@@ -150,6 +181,7 @@ supprimé avec ses signatures (tâche du worker, comme les autres purges).
 | Décharge modifiée par erreur dans les réglages | chaque inscription garde la version et le texte acceptés |
 | QR codes déjà envoyés par Sambo Admin | reprise des inscrits avec leur jeton par une commande que Seb lance (`python -m app.reprise_essais`, étape 3) ; le lien de la page publique change sur le site du club |
 | Page ouverte à tous : inscriptions fantaisistes, gros fichiers | 10 demandes par heure par connexion, tailles maximales |
+| Inscription à la séance : la croix ramène à Admin > Essais, sur l'appareil du prof | l'écran est tenu par le prof ou posé devant lui ; la croix ne demande rien (choix de Seb : simple) |
 | Données de mineurs | rien de santé gardé ; suppression au bout d'un an ; administrateurs seulement |
 
 ## 9. Étapes (chacune une PR, sur le « vas-y » de Seb)
