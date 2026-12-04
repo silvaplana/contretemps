@@ -14,7 +14,7 @@ Page publique, sans compte : <adresse de l'école>/essai
 Liste : Admin › Essais (sous-onglet après Élèves, administrateurs)
 - Ordre : les séances les plus récentes en haut. Trait « Séance d'aujourd'hui · <date> » au-dessus
   de ceux qui ont un cours noté aujourd'hui, puis « Avant » au-dessus des autres (plus pâles).
-- « Élèves à l'essai (n) », bouton « Inscription », bouton principal « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
+- « Élèves à l'essai (n) », sous le titre les boutons « Inscription » et « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
 - Colonnes : Inscrit, Contact (bouton « ✉ Mail », ou « 💬 SMS » si la personne n'a donné que son 06),
   1er cours, 2e cours, 3e cours (date, « QR » ou « à la main »), Âge,
   Inscription, Commentaire, bouton « + Cours aujourd'hui » (deux cours au plus ; un 3e est toléré
@@ -46,12 +46,13 @@ Page d'essai : Admin › Essais › ⋮ › Page d'essai (← revient à la list
 
 Inscription à la séance : Admin › Essais › « Inscription » (plein écran, la croix revient à la liste)
 - Pour ceux qui viennent essayer sans s'être inscrits : ils s'inscrivent eux-mêmes sur le téléphone
-  du prof. Titre « Séance du <jour> », champ « Élève 1 » (« Prénom, Nom, 06 ou mail »), « Valider ».
+  du prof. Titre : la date (« Vendredi 4 décembre »), consigne « Inscrivez vos prénom, nom, 06 ou mail », champ, « Valider ».
 - Après Valider, la ligne est figée, ses 3 derniers caractères cachés (•••) ; le crayon la rouvre
-  pour la corriger, la coche la referme. « Élève 2 » apparaît dessous, et ainsi de suite.
+  pour la corriger, la coche la referme. Un nouveau champ vide apparaît dessous, et ainsi de suite.
 - Chaque ligne validée va tout de suite dans le tableau, avec un cours aujourd'hui « à la main » :
   personne déjà là (même à peu près) → son cours suivant, jusqu'à un 3e ; sinon nouvelle ligne.
   Dans ce cas : « <Prénom Nom> a déjà n cours d'essai. » et « (2e cours) » après la ligne.
+- Même feuille toute la journée : en rouvrant l'écran, on retrouve les inscrits du jour ; vierge le lendemain.
 - Sans virgule, l'appli devine prénom et nom (un mot en MAJUSCULES est le nom ; sinon la liste des
   prénoms) ; une erreur se corrige dans la fiche (Modifier).
 

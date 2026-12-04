@@ -105,15 +105,19 @@ Pour les élèves venus essayer sans s'être inscrits : ils s'inscrivent eux-mê
 ou la tablette du prof, au début du cours. Maquette validée par Seb le 4 décembre 2026 :
 https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 
-- Admin > Essais : bouton **Inscription** à côté de **Scanner les QR codes**. Il ouvre un écran
+- Admin > Essais : bouton **Inscription**, pareil que **Scanner les QR codes** et à sa gauche, sous le titre
+  (Seb, 4 décembre). Il ouvre un écran
   **plein écran** (sans bandeau ni barre du bas), en gros caractères (champs et textes ≥ 26 px).
-- En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre **Séance du
-  <jour> <date>** (ex. « Séance du vendredi 4 décembre »).
-- Un label **Élève 1** et un champ, grisé « Prénom, Nom, 06 ou mail ». **Valider** en bas.
+- En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre : juste la
+  date (« Vendredi 4 décembre », Seb 4 décembre). Tout l'écran défile (gros caractères, clavier du
+  téléphone) ; le champ remonte au milieu quand le clavier s'ouvre.
+- Au-dessus du champ, la consigne **Inscrivez vos prénom, nom, 06 ou mail** (Seb, 4 décembre : au lieu
+  de « Élève 1 »), champ grisé « Prénom, Nom, 06 ou mail ». **Valider** en bas.
 - Après Valider : la ligne d'Élève 1 est figée, ses **3 derniers caractères remplacés par
   « ••• »** (ex. « Karim, Haddad, 06 12 34 56 ••• ») pour que le suivant ne lise pas le 06 ou
   le mail ; un **crayon** à droite de chaque ligne la rouvre en entier pour la corriger, une
-  coche la referme. En dessous apparaît **Élève 2**, vide, et ainsi de suite.
+  coche la referme. Les lignes validées n'ont pas de consigne au-dessus ; en dessous apparaît un
+  nouveau champ vide avec la consigne, et ainsi de suite.
 - Chaque Valider (et chaque correction) enregistre tout de suite la personne dans le tableau
   Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (retrouvée à peu près, comme
   ci-dessous) : la date du jour va dans son 1er cours libre,
@@ -125,6 +129,9 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 - Personne déjà dans Élèves à l'essai, même à peu près (accents, majuscules, ordre des mots, une
   lettre de différence par mot) : sous sa ligne, « <Prénom Nom> a déjà un cours d'essai. » (ou
   « … déjà n cours d'essai. ») et, après la ligne, « (2e cours) » (le rang de ce cours).
+- **Une feuille par jour** (Seb, 4 décembre) : la même feuille vaut toute la journée ; fermer puis
+  rouvrir l'écran retrouve les lignes du jour (table `trial_session_lines` : jour, élève, texte tapé).
+  Le lendemain, la feuille est vierge ; les lignes des jours passés sont effacées chaque nuit.
 - Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
 
 **Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
@@ -223,6 +230,7 @@ Tables préfixées `trial_`, toutes filtrées par `organization_id` :
   commentaire, origine (en ligne / à la main), famille (même demande), jeton du QR code (aléatoire,
   unique), version acceptée, décharge acceptée, date du certificat fourni, adresse de connexion,
   date d'inscription ; dates et mode (QR / à la main) des deux cours, et d'un 3e toléré (§4 bis) ;
+- `trial_session_lines` : les lignes de la feuille d'inscription du jour (école, jour, élève, texte) ;
 - `trial_signatures` : école, famille, nom du signataire, image PNG, date, adresse de connexion.
 
 **Suppression automatique** : chaque nuit, un inscrit sans inscription ni cours depuis un an est

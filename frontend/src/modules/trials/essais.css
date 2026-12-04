@@ -570,6 +570,10 @@ textarea.essais__champ {
   position: fixed;
   inset: 0;
   z-index: 900;
+  /* Tout l'écran défile : gros caractères, et le clavier du téléphone
+     prend la moitié de la place (Seb, 4 décembre 2026). */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -604,8 +608,7 @@ textarea.essais__champ {
 }
 
 .seance__liste {
-  flex: 1;
-  overflow-y: auto;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -731,4 +734,12 @@ textarea.essais__champ {
   display: flex;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* Inscription et Scanner les QR codes : même niveau, sous le titre. */
+.essais__boutons {
+  flex-basis: 100%;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }

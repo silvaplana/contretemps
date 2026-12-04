@@ -85,6 +85,21 @@ class TrialStudent(Base):
     course3_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
+class TrialSessionLine(Base):
+    """Une ligne de la feuille d'inscription du jour (§4 bis) : ce qu'a tapé
+    l'élève, et qui ça a inscrit. La feuille montre les lignes du jour et
+    repart vierge le lendemain (Seb, 4 décembre 2026)."""
+
+    __tablename__ = "trial_session_lines"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    student_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(String(300), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
 class TrialSignature(Base):
     """La signature au doigt d'une demande : la 1re personne majeure, ou un
     parent (elle vaut alors autorisation parentale)."""

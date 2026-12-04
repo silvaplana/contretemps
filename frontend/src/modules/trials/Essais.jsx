@@ -229,12 +229,15 @@ export default function Essais({ ecoleId }) {
       />
       <div className="essais__entete">
         <h2>Élèves à l'essai{liste ? ` (${liste.length})` : ''}</h2>
-        <button type="button" className="btn btn--secondary" onClick={() => setEcran({ nom: 'inscription' })}>
-          Inscription
-        </button>
-        <button type="button" className="btn btn--primary" onClick={() => setEcran({ nom: 'scan' })}>
-          Scanner les QR codes
-        </button>
+        {/* Seb, 4 décembre : deux boutons pareils, sous le titre, Inscription à gauche. */}
+        <div className="essais__boutons">
+          <button type="button" className="btn btn--primary" onClick={() => setEcran({ nom: 'inscription' })}>
+            Inscription
+          </button>
+          <button type="button" className="btn btn--primary" onClick={() => setEcran({ nom: 'scan' })}>
+            Scanner les QR codes
+          </button>
+        </div>
       </div>
       <input
         id="essais-recherche"
