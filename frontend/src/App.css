@@ -5610,10 +5610,12 @@ button[aria-label="Retour"] svg {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 8px 0 12px;
+  /* Place au-dessus pour le badge du nombre, qui déborde du coin. */
+  padding: 14px 6px 12px 0;
   scrollbar-width: none;
 }
 .adherents__filtre {
+  position: relative;
   flex: none;
   min-height: 48px;
   padding: 0 16px;
@@ -5628,6 +5630,28 @@ button[aria-label="Retour"] svg {
 .adherents__filtre[aria-pressed='true'] {
   border-color: var(--accent);
   color: var(--accent);
+}
+/* Nombre d'élèves en badge sur le coin : la puce garde sa largeur. */
+.adherents__filtre + .adherents__filtre {
+  margin-left: 6px;
+}
+.adherents__filtre-nombre {
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+}
+.adherents__filtre[aria-pressed='true'] .adherents__filtre-nombre {
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 .adherents__photo {
   display: block;

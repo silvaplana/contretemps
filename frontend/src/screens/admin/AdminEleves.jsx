@@ -286,6 +286,9 @@ export default function AdminEleves({ eleves, setEleves, cours, ecoleId, onCompt
   }
 
   const testAge = verrouille ? FILTRES_AGE.find((f) => f.cle === filtreAge)?.test : null
+  // Nombre d'élèves de chaque puce, sans tenir compte de la recherche.
+  const nombreParFiltre = (f) =>
+    f.test ? eleves.filter((el) => { const age = calculerAge(el.dateNaissance); return age != null && f.test(age) }).length : eleves.length
   // Saison imposée : l'ordre du module s'il en donne un (`memberList.ordre`).
   const ordonnes = verrouille && imposee.liste.ordre ? imposee.liste.ordre(imposee.donnees, eleves) : eleves
   const filtered = ordonnes.filter((el) => {
@@ -431,6 +434,7 @@ export default function AdminEleves({ eleves, setEleves, cours, ecoleId, onCompt
               onClick={() => setFiltreAge(f.cle)}
             >
               {f.libelle}
+              <span className="adherents__filtre-nombre">{nombreParFiltre(f)}</span>
             </button>
           ))}
         </div>

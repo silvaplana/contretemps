@@ -176,7 +176,9 @@ Une école sans le module HelloAsso, ou une saison « Nos champs », ne change e
 Admin > Élèves, pour une saison imposée par HelloAsso. Titre « Adhérents (n) » et bouton
 **Rafraîchir** (synchronise maintenant, et relit les listes FFST si le module FFST est allumé) ;
 recherche « Rechercher un adhérent... » ; filtres par âge : Tous, Juniors (moins de 18 ans),
-Seniors, -10, 10-20, 20-30, 30-40, 40-50, 50+. Colonnes, dans cet ordre par défaut :
+Seniors, -10, 10-20, 20-30, 30-40, 40-50, 50+ ; chaque puce porte le nombre d'élèves en petit
+badge sur son coin haut droit (jaune sur la puce choisie), compté sur toute la saison sans tenir
+compte de la recherche (Seb, 4 décembre 2026). Colonnes, dans cet ordre par défaut :
 
 | Colonne | Contenu | Apportée par |
 |---|---|---|
