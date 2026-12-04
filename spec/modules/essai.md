@@ -112,11 +112,14 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
   le mail ; un **crayon** à droite de chaque ligne la rouvre en entier pour la corriger, une
   coche la referme. En dessous apparaît **Élève 2**, vide, et ainsi de suite.
 - Chaque Valider (et chaque correction) enregistre tout de suite la personne dans le tableau
-  Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (mêmes prénom et nom,
-  sans tenir compte des accents ni des majuscules) : la date du jour va dans son 1er cours libre,
+  Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (retrouvée à peu près, comme
+  ci-dessous) : la date du jour va dans son 1er cours libre,
   donc son 2e cours si le 1er est fait. Sinon une ligne est créée avec la date du jour en 1er
   cours. Mode « à la main » (Seb, 4 décembre). Cours déjà noté aujourd'hui ou les 2 cours déjà
   faits : rien n'est ajouté, comme au scan.
+- Personne déjà dans Élèves à l'essai, même à peu près (accents, majuscules, ordre des mots, une
+  lettre de différence par mot) : sous sa ligne, « <Prénom Nom> a déjà un cours d'essai. » (ou
+  « … déjà n cours d'essai. ») et, après la ligne, « (2e cours) » (le rang de ce cours).
 - Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
 
 **Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
