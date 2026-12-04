@@ -24,6 +24,18 @@ export const modifier = (ecoleId, id, champs) => requete(`${base(ecoleId)}/stude
 export const supprimer = (ecoleId, id) => requete(`${base(ecoleId)}/students/${id}`, { method: 'DELETE' })
 export const coursAujourdhui = (ecoleId, id) => requete(`${base(ecoleId)}/students/${id}/courses`, { method: 'POST' })
 export const scanner = (ecoleId, code) => requete(`${base(ecoleId)}/checkin`, json('POST', { code }))
+// Inscription à la séance (§4 bis) : une ligne « Prénom, Nom, 06 ou mail » ;
+// `replaces` = l'élève de la ligne corrigée au crayon.
+export const inscrireALaSeance = (ecoleId, text, replaces = null) =>
+  requete(`${base(ecoleId)}/session-signups`, json('POST', { text, replaces }))
+// Mail d'invitation (§4 ter).
+export const modeleInvitation = (ecoleId) => requete(`${base(ecoleId)}/invitation`)
+export const reglerInvitation = (ecoleId, r) => requete(`${base(ecoleId)}/invitation`, json('PUT', r))
+export const messageInvitation = (ecoleId, id, kind) => requete(`${base(ecoleId)}/students/${id}/invitation?kind=${kind}`)
+export const inviter = (ecoleId, id, subject, text) =>
+  requete(`${base(ecoleId)}/students/${id}/invitation`, json('POST', { subject, text }))
+export const essaiInvitation = (ecoleId, id, subject, text) =>
+  requete(`${base(ecoleId)}/students/${id}/invitation/test`, json('POST', { subject, text }))
 
 // Page publique, sans compte.
 export const pagePublique = (orgId) => requete(`/trials/public/orgs/${orgId}/page`)

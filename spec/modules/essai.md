@@ -131,10 +131,14 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 1. Le 06 (au moins 10 chiffres, ou +33) ou le mail (avec @) est repéré où qu'il soit et retiré.
 2. Avec des virgules : 1er morceau = prénom, 2e = nom.
 3. Sans virgule : un mot tout en MAJUSCULES est le nom. Sinon l'appli s'aide de la liste des
-   prénoms donnés en France (fichier public des prénoms de l'INSEE, Licence ouverte, gardé dans
-   l'appli) : les mots reconnus comme prénoms forment le prénom, qu'ils soient au début ou à la
+   prénoms donnés en France, gardée dans l'appli avec la fréquence de chacun
+   (`backend/src/trials/first_names.tsv`, 5 700 prénoms : la liste officielle publiée sur
+   data.gouv.fr, reprise du paquet libre @socialgouv/match-entities ; le site de l'INSEE n'était
+   pas joignable d'ici) : les mots reconnus comme prénoms forment le prénom, qu'ils soient au début ou à la
    fin (« Jean Emmanuel Dupont », « Dupont Pierre-Henri »). Un prénom avec trait d'union compte
-   pour un mot. Aucun mot reconnu : le 1er mot est le prénom, le reste le nom.
+   pour un mot. Aucun mot reconnu : le 1er mot est le prénom, le reste le nom. Prénom aux deux bouts (« Martin Paul ») : le 1er mot,
+   sauf si le dernier est au moins 10 fois plus courant comme prénom (Paul). Une ligne tout en
+   minuscules ou tout en majuscules est remise en « Paul Durand ».
 4. Si l'appli se trompe, on corrige dans la fiche de l'élève à l'essai (Modifier).
 
 ## 4 ter. Mail d'invitation (Seb, 4 décembre 2026)
@@ -250,7 +254,8 @@ supprimé avec ses signatures (tâche du worker, comme les autres purges).
    signatures ; le certificat n'est pas repris, seulement sa date. Relançable. La page d'essai de
    l'école, si elle n'a ni horaires, ni salles, ni contacts, reçoit les textes de Sambo Admin.
 4. Inscription à la séance (§4 bis) : écran plein écran, lecture de la ligne (prénoms de l'INSEE),
-   3e cours toléré, tableau trié avec le trait de la séance du jour. Seb a dit « vas-y » le
-   4 décembre.
+   3e cours toléré, tableau trié avec le trait de la séance du jour. **Codée le 4 décembre** (« vas-y »
+   de Seb).
 5. Mail d'invitation (§4 ter) : colonne Contact, modèle dans ⋮, écran d'envoi avec Formule et Code
-   promo, QR code. À la suite de l'étape 4.
+   promo, QR code. **Codée le 4 décembre**, dans la même PR que l'étape 4. Le lien pour s'inscrire
+   est vide au départ : l'école le saisit dans ⋮ › Mail d'invitation.

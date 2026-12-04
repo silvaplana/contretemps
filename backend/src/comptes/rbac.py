@@ -94,6 +94,7 @@ ROUTES_PUBLIQUES = {
     # La page d'essai de l'école (spec/modules/essai.md §2), sans compte.
     ("GET", "/trials/public/orgs/{org_id}/page"),
     ("POST", "/trials/public/orgs/{org_id}/registrations"),
+    ("GET", "/trials/public/orgs/{org_id}/invitation-qr.png"),
     ("POST", "/documents/public/links/{token}/answers"),
     # La page d'un impayé HelloAsso, ouverte depuis le mail ou le SMS de
     # relance, sans compte (helloasso.md §7.4 bis) : secret dans l'adresse.

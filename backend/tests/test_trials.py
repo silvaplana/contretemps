@@ -254,3 +254,120 @@ def test_scan_des_qr_codes(client, db_session, ecole, allume, mails):
     # Écoles étanches : le QR code d'une autre école est inconnu.
     voisine = Ecoles().create(db_session, nom="Voisine", code_postal="13000")
     assert client.post(f"/ecoles/{voisine.id}/trials/checkin", json={"code": code}).json()["status"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("ligne", "attendu"),
+    [
+        ("Paul, Durand, 06 45 78 12 90", ("Paul", "Durand", "", "06 45 78 12 90")),
+        ("Nathan, Rossi, Nathan.Rossi@gmail.com", ("Nathan", "Rossi", "nathan.rossi@gmail.com", "")),
+        ("paul durand 0645781290", ("Paul", "Durand", "", "0645781290")),
+        ("Jean Emmanuel Dupont", ("Jean Emmanuel", "Dupont", "", "")),
+        ("Dupont Pierre-Henri p.dupont@exemple.fr", ("Pierre-Henri", "Dupont", "p.dupont@exemple.fr", "")),
+        ("DURAND Paul +33 6 45 78 12 90", ("Paul", "Durand", "", "+33 6 45 78 12 90")),
+        ("Martin Paul", ("Paul", "Martin", "", "")),
+        ("Thomas Bernard", ("Thomas", "Bernard", "", "")),
+        ("Xyz Abcd", ("Xyz", "Abcd", "", "")),
+        ("Léa Martin", ("Léa", "Martin", "", "")),
+    ],
+)
+def test_lecture_de_la_ligne(ligne, attendu):
+    from trials.session import parse_line
+
+    l = parse_line(ligne)
+    assert (l.first_name, l.last_name, l.email, l.phone) == attendu
+
+
+def test_inscription_a_la_seance(client, db_session, ecole, allume, mails):
+    """§4 bis : chaque ligne validée va dans le tableau ; une personne
+    retrouvée à peu près reçoit son cours suivant, jusqu'à un 3e toléré."""
+    from trials import TrialStudent
+
+    url = f"/ecoles/{ecole.id}/trials/session-signups"
+    paul = client.post(url, json={"text": "Paul, Durand, 06 45 78 12 90"}).json()
+    assert (paul["created"], paul["previous"]) == (True, 0)
+    assert paul["student"]["course1_date"] == date.today().isoformat() and paul["student"]["course1_mode"] == "manual"
+    assert (paul["student"]["phone"], paul["student"]["email"]) == ("06 45 78 12 90", "")
+    # Validé deux fois le même jour : rien d'ajouté.
+    encore = client.post(url, json={"text": "paul durand"}).json()
+    assert (encore["created"], encore["previous"], encore["student"]["course2_date"]) == (False, 0, None)
+
+    karim = TrialStudent(
+        org_id=ecole.id, first_name="Karim", last_name="Haddad", email="k@exemple.fr", family="f", token="t-karim",
+        terms_id=paul["student"]["id"] and db_session.get(TrialStudent, paul["student"]["id"]).terms_id,
+        course1_date=date.today() - timedelta(days=14), course1_mode="qr",
+        course2_date=date.today() - timedelta(days=7), course2_mode="qr",
+    )
+    db_session.add(karim)
+    db_session.commit()
+    # À peu près : ordre inversé, sans accent, une lettre de différence.
+    k = client.post(url, json={"text": "Hadad Karim"}).json()
+    assert (k["created"], k["previous"], k["student"]["id"]) == (False, 2, karim.id)
+    assert k["student"]["course3_date"] == date.today().isoformat()
+
+    # Correction au crayon : l'inscription du jour est défaite puis refaite.
+    faux = client.post(url, json={"text": "Julie Garnyer"}).json()
+    vrai = client.post(url, json={"text": "Julie, Garnier, julie@exemple.fr", "replaces": faux["student"]["id"]}).json()
+    assert vrai["created"] and db_session.query(TrialStudent).filter_by(last_name="Garnyer").count() == 0
+    db_session.expire_all()
+    redo = client.post(url, json={"text": "Karim Haddad", "replaces": karim.id}).json()
+    assert (redo["previous"], redo["student"]["course3_date"]) == (2, date.today().isoformat())
+    assert db_session.get(TrialStudent, karim.id) is not None
+
+    # Le tableau : séances les plus récentes d'abord.
+    karim.course3_date = date.today() - timedelta(days=1)
+    db_session.commit()
+    noms = [s["first_name"] for s in client.get(f"/ecoles/{ecole.id}/trials/students").json()]
+    assert noms[-1] == "Karim"
+
+    assert client.post(url, json={"text": " , "}).status_code == 422
+
+
+def test_mail_d_invitation(client, db_session, ecole, allume, monkeypatch):
+    """§4 ter : modèle de l'école, mail rempli pour l'élève, phrase de la
+    formule et du code, QR code vers le lien pour s'inscrire."""
+    from app import main
+
+    envoyes = []
+    monkeypatch.setattr(
+        main.core.trials_receiver.plugs, "app_mail",
+        lambda db, org_id, to, subject, text, html: envoyes.append((to, subject, text, html)),
+    )
+    base = f"/ecoles/{ecole.id}/trials"
+    modele = client.get(f"{base}/invitation").json()
+    assert modele["signer"] == "president" and "{formule et code}" in modele["body"]
+    lien = "https://club.exemple.fr/pages/tarifs.html"
+    modele.update(link=lien, formulas=["Adulte", "Adulte"], codes=["ESSAI26"])
+    sauve = client.put(f"{base}/invitation", json=modele).json()
+    assert (sauve["formulas"], sauve["codes"], sauve["available_formulas"]) == (["Adulte"], ["ESSAI26"], ["Adulte"])
+
+    paul = client.post(f"{base}/session-signups", json={"text": "Paul, Durand, paul@exemple.fr"}).json()["student"]
+    url = f"{base}/students/{paul['id']}/invitation"
+    m = client.get(url).json()
+    assert m["to"] == "paul@exemple.fr" and m["subject"] == f"Ton inscription à {ecole.nom}"
+    assert m["text"].startswith("Bonjour Paul Durand,") and lien in m["text"]
+    assert "[QR code]" in m["text"] and "[formule et code]" in m["text"]
+    assert client.post(url, json={"subject": m["subject"], "text": m["text"]}).json()["detail"] == "Choisissez la formule"
+
+    from trials.invitation import sentence
+
+    texte = m["text"].replace("[formule et code]", sentence("Adulte", "ESSAI26"))
+    assert client.post(url, json={"subject": m["subject"], "text": texte}).json() == {"to": "paul@exemple.fr"}
+    (to, subject, text, html), = envoyes
+    assert "le code promo « ESSAI26 »" in text and "[QR code]" not in text
+    assert f"/api/trials/public/orgs/{ecole.id}/invitation-qr.png" in html and f'<a href="{lien}">' in html
+    qr = client.get(f"/trials/public/orgs/{ecole.id}/invitation-qr.png")
+    assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
+
+    sms = client.get(f"{url}?kind=sms").json()
+    assert sms["to"] == "" and "[QR code]" not in sms["text"] and lien in sms["text"]
+
+
+def test_phrase_de_la_formule():
+    from trials.invitation import sentence
+
+    assert sentence("Adulte") == "Pour ton inscription, tu devras choisir la formule « Adulte »."
+    assert sentence("Adulte", "X") == (
+        "Pour ton inscription, tu devras choisir la formule « Adulte » et entrer le code promo « X »."
+    )
+    assert sentence("", "X") == ""

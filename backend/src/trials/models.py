@@ -75,11 +75,14 @@ class TrialStudent(Base):
     certificate_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
-    # Les deux cours d'essai : date et façon de les noter (« qr » ou « manual »).
+    # Les cours d'essai : date et façon de les noter (« qr » ou « manual »).
     course1_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     course1_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     course2_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     course2_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Un 3e cours, toléré, noté seulement par l'inscription à la séance (§4 bis).
+    course3_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    course3_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class TrialSignature(Base):
@@ -98,3 +101,26 @@ class TrialSignature(Base):
     terms_id: Mapped[int] = mapped_column(ForeignKey("trial_terms.id"), nullable=False)
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class TrialInvitation(Base):
+    """Le modèle du Mail d'invitation de l'école (§4 ter), comme le Message
+    de relance d'À encaisser. Pas de ligne : le modèle par défaut."""
+
+    __tablename__ = "trial_invitations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, unique=True)
+    # Boîte de la Messagerie d'où part le mail ; None = le mail de l'appli.
+    box_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Une seule fonction signe ; aucune = « Le Bureau ».
+    sign_treasurer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    sign_president: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sign_secretary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    link: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    # Formules et codes promo proposés sur l'écran d'envoi (cochés).
+    formulas: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    codes: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    subject: Mapped[str] = mapped_column(String(300), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    sms: Mapped[str] = mapped_column(Text, nullable=False)

@@ -22,7 +22,7 @@ module. Rayer ce qui est fait.
   imposés par HelloAsso, tableau, impayés, contact, résiliation (`modules/helloasso.md` §7) et module
   FFST (`modules/ffst.md`). Module Essai (`modules/essai.md`, 18 novembre) : étapes 1 à 3 codées ; reste à
   lancer la reprise des inscrits de Sambo Admin sur le VPS. Inscription à la séance (§4 bis) et Mail d'invitation
-  (§4 ter), 4 décembre : en cours (étapes 4 et 5). Client mail de la Messagerie : sous-module Mail (`modules/mail.md`), à coder en trois
+  (§4 ter) codés le 4 décembre ; reste à saisir le lien pour s'inscrire d'ASC dans ⋮ › Mail d'invitation. Client mail de la Messagerie : sous-module Mail (`modules/mail.md`), à coder en trois
   étapes.
 - Importation automatique de pièces (`modules/import-auto-pieces.md`, Seb 19 novembre) : drives du club dans
   Connexions, puis l'écran Pièces › ⋯ › Importation automatique de pièces ; six étapes.

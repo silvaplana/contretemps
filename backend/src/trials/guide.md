@@ -12,13 +12,17 @@ Page publique, sans compte : <adresse de l'école>/essai
 - Le certificat médical n'est jamais gardé dans l'appli : il est seulement joint à ce mail.
 
 Liste : Admin › Essais (sous-onglet après Élèves, administrateurs)
-- « Élèves à l'essai (n) », bouton principal « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
-- Colonnes : Inscrit, 1er cours, 2e cours (date, « QR » ou « à la main »), Âge, Inscription,
-  Commentaire, bouton « + Cours aujourd'hui » (deux cours au plus).
+- Ordre : les séances les plus récentes en haut. Trait « Séance d'aujourd'hui · <date> » au-dessus
+  de ceux qui ont un cours noté aujourd'hui, puis « Avant » au-dessus des autres (plus pâles).
+- « Élèves à l'essai (n) », bouton « Inscription », bouton principal « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
+- Colonnes : Inscrit, Contact (bouton « ✉ Mail », ou « 💬 SMS » si la personne n'a donné que son 06),
+  1er cours, 2e cours, 3e cours (date, « QR » ou « à la main »), Âge,
+  Inscription, Commentaire, bouton « + Cours aujourd'hui » (deux cours au plus ; un 3e est toléré
+  seulement par l'écran Inscription).
 - Couleur du nom : vert si le 1er cours est aujourd'hui, orange si un cours est déjà fait, rouge si
   les deux sont faits.
 - Menu ⋮ : « Ajouter un inscrit à la main » (ouvre la page publique), « Page d'essai », « Copier le
-  lien de la page d'essai ».
+  lien de la page d'essai », « Mail d'invitation ».
 - Toucher une ligne ouvre la fiche (← revient) : « Modifier » (prénom, nom, âge, e-mail, téléphone,
   parent, dates des deux cours), « + Cours aujourd'hui », Inscription, « Signature et décharge »,
   Commentaire (« Enregistrer le commentaire »), « Supprimer … » (« Annuler » proposé 10 secondes).
@@ -39,3 +43,26 @@ Page d'essai : Admin › Essais › ⋮ › Page d'essai (← revient à la list
 - Volets : Présentation, Modalités (et âge minimum), Horaires d'entraînement, Salles, Contacts
   téléphone, Certificat, décharge et autorisation parentale ([élève], [parent], [club] remplacés par
   les vrais noms). Bouton « Enregistrer ». Les inscriptions déjà faites gardent le texte accepté.
+
+Inscription à la séance : Admin › Essais › « Inscription » (plein écran, la croix revient à la liste)
+- Pour ceux qui viennent essayer sans s'être inscrits : ils s'inscrivent eux-mêmes sur le téléphone
+  du prof. Titre « Séance du <jour> », champ « Élève 1 » (« Prénom, Nom, 06 ou mail »), « Valider ».
+- Après Valider, la ligne est figée, ses 3 derniers caractères cachés (•••) ; le crayon la rouvre
+  pour la corriger, la coche la referme. « Élève 2 » apparaît dessous, et ainsi de suite.
+- Chaque ligne validée va tout de suite dans le tableau, avec un cours aujourd'hui « à la main » :
+  personne déjà là (même à peu près) → son cours suivant, jusqu'à un 3e ; sinon nouvelle ligne.
+  Dans ce cas : « <Prénom Nom> a déjà n cours d'essai. » et « (2e cours) » après la ligne.
+- Sans virgule, l'appli devine prénom et nom (un mot en MAJUSCULES est le nom ; sinon la liste des
+  prénoms) ; une erreur se corrige dans la fiche (Modifier).
+
+Mail d'invitation : inviter un élève à l'essai à s'inscrire sur HelloAsso
+- Le modèle : Admin › Essais › ⋮ › « Mail d'invitation » (comme le Message de relance d'À encaisser) :
+  De, Signé par, Formules proposées et Codes promo proposés (cases, « + Ajouter »), « Lien pour
+  s'inscrire », objet, texte du mail et du SMS avec les mots en badges (prénom nom, club, lien
+  d'inscription, QR code, formule et code, signature), « Enregistrer ».
+- Envoyer : bouton « ✉ Mail » ou « 💬 SMS » de la ligne. Au-dessus du message, « Formule » (à choisir,
+  sinon Envoyer reste grisé) et « Code promo » (« Aucun » par défaut) : la phrase « Pour ton
+  inscription, tu devras choisir la formule … » s'écrit à la place de [formule et code]. Message
+  modifiable pour cette personne, « M'envoyer un essai », puis « Envoyer » (SMS : « Ouvrir dans le
+  téléphone », ou copié sur ordinateur).
+- Le QR code du mail mène au lien pour s'inscrire.
