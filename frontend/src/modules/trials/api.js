@@ -26,6 +26,8 @@ export const coursAujourdhui = (ecoleId, id) => requete(`${base(ecoleId)}/studen
 export const scanner = (ecoleId, code) => requete(`${base(ecoleId)}/checkin`, json('POST', { code }))
 // Inscription à la séance (§4 bis) : une ligne « Prénom, Nom, 06 ou mail » ;
 // `replaces` = l'élève de la ligne corrigée au crayon.
+// La feuille du jour : vierge le lendemain.
+export const feuilleDuJour = (ecoleId) => requete(`${base(ecoleId)}/session-signups`)
 export const inscrireALaSeance = (ecoleId, text, replaces = null) =>
   requete(`${base(ecoleId)}/session-signups`, json('POST', { text, replaces }))
 // Mail d'invitation (§4 ter).

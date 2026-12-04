@@ -129,6 +129,9 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 - Personne déjà dans Élèves à l'essai, même à peu près (accents, majuscules, ordre des mots, une
   lettre de différence par mot) : sous sa ligne, « <Prénom Nom> a déjà un cours d'essai. » (ou
   « … déjà n cours d'essai. ») et, après la ligne, « (2e cours) » (le rang de ce cours).
+- **Une feuille par jour** (Seb, 4 décembre) : la même feuille vaut toute la journée ; fermer puis
+  rouvrir l'écran retrouve les lignes du jour (table `trial_session_lines` : jour, élève, texte tapé).
+  Le lendemain, la feuille est vierge ; les lignes des jours passés sont effacées chaque nuit.
 - Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
 
 **Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
@@ -227,6 +230,7 @@ Tables préfixées `trial_`, toutes filtrées par `organization_id` :
   commentaire, origine (en ligne / à la main), famille (même demande), jeton du QR code (aléatoire,
   unique), version acceptée, décharge acceptée, date du certificat fourni, adresse de connexion,
   date d'inscription ; dates et mode (QR / à la main) des deux cours, et d'un 3e toléré (§4 bis) ;
+- `trial_session_lines` : les lignes de la feuille d'inscription du jour (école, jour, élève, texte) ;
 - `trial_signatures` : école, famille, nom du signataire, image PNG, date, adresse de connexion.
 
 **Suppression automatique** : chaque nuit, un inscrit sans inscription ni cours depuis un an est

@@ -28,6 +28,14 @@ export default function Inscription({ ecoleId, onQuitter }) {
   const [envoi, setEnvoi] = useState(false)
   const champ = useRef(null)
 
+  // Même feuille toute la journée : on retrouve les inscrits du jour en rouvrant l'écran.
+  useEffect(() => {
+    api
+      .feuilleDuJour(ecoleId)
+      .then((f) => setLignes((l) => (l.length ? l : f.map((x) => ({ texte: x.text, resultat: x.result })))))
+      .catch((e) => setErreur(e.message))
+  }, [ecoleId])
+
   useEffect(() => {
     if (edition === null) champ.current?.focus()
   }, [edition, lignes.length])

@@ -149,6 +149,11 @@ class SessionSignupOut(BaseModel):
     previous: int
 
 
+class SessionLineOut(BaseModel):
+    text: str
+    result: SessionSignupOut
+
+
 class InvitationIn(BaseModel):
     box_id: int | None = None
     # treasurer | president | secretary | board
@@ -244,6 +249,7 @@ class TrialsReceiver:
         app.get(student, response_model=InvitationMessageOut, dependencies=admin)(self.invitation_message)
         app.post(student, dependencies=admin)(self.send_invitation)
         app.post(f"{student}/test")(self.test_invitation)
+        app.get(f"{base}/session-signups", response_model=list[SessionLineOut], dependencies=admin)(self.session_sheet)
         app.post(f"{base}/session-signups", response_model=SessionSignupOut, dependencies=admin)(self.session_signup)
 
     def _admin(self, ecole_id: int, appelant: Compte = Depends(rbac.compte_appelant)) -> None:
@@ -520,3 +526,12 @@ class TrialsReceiver:
         if not link:
             raise HTTPException(status_code=404, detail="Pas de lien pour s'inscrire")
         return Response(qr_png(link), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+    def session_sheet(self, ecole_id: int, db: Session = Depends(get_db)):
+        return [
+            SessionLineOut(
+                text=line.text,
+                result=SessionSignupOut(student=_student_out(r.student), created=r.created, previous=r.previous),
+            )
+            for line, r in self.client.session_sheet(db, ecole_id)
+        ]

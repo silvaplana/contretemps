@@ -52,6 +52,7 @@ Inscription à la séance : Admin › Essais › « Inscription » (plein écran
 - Chaque ligne validée va tout de suite dans le tableau, avec un cours aujourd'hui « à la main » :
   personne déjà là (même à peu près) → son cours suivant, jusqu'à un 3e ; sinon nouvelle ligne.
   Dans ce cas : « <Prénom Nom> a déjà n cours d'essai. » et « (2e cours) » après la ligne.
+- Même feuille toute la journée : en rouvrant l'écran, on retrouve les inscrits du jour ; vierge le lendemain.
 - Sans virgule, l'appli devine prénom et nom (un mot en MAJUSCULES est le nom ; sinon la liste des
   prénoms) ; une erreur se corrige dans la fiche (Modifier).
 

@@ -29,7 +29,7 @@ from ecoles.models import Ecole
 
 from . import content
 from .emails import confirmation_email
-from .models import TrialSettings, TrialSignature, TrialStudent, TrialTerms
+from .models import TrialSessionLine, TrialSettings, TrialSignature, TrialStudent, TrialTerms
 
 pillow_heif.register_heif_opener()
 
@@ -488,14 +488,20 @@ class Trials:
         line = parse_line(text)
         if not line.first_name:
             raise TrialError("Écrivez au moins le prénom et le nom")
+        day = today()
+        line_row = None
         if replaces is not None:
+            line_row = db.scalar(
+                select(TrialSessionLine).where(
+                    TrialSessionLine.org_id == org_id, TrialSessionLine.day == day, TrialSessionLine.student_id == replaces
+                )
+            )
             self._undo_session_signup(db, org_id, replaces)
         rows = db.scalars(select(TrialStudent).where(TrialStudent.org_id == org_id)).all()
         typed = f"{line.first_name} {line.last_name}"
         row = next((r for r in rows if normalize(f"{r.first_name} {r.last_name}") == normalize(typed)), None) or next(
             (r for r in rows if same_person(typed, f"{r.first_name} {r.last_name}")), None
         )
-        day = today()
         if row is None:
             settings = self.settings(db, org_id)
             row = TrialStudent(
@@ -512,6 +518,8 @@ class Trials:
                 course1_mode="manual",
             )
             db.add(row)
+            db.flush()
+            self._keep_line(db, org_id, line_row, row.id, text)
             db.commit()
             return SessionSignup(student=row, created=True, previous=0)
         if line.email and not row.email:
@@ -525,8 +533,35 @@ class Trials:
                     setattr(row, f"course{n}_date", day)
                     setattr(row, f"course{n}_mode", "manual")
                     break
+        self._keep_line(db, org_id, line_row, row.id, text)
         db.commit()
         return SessionSignup(student=row, created=False, previous=previous)
+
+    @staticmethod
+    def _keep_line(db: Session, org_id: int, line: TrialSessionLine | None, student_id: int, text: str) -> None:
+        """La ligne de la feuille du jour : la même, corrigée, ou une nouvelle."""
+        if line is None:
+            line = TrialSessionLine(org_id=org_id, day=today(), student_id=student_id, text="")
+            db.add(line)
+        line.student_id, line.text = student_id, " ".join((text or "").split())[:300]
+
+    def session_sheet(self, db: Session, org_id: int) -> list[tuple[TrialSessionLine, SessionSignup]]:
+        """La feuille d'inscription du jour, dans l'ordre (§4 bis) : vierge
+        le lendemain. Une ligne dont l'élève a été supprimé disparaît."""
+        day = today()
+        lines = db.scalars(
+            select(TrialSessionLine)
+            .where(TrialSessionLine.org_id == org_id, TrialSessionLine.day == day)
+            .order_by(TrialSessionLine.id)
+        ).all()
+        sheet = []
+        for line in lines:
+            row = db.get(TrialStudent, line.student_id)
+            if row is None or row.org_id != org_id:
+                continue
+            previous = len([d for d in courses(row) if d != day])
+            sheet.append((line, SessionSignup(student=row, created=False, previous=previous)))
+        return sheet
 
     def _undo_session_signup(self, db: Session, org_id: int, student_id: int) -> None:
         """Retire le cours du jour ; la ligne créée par l'inscription à la
@@ -567,6 +602,8 @@ class Trials:
         ]
         for row in expired:
             db.delete(row)
+        # Les feuilles d'inscription des jours passés (§4 bis).
+        db.execute(delete(TrialSessionLine).where(TrialSessionLine.day < today()))
         db.flush()
         self._delete_orphan_signatures(db)
         db.commit()

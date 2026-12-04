@@ -381,3 +381,26 @@ def test_liste_des_prenoms_dans_le_paquet_installe():
 
     pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
     assert "first_names.tsv" in pyproject["tool"]["setuptools"]["package-data"].get("trials", [])
+
+
+def test_feuille_d_inscription_du_jour(client, db_session, ecole, allume):
+    """La feuille garde les inscrits du jour quand on rouvre l'écran, et
+    repart vierge le lendemain (Seb, 4 décembre 2026)."""
+    from app import main
+    from trials import TrialSessionLine
+
+    url = f"/ecoles/{ecole.id}/trials/session-signups"
+    assert client.get(url).json() == []
+    paul = client.post(url, json={"text": "Paul, Durand, 06 45 78 12 90"}).json()
+    client.post(url, json={"text": "Lea Martin"})
+    client.post(url, json={"text": "Léa, Martin, lea@x.fr", "replaces": client.get(url).json()[1]["result"]["student"]["id"]})
+    feuille = client.get(url).json()
+    assert [f["text"] for f in feuille] == ["Paul, Durand, 06 45 78 12 90", "Léa, Martin, lea@x.fr"]
+    assert feuille[0]["result"]["student"]["id"] == paul["student"]["id"]
+
+    for line in db_session.query(TrialSessionLine):
+        line.day = date.today() - timedelta(days=1)
+    db_session.commit()
+    assert client.get(url).json() == []
+    main.core.trials_client.purge_expired(db_session)
+    assert db_session.query(TrialSessionLine).count() == 0
