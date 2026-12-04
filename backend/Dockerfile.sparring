@@ -18,10 +18,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir ultralytics opencv-python-headless faster-whisper
 
-COPY pyproject.toml ./
-COPY src ./src
-RUN pip install --no-cache-dir .
-
+# Les modèles, téléchargés AVANT de copier le code (Seb, 04/12) : leur couche
+# reste en cache tant que les bibliothèques ci-dessus ne changent pas, au lieu
+# d'être retéléchargés (près d'1 Go) à chaque mise en ligne ; le 04/12, un
+# téléchargement bloqué a fait échouer deux mises en ligne.
 # Le modèle de postures (environ 6 Mo), téléchargé une fois dans l'image.
 RUN mkdir -p /app/models && cd /app/models \
     && python -c "from ultralytics import YOLO; YOLO('yolo11n-pose.pt')"
@@ -37,6 +37,10 @@ ENV SPARRING_SPEECH_MODEL=/app/models/whisper-base
 ENV TORCH_HOME=/app/models/torch
 RUN python -c "import torchaudio; torchaudio.pipelines.WAV2VEC2_BASE.get_model()"
 ENV SPARRING_SPEECH_DIR=/app/models
+
+COPY pyproject.toml ./
+COPY src ./src
+RUN pip install --no-cache-dir .
 
 RUN useradd --create-home appuser \
     && mkdir -p /app/data \
