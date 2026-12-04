@@ -21,8 +21,8 @@ module. Rayer ce qui est fait.
 - Reprise de Sambo Admin dans Assofight pour ASC La Ciotat (Seb, 18 novembre) : adhérents entièrement
   imposés par HelloAsso, tableau, impayés, contact, résiliation (`modules/helloasso.md` §7) et module
   FFST (`modules/ffst.md`). Module Essai (`modules/essai.md`, 18 novembre) : étapes 1 à 3 codées ; reste à
-  lancer la reprise des inscrits de Sambo Admin sur le VPS. Inscription à la séance (§4 bis, 4 décembre) à coder
-  sur le « vas-y » de Seb. Client mail de la Messagerie : sous-module Mail (`modules/mail.md`), à coder en trois
+  lancer la reprise des inscrits de Sambo Admin sur le VPS. Inscription à la séance (§4 bis) et Mail d'invitation
+  (§4 ter), 4 décembre : en cours (étapes 4 et 5). Client mail de la Messagerie : sous-module Mail (`modules/mail.md`), à coder en trois
   étapes.
 - Importation automatique de pièces (`modules/import-auto-pieces.md`, Seb 19 novembre) : drives du club dans
   Connexions, puis l'écran Pièces › ⋯ › Importation automatique de pièces ; six étapes.

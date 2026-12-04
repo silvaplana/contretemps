@@ -137,6 +137,45 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
    pour un mot. Aucun mot reconnu : le 1er mot est le prénom, le reste le nom.
 4. Si l'appli se trompe, on corrige dans la fiche de l'élève à l'essai (Modifier).
 
+## 4 ter. Mail d'invitation (Seb, 4 décembre 2026)
+
+Pour inviter un élève à l'essai à adhérer. Copie conforme de la relance des impayés
+d'Admin › À encaisser (`helloasso.md`) ; maquette https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG.
+
+- Tableau Élèves à l'essai : colonne **Contact**, juste après Inscrit, avec un bouton **✉ Mail** ou
+  **💬 SMS** selon ce que la personne a donné (mail s'il y en a un, sinon 06).
+- Le bouton ouvre l'écran **Mail · <Prénom Nom>** (ou **SMS · …**) : À, De, puis deux listes
+  **Formule** (obligatoire : « Choisir… » au départ, Envoyer grisé sans formule) et **Code promo**
+  (« Aucun » par défaut), Objet, le message rempli depuis le modèle et modifiable pour cette
+  personne seulement, **M'envoyer un essai**, puis Annuler / **Envoyer** (SMS : « Ouvrir dans le
+  téléphone », ou copié sur ordinateur, comme la relance).
+- Phrase ajoutée avant « Cordialement » selon les listes (Seb : il y a toujours une formule) :
+  - formule seule : « Pour ton inscription, tu devras choisir la formule « X ». » ;
+  - formule et code : « Pour ton inscription, tu devras choisir la formule « X » et entrer le code
+    promo « Y ». ».
+- Menu ⋮ du tableau : **Mail d'invitation**, le modèle, comme ⋮ › Message de relance : **De**
+  (mail de l'appli ou boîte de Messages), **Signé par** (Trésorier(ère) / Président(e) /
+  Secrétaire / Le Bureau), **Formules proposées** et **Codes promo proposés** (cases à cocher : ce
+  qui est coché remplit les listes de l'écran d'envoi), **Lien pour s'inscrire**, objet, texte du
+  mail et du SMS avec les mots en badges : prénom nom, club, lien d'inscription, QR code, formule et
+  code, signature.
+- Formules : celles de la campagne HelloAsso de la saison (lues par le module HelloAsso quand il
+  est allumé). Codes promo : ceux déjà vus dans les adhésions HelloAsso (l'API ne donne pas la
+  liste), plus « + Ajouter un code ». Sans HelloAsso, les deux listes s'écrivent à la main.
+- Lien pour s'inscrire d'ASC (Seb) :
+  https://mma-sambo-bedoule-ciotat.e-monsite.com/pages/tarifs-et-isncriptions.html (la page du site
+  qui mène à HelloAsso). Le **QR code** (image dans le mail, pas dans le SMS) mène à ce lien.
+- Texte par défaut (tutoiement) :
+  « Bonjour [prénom nom], / Pour t'inscrire, il faut t'inscrire par HelloAsso en passant par :
+  [lien d'inscription] [QR code] / Mode d'emploi : 1. Sur la page Tarifs et inscriptions, choisis
+  ta formule et touche son lien d'inscription : tu arrives sur HelloAsso. 2. Remplis les
+  informations de l'adhérent (nom, prénom, date de naissance, 06, mail) et réponds aux questions du
+  club. 3. Si on t'a donné un code promo, entre-le dans la case « Code promo » avant de payer.
+  4. HelloAsso propose une contribution volontaire à son fonctionnement : tu peux la mettre à 0 €
+  avec « Modifier ». 5. Choisis de payer en une fois ou en plusieurs fois, puis paie par carte.
+  6. HelloAsso t'envoie un mail de confirmation : ton inscription est faite. / [formule et code] /
+  Cordialement, [signature] ».
+
 ## 5. Page d'essai (réglages de l'école)
 
 Admin > Essais > ⋮ > **Page d'essai**. Ce qui était écrit dans le code de Sambo Admin pour ASC
@@ -210,3 +249,8 @@ supprimé avec ses signatures (tâche du worker, comme les autres purges).
    jeton (le QR code envoyé par Sambo Admin marche au scan), ses cours, son commentaire et ses
    signatures ; le certificat n'est pas repris, seulement sa date. Relançable. La page d'essai de
    l'école, si elle n'a ni horaires, ni salles, ni contacts, reçoit les textes de Sambo Admin.
+4. Inscription à la séance (§4 bis) : écran plein écran, lecture de la ligne (prénoms de l'INSEE),
+   3e cours toléré, tableau trié avec le trait de la séance du jour. Seb a dit « vas-y » le
+   4 décembre.
+5. Mail d'invitation (§4 ter) : colonne Contact, modèle dans ⋮, écran d'envoi avec Formule et Code
+   promo, QR code. À la suite de l'étape 4.
