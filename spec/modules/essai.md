@@ -78,7 +78,7 @@ allumé.
   (§5), **Copier le lien de la page d'essai**.
 - Recherche (nom, prénom, e-mail, sans majuscules ni accents) ; puces **Pas encore adhérents** (par
   défaut : cache ceux qui ont une fiche d'élève de l'école au même nom et prénom) et **Tous**.
-- **Poubelle** en début de chaque ligne (Seb, 4 décembre) : supprime l'inscrit définitivement, tout
+- **Poubelle** tout à droite de chaque ligne (Seb, 4 décembre) : supprime l'inscrit définitivement, tout
   de suite, sans confirmation ni Annuler (Seb : « que des élèves d'essai »).
 - Colonnes : **Inscrit**, **1er cours**, **2e cours**, **3e cours** (toléré, §4 bis) (date et « QR » ou « à la main »), **Âge**
   (« 12 ans » ou « majeur »), **Inscription** (date, « à la main » si ajouté par un admin),
@@ -170,12 +170,14 @@ d'Admin › À encaisser (`helloasso.md`) ; maquette https://claude.ai/artifact/
 - Menu ⋮ du tableau : **Mail d'invitation**, le modèle, comme ⋮ › Message de relance : **De**
   (mail de l'appli ou boîte de Messages), **Signé par** (Trésorier(ère) / Président(e) /
   Secrétaire / Le Bureau), **Formules proposées** et **Codes promo proposés** (cases à cocher : ce
-  qui est coché remplit les listes de l'écran d'envoi), **Lien pour s'inscrire**, objet, texte du
+  qui est coché remplit les listes de l'écran d'envoi ; rien de coché : toutes celles des Tarifs de
+  la saison, Seb, 4 décembre), **Lien pour s'inscrire**, objet, texte du
   mail et du SMS avec les mots en badges : prénom nom, club, lien d'inscription, QR code, formule et
   code, signature.
-- Formules : celles de la campagne HelloAsso de la saison (lues par le module HelloAsso quand il
-  est allumé). Codes promo : ceux déjà vus dans les adhésions HelloAsso (l'API ne donne pas la
-  liste), plus « + Ajouter un code ». Sans HelloAsso, les deux listes s'écrivent à la main.
+- Formules : celles d'Admin › École › Tarifs pour la saison courante, c'est-à-dire la campagne
+  HelloAsso de la saison (module HelloAsso allumé), sinon les formules saisies dans Tarifs. Codes
+  promo : ceux déjà vus dans les adhésions HelloAsso (l'API ne donne pas la liste) ou ceux des
+  Tarifs, plus « + Ajouter un code ».
 - Lien pour s'inscrire d'ASC (Seb) :
   https://mma-sambo-bedoule-ciotat.e-monsite.com/pages/tarifs-et-isncriptions.html (la page du site
   qui mène à HelloAsso). Le **QR code** (image dans le mail, pas dans le SMS) mène à ce lien.

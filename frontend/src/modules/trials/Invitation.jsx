@@ -355,7 +355,7 @@ export function Inviter({ ecoleId, eleve, kind, onClose, onFait }) {
             </label>
           </div>
           {lu.formulas.length === 0 && (
-            <p className="muted">Aucune formule cochée : ⋮ › Mail d'invitation › Formules proposées.</p>
+            <p className="muted">Aucune formule : ajoutez-en dans Admin › École › Tarifs, ou dans ⋮ › Mail d'invitation.</p>
           )}
           {kind === 'mail' && (
             <>

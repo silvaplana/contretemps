@@ -366,6 +366,28 @@ def test_mail_d_invitation(client, db_session, ecole, allume, monkeypatch):
     assert sms["to"] == "" and "[QR code]" not in sms["text"] and lien in sms["text"]
 
 
+def test_invitation_sans_rien_coche_prend_les_tarifs(client, ecole, allume):
+    """Rien de coché dans le modèle : l'écran d'envoi propose les formules et
+    codes promo d'Admin › École › Tarifs de la saison (Seb, 4 décembre 2026)."""
+    tarifs = f"/ecoles/{ecole.id}/tarifs"
+    solo = client.post(f"{tarifs}/formules", json={"name": "Solo", "price": 29000}).json()
+    client.post(f"{tarifs}/formules", json={"name": "Duo", "price": 45000})
+    client.post(f"{tarifs}/options", json={"name": "T-shirt", "amount": 1500})
+    client.post(f"{tarifs}/options", json={"name": "Rentrée", "amount": -1000, "unit": "pct", "mode": "code",
+                                           "code": "RENTREE", "plan_ids": [solo["id"]]})
+    base = f"/ecoles/{ecole.id}/trials"
+    paul = client.post(f"{base}/session-signups", json={"text": "Paul, Durand, paul@exemple.fr"}).json()["student"]
+    m = client.get(f"{base}/students/{paul['id']}/invitation").json()
+    assert (m["formulas"], m["codes"]) == (["Solo", "Duo"], ["RENTREE"])
+
+    # Ce qui est coché l'emporte.
+    modele = client.get(f"{base}/invitation").json()
+    assert modele["available_formulas"] == ["Solo", "Duo"]
+    client.put(f"{base}/invitation", json={**modele, "formulas": ["Duo"], "codes": []})
+    m = client.get(f"{base}/students/{paul['id']}/invitation").json()
+    assert (m["formulas"], m["codes"]) == (["Duo"], ["RENTREE"])
+
+
 def test_phrase_de_la_formule():
     from trials.invitation import sentence
 

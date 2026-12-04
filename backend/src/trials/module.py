@@ -49,11 +49,27 @@ def invitation_plugs(core) -> Plugs:
         return saison_courante_id(db, org_id)
 
     def offers(db, org_id):
-        campaigns = getattr(core, "helloasso_campaigns", None)
-        if campaigns is None or "helloasso" in disabled(db, org_id) or season(db, org_id) is None:
+        # Ce que montre Admin › École › Tarifs pour la saison courante : la
+        # campagne HelloAsso quand il y en a une, sinon nos formules (Seb, 4 décembre).
+        season_id = season(db, org_id)
+        if season_id is None:
             return [], []
-        prices = campaigns.prices(db, org_id, season(db, org_id)) or {}
-        return [p["name"] for p in prices.get("plans", [])], [c["code"] for c in prices.get("codes", [])]
+        campaigns = getattr(core, "helloasso_campaigns", None)
+        if campaigns is not None and "helloasso" not in disabled(db, org_id):
+            prices = campaigns.prices(db, org_id, season_id)
+            if prices is not None:
+                return [p["name"] for p in prices.get("plans", [])], [c["code"] for c in prices.get("codes", [])]
+        from sqlalchemy import select
+
+        from plans.models import SeasonAdjustment, SeasonPlan
+
+        def active(model):
+            return select(model).where(model.org_id == org_id, model.season_id == season_id, model.active)
+
+        plans = db.scalars(active(SeasonPlan).order_by(SeasonPlan.position, SeasonPlan.id)).all()
+        codes = db.scalars(active(SeasonAdjustment).where(SeasonAdjustment.code.is_not(None))
+                           .order_by(SeasonAdjustment.position, SeasonAdjustment.id)).all()
+        return [p.name for p in plans], [a.code for a in codes]
 
     def board(db, org_id):
         # Le même Bureau que la relance d'À encaisser (06 pris de la fiche,

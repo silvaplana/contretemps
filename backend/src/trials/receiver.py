@@ -471,11 +471,16 @@ class TrialsReceiver:
         sign = inv.signature(row, self._board(db, ecole_id), club, sms=sms)
         text = inv.fill(row.sms if sms else row.body, student, club, row.link, sign, sms=sms)
         sender = "" if sms else self._sender(db, ecole_id)[1]
+        # Rien de coché dans le modèle : toutes celles des Tarifs (Seb, 4 décembre).
+        formulas, codes = row.formulas, row.codes
+        if not formulas or not codes:
+            available = inv.offers(row, self.plugs, db)
+            formulas, codes = formulas or available[0], codes or available[1]
         db.commit()
         return InvitationMessageOut(
             to=(student.phone or "") if sms else student.email, to_name=f"{student.first_name} {student.last_name}",
             sender=sender, subject="" if sms else inv.fill(row.subject, student, club, row.link, sign, sms=True),
-            text=text, formulas=row.formulas, codes=row.codes,
+            text=text, formulas=formulas, codes=codes,
         )
 
     def _qr_url(self, db: Session, org_id: int) -> str | None:
