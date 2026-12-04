@@ -105,7 +105,8 @@ Pour les élèves venus essayer sans s'être inscrits : ils s'inscrivent eux-mê
 ou la tablette du prof, au début du cours. Maquette validée par Seb le 4 décembre 2026 :
 https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
 
-- Admin > Essais : bouton **Inscription** à côté de **Scanner les QR codes**. Il ouvre un écran
+- Admin > Essais : bouton **Inscription**, pareil que **Scanner les QR codes** et à sa gauche, sous le titre
+  (Seb, 4 décembre). Il ouvre un écran
   **plein écran** (sans bandeau ni barre du bas), en gros caractères (champs et textes ≥ 26 px).
 - En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre : juste la
   date (« Vendredi 4 décembre », Seb 4 décembre). Tout l'écran défile (gros caractères, clavier du

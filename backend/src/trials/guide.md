@@ -14,7 +14,7 @@ Page publique, sans compte : <adresse de l'école>/essai
 Liste : Admin › Essais (sous-onglet après Élèves, administrateurs)
 - Ordre : les séances les plus récentes en haut. Trait « Séance d'aujourd'hui · <date> » au-dessus
   de ceux qui ont un cours noté aujourd'hui, puis « Avant » au-dessus des autres (plus pâles).
-- « Élèves à l'essai (n) », bouton « Inscription », bouton principal « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
+- « Élèves à l'essai (n) », sous le titre les boutons « Inscription » et « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
 - Colonnes : Inscrit, Contact (bouton « ✉ Mail », ou « 💬 SMS » si la personne n'a donné que son 06),
   1er cours, 2e cours, 3e cours (date, « QR » ou « à la main »), Âge,
   Inscription, Commentaire, bouton « + Cours aujourd'hui » (deux cours au plus ; un 3e est toléré

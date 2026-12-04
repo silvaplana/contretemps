@@ -735,3 +735,11 @@ textarea.essais__champ {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* Inscription et Scanner les QR codes : même niveau, sous le titre. */
+.essais__boutons {
+  flex-basis: 100%;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
