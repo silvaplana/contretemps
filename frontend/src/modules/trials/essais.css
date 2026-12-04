@@ -743,3 +743,15 @@ textarea.essais__champ {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* Poubelle en début de ligne (Seb, 4 décembre 2026). */
+.essais__poubelle {
+  width: 48px;
+  padding-right: 0;
+}
+
+.essais__poubelle .icon-btn {
+  min-width: 48px;
+  min-height: 48px;
+  color: var(--danger-text);
+}

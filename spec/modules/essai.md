@@ -78,6 +78,8 @@ allumé.
   (§5), **Copier le lien de la page d'essai**.
 - Recherche (nom, prénom, e-mail, sans majuscules ni accents) ; puces **Pas encore adhérents** (par
   défaut : cache ceux qui ont une fiche d'élève de l'école au même nom et prénom) et **Tous**.
+- **Poubelle** en début de chaque ligne (Seb, 4 décembre) : supprime l'inscrit définitivement, tout
+  de suite, sans confirmation ni Annuler (Seb : « que des élèves d'essai »).
 - Colonnes : **Inscrit**, **1er cours**, **2e cours**, **3e cours** (toléré, §4 bis) (date et « QR » ou « à la main »), **Âge**
   (« 12 ans » ou « majeur »), **Inscription** (date, « à la main » si ajouté par un admin),
   **Commentaire**, bouton **+ Cours aujourd'hui** (grisé quand les deux cours sont faits).
