@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import MenuEntete from '../../components/MenuEntete.jsx'
 import Modal from '../../components/Modal.jsx'
 import * as api from './api.js'
+import { Inviter, ModeleInvitation } from './Invitation.jsx'
 import { prendreJetonEnAttente } from './lienScan.js'
 import './essais.css'
 
@@ -12,6 +13,7 @@ import './essais.css'
 
 // La caméra et la lecture des QR codes ne se chargent qu'à l'ouverture du scan.
 const Scanner = lazy(() => import('./Scanner.jsx'))
+const Inscription = lazy(() => import('./Inscription.jsx'))
 
 const MAX_COURS = 2
 
@@ -35,13 +37,18 @@ const age = (s) => (s.age != null ? `${s.age} ans` : 'majeur')
 
 // Couleur du nom : vert si le 1er cours est aujourd'hui, orange si un cours
 // est déjà fait, rouge si les deux sont faits (comme Sambo Admin).
+// Un 3e cours est toléré par l'inscription à la séance (§4 bis) : rouge aussi.
+const lesCours = (s) => [s.course1_date, s.course2_date, s.course3_date].filter(Boolean)
+
 function etat(s) {
-  const [a, b] = [s.course1_date, s.course2_date]
+  const cours = lesCours(s)
   const jour = aujourdhuiIso()
-  if (!a && !b) return 'aucun'
-  if (a && b) return b === jour ? 'passe' : 'fini'
-  return (a || b) === jour ? 'jour' : 'passe'
+  if (cours.length === 0) return 'aucun'
+  if (cours.length >= MAX_COURS) return cours.length === MAX_COURS && cours.at(-1) === jour ? 'passe' : 'fini'
+  return cours[0] === jour ? 'jour' : 'passe'
 }
+
+const faitAujourdhui = (s) => lesCours(s).includes(aujourdhuiIso())
 
 function Cours({ date, mode: m }) {
   if (!date) return <span className="essais__vide">—</span>
@@ -64,6 +71,9 @@ export default function Essais({ ecoleId }) {
   })
   const [lien, setLien] = useState('')
   const [toast, setToast] = useState(null)
+  // Mail d'invitation (§4 ter) : le modèle (⋮) ou le message d'un élève.
+  const [modele, setModele] = useState(false)
+  const [invitation, setInvitation] = useState(null)
   const minuteur = useRef(null)
 
   const relire = useCallback(() => {
@@ -178,6 +188,19 @@ export default function Essais({ ecoleId }) {
       </Suspense>
     )
   }
+  if (ecran.nom === 'inscription') {
+    return (
+      <Suspense fallback={null}>
+        <Inscription
+          ecoleId={ecoleId}
+          onQuitter={() => {
+            setEcran({ nom: 'liste' })
+            relire()
+          }}
+        />
+      </Suspense>
+    )
+  }
   if (ecran.nom === 'reglages') {
     return (
       <>
@@ -187,6 +210,7 @@ export default function Essais({ ecoleId }) {
     )
   }
 
+  const jourLong = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   const cherche = sansAccents(recherche.trim())
   const visibles = (liste ?? []).filter(
     (s) => (tous || !s.member) && (!cherche || sansAccents(`${s.last_name} ${s.first_name} ${s.email}`).includes(cherche)),
@@ -200,10 +224,14 @@ export default function Essais({ ecoleId }) {
           { label: 'Ajouter un inscrit à la main', icon: 'plus', onClick: () => window.open(lien, '_blank', 'noopener') },
           { label: "Page d'essai", icon: 'edit', onClick: () => setEcran({ nom: 'reglages' }) },
           { label: "Copier le lien de la page d'essai", icon: 'copy', onClick: copierLien },
+          { label: "Mail d'invitation", icon: 'mail', onClick: () => setModele(true) },
         ]}
       />
       <div className="essais__entete">
         <h2>Élèves à l'essai{liste ? ` (${liste.length})` : ''}</h2>
+        <button type="button" className="btn btn--secondary" onClick={() => setEcran({ nom: 'inscription' })}>
+          Inscription
+        </button>
         <button type="button" className="btn btn--primary" onClick={() => setEcran({ nom: 'scan' })}>
           Scanner les QR codes
         </button>
@@ -236,8 +264,10 @@ export default function Essais({ ecoleId }) {
             <thead>
               <tr>
                 <th>Inscrit</th>
+                <th>Contact</th>
                 <th>1er cours</th>
                 <th>2e cours</th>
+                <th>3e cours</th>
                 <th>Âge</th>
                 <th>Inscription</th>
                 <th>Commentaire</th>
@@ -245,14 +275,43 @@ export default function Essais({ ecoleId }) {
               </tr>
             </thead>
             <tbody>
-              {visibles.map((s) => (
-                <tr key={s.id} className={`essais__ligne essais__ligne--${etat(s)}`} onClick={() => setEcran({ nom: 'fiche', id: s.id })}>
+              {visibles.map((s, i) => (
+                <Fragment key={s.id}>
+                {/* Trait de la séance du jour, puis « Avant » (§4, Seb 4 décembre). */}
+                {i === 0 && faitAujourdhui(s) && (
+                  <tr className="essais__separateur">
+                    <td colSpan={9}>Séance d'aujourd'hui · {jourLong}</td>
+                  </tr>
+                )}
+                {!faitAujourdhui(s) && (i === 0 ? visibles.some(faitAujourdhui) : faitAujourdhui(visibles[i - 1])) && (
+                  <tr className="essais__separateur">
+                    <td colSpan={9}>Avant</td>
+                  </tr>
+                )}
+                <tr className={`essais__ligne essais__ligne--${etat(s)}${visibles.some(faitAujourdhui) && !faitAujourdhui(s) ? ' essais__ligne--avant' : ''}`} onClick={() => setEcran({ nom: 'fiche', id: s.id })}>
                   <td className="essais__nom">{nom(s)}</td>
+                  <td>
+                    {(s.email || s.phone) && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setInvitation({ eleve: s, kind: s.email ? 'mail' : 'sms' })
+                        }}
+                      >
+                        {s.email ? '✉ Mail' : '💬 SMS'}
+                      </button>
+                    )}
+                  </td>
                   <td>
                     <Cours date={s.course1_date} mode={s.course1_mode} />
                   </td>
                   <td>
                     <Cours date={s.course2_date} mode={s.course2_mode} />
+                  </td>
+                  <td>
+                    <Cours date={s.course3_date} mode={s.course3_mode} />
                   </td>
                   <td>{age(s)}</td>
                   <td>{dateHeure(s.created_at)}</td>
@@ -271,6 +330,7 @@ export default function Essais({ ecoleId }) {
                     </button>
                   </td>
                 </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -281,10 +341,23 @@ export default function Essais({ ecoleId }) {
           <p className="essais__legende">
             <span className="essais__nom--jour">Vert</span> : 1er cours aujourd'hui ·{' '}
             <span className="essais__nom--passe">Orange</span> : un cours déjà fait ·{' '}
-            <span className="essais__nom--fini">Rouge</span> : les {MAX_COURS} cours faits
+            <span className="essais__nom--fini">Rouge</span> : les {MAX_COURS} cours faits (un 3e est toléré)
           </p>
           <p className="muted">Un inscrit est supprimé tout seul un an après son dernier cours ou son inscription.</p>
         </>
+      )}
+      {modele && <ModeleInvitation ecoleId={ecoleId} onClose={() => setModele(false)} />}
+      {invitation && (
+        <Inviter
+          ecoleId={ecoleId}
+          eleve={invitation.eleve}
+          kind={invitation.kind}
+          onClose={() => setInvitation(null)}
+          onFait={(texte) => {
+            setInvitation(null)
+            montrer(texte)
+          }}
+        />
       )}
       {bandeau}
     </div>
@@ -345,6 +418,12 @@ function Fiche({ ecoleId, id, onRetour, onChange, onCours, onSupprimer, liste })
               <dd>{s.course1_date ? `${dateCourte(s.course1_date)} (${mode(s.course1_mode)})` : '—'}</dd>
               <dt>2e cours</dt>
               <dd>{s.course2_date ? `${dateCourte(s.course2_date)} (${mode(s.course2_mode)})` : '—'}</dd>
+              {s.course3_date && (
+                <>
+                  <dt>3e cours</dt>
+                  <dd>{`${dateCourte(s.course3_date)} (${mode(s.course3_mode)})`}</dd>
+                </>
+              )}
             </dl>
             <button
               type="button"
@@ -452,6 +531,7 @@ function Modifier({ s, onClose, onValider }) {
     parent_name: s.parent_name ?? '',
     course1_date: s.course1_date ?? '',
     course2_date: s.course2_date ?? '',
+    course3_date: s.course3_date ?? '',
   })
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
@@ -477,6 +557,7 @@ function Modifier({ s, onClose, onValider }) {
         age: champs.age === '' ? null : Number(champs.age),
         course1_date: champs.course1_date || null,
         course2_date: champs.course2_date || null,
+        course3_date: champs.course3_date || null,
       })
     } catch (e) {
       setErreur(e.message)
@@ -507,7 +588,8 @@ function Modifier({ s, onClose, onValider }) {
       {champ('parent_name', 'Parent')}
       {champ('course1_date', '1er cours', 'date')}
       {champ('course2_date', '2e cours', 'date')}
-      <p className="muted">Deux cours au plus. Effacer une date retire le cours.</p>
+      {s.course3_date && champ('course3_date', '3e cours (toléré)', 'date')}
+      <p className="muted">Deux cours, un 3e toléré par l'inscription à la séance. Effacer une date retire le cours.</p>
       {erreur && <p className="login-screen__erreur">{erreur}</p>}
     </Modal>
   )

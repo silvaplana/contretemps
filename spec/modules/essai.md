@@ -68,12 +68,17 @@ signatures, et **les certificats médicaux en pièces jointes**.
 Puce **Essais** d'Admin, entre Adhérents et Profs, visible des administrateurs quand le module est
 allumé.
 
+- Ordre du tableau (Seb, 4 décembre 2026) : les séances les plus récentes en haut, c'est-à-dire
+  par date du dernier cours, sinon par date d'inscription.
+  Un grand trait jaune « SÉANCE D'AUJOURD'HUI · <date> » au-dessus de ceux qui ont un cours noté
+  aujourd'hui, puis un trait « AVANT » au-dessus des autres, affichés plus pâles (Seb,
+  4 décembre ; maquette https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG).
 - Titre « Élèves à l'essai (n) », bouton principal **Scanner les QR codes**, menu ⋮ : **Ajouter un
   inscrit à la main** (ouvre le formulaire de la page publique, comme Sambo Admin), **Page d'essai**
   (§5), **Copier le lien de la page d'essai**.
 - Recherche (nom, prénom, e-mail, sans majuscules ni accents) ; puces **Pas encore adhérents** (par
   défaut : cache ceux qui ont une fiche d'élève de l'école au même nom et prénom) et **Tous**.
-- Colonnes : **Inscrit**, **1er cours**, **2e cours** (date et « QR » ou « à la main »), **Âge**
+- Colonnes : **Inscrit**, **1er cours**, **2e cours**, **3e cours** (toléré, §4 bis) (date et « QR » ou « à la main »), **Âge**
   (« 12 ans » ou « majeur »), **Inscription** (date, « à la main » si ajouté par un admin),
   **Commentaire**, bouton **+ Cours aujourd'hui** (grisé quand les deux cours sont faits).
 - Couleur du nom : vert si le 1er cours est aujourd'hui, orange si un cours est déjà fait, rouge si
@@ -93,6 +98,87 @@ allumé.
   ajouté), « les 2 cours d'essai ont déjà été faits le … et le … » (rouge), « Code inconnu »
   (rouge). Vibration au cours ajouté. Un QR code scanné avec l'appareil photo du téléphone ouvre
   l'appli sur cet écran (adresse `…/?essai=<jeton>`), après connexion si besoin.
+
+## 4 bis. Inscription à la séance (Seb, 4 décembre 2026)
+
+Pour les élèves venus essayer sans s'être inscrits : ils s'inscrivent eux-mêmes sur le téléphone
+ou la tablette du prof, au début du cours. Maquette validée par Seb le 4 décembre 2026 :
+https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
+
+- Admin > Essais : bouton **Inscription** à côté de **Scanner les QR codes**. Il ouvre un écran
+  **plein écran** (sans bandeau ni barre du bas), en gros caractères (champs et textes ≥ 26 px).
+- En haut à droite, une **croix** pour quitter (retour à Admin > Essais). Titre **Séance du
+  <jour> <date>** (ex. « Séance du vendredi 4 décembre »).
+- Un label **Élève 1** et un champ, grisé « Prénom, Nom, 06 ou mail ». **Valider** en bas.
+- Après Valider : la ligne d'Élève 1 est figée, ses **3 derniers caractères remplacés par
+  « ••• »** (ex. « Karim, Haddad, 06 12 34 56 ••• ») pour que le suivant ne lise pas le 06 ou
+  le mail ; un **crayon** à droite de chaque ligne la rouvre en entier pour la corriger, une
+  coche la referme. En dessous apparaît **Élève 2**, vide, et ainsi de suite.
+- Chaque Valider (et chaque correction) enregistre tout de suite la personne dans le tableau
+  Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (retrouvée à peu près, comme
+  ci-dessous) : la date du jour va dans son 1er cours libre,
+  donc son 2e cours si le 1er est fait. Sinon une ligne est créée avec la date du jour en 1er
+  cours. Mode « à la main » (Seb, 4 décembre). Cours déjà noté aujourd'hui : rien n'est ajouté.
+  Les 2 cours déjà faits : un **3e cours** est noté quand même (Seb : « on va tolérer un
+  troisième cours ») ; colonne « 3e cours » dans le tableau. Le scan et « + Cours aujourd'hui »
+  restent à 2 cours.
+- Personne déjà dans Élèves à l'essai, même à peu près (accents, majuscules, ordre des mots, une
+  lettre de différence par mot) : sous sa ligne, « <Prénom Nom> a déjà un cours d'essai. » (ou
+  « … déjà n cours d'essai. ») et, après la ligne, « (2e cours) » (le rang de ce cours).
+- Pas de décharge ni de certificat sur cet écran : c'est la page publique (§2) qui les demande.
+
+**Lecture de la ligne** (Seb : « c'est à l'algorithme de déterminer », « faut être subtil ») :
+1. Le 06 (au moins 10 chiffres, ou +33) ou le mail (avec @) est repéré où qu'il soit et retiré.
+2. Avec des virgules : 1er morceau = prénom, 2e = nom.
+3. Sans virgule : un mot tout en MAJUSCULES est le nom. Sinon l'appli s'aide de la liste des
+   prénoms donnés en France, gardée dans l'appli avec la fréquence de chacun
+   (`backend/src/trials/first_names.tsv`, 5 700 prénoms : la liste officielle publiée sur
+   data.gouv.fr, reprise du paquet libre @socialgouv/match-entities ; le site de l'INSEE n'était
+   pas joignable d'ici) : les mots reconnus comme prénoms forment le prénom, qu'ils soient au début ou à la
+   fin (« Jean Emmanuel Dupont », « Dupont Pierre-Henri »). Un prénom avec trait d'union compte
+   pour un mot. Aucun mot reconnu : le 1er mot est le prénom, le reste le nom. Prénom aux deux bouts (« Martin Paul ») : le 1er mot,
+   sauf si le dernier est au moins 10 fois plus courant comme prénom (Paul). Une ligne tout en
+   minuscules ou tout en majuscules est remise en « Paul Durand ».
+4. Si l'appli se trompe, on corrige dans la fiche de l'élève à l'essai (Modifier).
+
+## 4 ter. Mail d'invitation (Seb, 4 décembre 2026)
+
+Pour inviter un élève à l'essai à adhérer. Copie conforme de la relance des impayés
+d'Admin › À encaisser (`helloasso.md`) ; maquette https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG.
+
+- Tableau Élèves à l'essai : colonne **Contact**, juste après Inscrit, avec un bouton **✉ Mail** ou
+  **💬 SMS** selon ce que la personne a donné (mail s'il y en a un, sinon 06).
+- Le bouton ouvre l'écran **Mail · <Prénom Nom>** (ou **SMS · …**) : À, De, puis deux listes
+  **Formule** (obligatoire : « Choisir… » au départ, Envoyer grisé sans formule) et **Code promo**
+  (« Aucun » par défaut), Objet, le message rempli depuis le modèle et modifiable pour cette
+  personne seulement, **M'envoyer un essai**, puis Annuler / **Envoyer** (SMS : « Ouvrir dans le
+  téléphone », ou copié sur ordinateur, comme la relance).
+- Phrase ajoutée avant « Cordialement » selon les listes (Seb : il y a toujours une formule) :
+  - formule seule : « Pour ton inscription, tu devras choisir la formule « X ». » ;
+  - formule et code : « Pour ton inscription, tu devras choisir la formule « X » et entrer le code
+    promo « Y ». ».
+- Menu ⋮ du tableau : **Mail d'invitation**, le modèle, comme ⋮ › Message de relance : **De**
+  (mail de l'appli ou boîte de Messages), **Signé par** (Trésorier(ère) / Président(e) /
+  Secrétaire / Le Bureau), **Formules proposées** et **Codes promo proposés** (cases à cocher : ce
+  qui est coché remplit les listes de l'écran d'envoi), **Lien pour s'inscrire**, objet, texte du
+  mail et du SMS avec les mots en badges : prénom nom, club, lien d'inscription, QR code, formule et
+  code, signature.
+- Formules : celles de la campagne HelloAsso de la saison (lues par le module HelloAsso quand il
+  est allumé). Codes promo : ceux déjà vus dans les adhésions HelloAsso (l'API ne donne pas la
+  liste), plus « + Ajouter un code ». Sans HelloAsso, les deux listes s'écrivent à la main.
+- Lien pour s'inscrire d'ASC (Seb) :
+  https://mma-sambo-bedoule-ciotat.e-monsite.com/pages/tarifs-et-isncriptions.html (la page du site
+  qui mène à HelloAsso). Le **QR code** (image dans le mail, pas dans le SMS) mène à ce lien.
+- Texte par défaut (tutoiement) :
+  « Bonjour [prénom nom], / Pour t'inscrire, il faut t'inscrire par HelloAsso en passant par :
+  [lien d'inscription] [QR code] / Mode d'emploi : 1. Sur la page Tarifs et inscriptions, choisis
+  ta formule et touche son lien d'inscription : tu arrives sur HelloAsso. 2. Remplis les
+  informations de l'adhérent (nom, prénom, date de naissance, 06, mail) et réponds aux questions du
+  club. 3. Si on t'a donné un code promo, entre-le dans la case « Code promo » avant de payer.
+  4. HelloAsso propose une contribution volontaire à son fonctionnement : tu peux la mettre à 0 €
+  avec « Modifier ». 5. Choisis de payer en une fois ou en plusieurs fois, puis paie par carte.
+  6. HelloAsso t'envoie un mail de confirmation : ton inscription est faite. / [formule et code] /
+  Cordialement, [signature] ».
 
 ## 5. Page d'essai (réglages de l'école)
 
@@ -136,7 +222,7 @@ Tables préfixées `trial_`, toutes filtrées par `organization_id` :
 - `trial_students` : école, prénom, nom, âge ou majeur, e-mail, téléphone, parent,
   commentaire, origine (en ligne / à la main), famille (même demande), jeton du QR code (aléatoire,
   unique), version acceptée, décharge acceptée, date du certificat fourni, adresse de connexion,
-  date d'inscription ; dates et mode (QR / à la main) des deux cours ;
+  date d'inscription ; dates et mode (QR / à la main) des deux cours, et d'un 3e toléré (§4 bis) ;
 - `trial_signatures` : école, famille, nom du signataire, image PNG, date, adresse de connexion.
 
 **Suppression automatique** : chaque nuit, un inscrit sans inscription ni cours depuis un an est
@@ -150,6 +236,7 @@ supprimé avec ses signatures (tâche du worker, comme les autres purges).
 | Décharge modifiée par erreur dans les réglages | chaque inscription garde la version et le texte acceptés |
 | QR codes déjà envoyés par Sambo Admin | reprise des inscrits avec leur jeton par une commande que Seb lance (`python -m app.reprise_essais`, étape 3) ; le lien de la page publique change sur le site du club |
 | Page ouverte à tous : inscriptions fantaisistes, gros fichiers | 10 demandes par heure par connexion, tailles maximales |
+| Inscription à la séance : la croix ramène à Admin > Essais, sur l'appareil du prof | l'écran est tenu par le prof ou posé devant lui ; la croix ne demande rien (choix de Seb : simple) |
 | Données de mineurs | rien de santé gardé ; suppression au bout d'un an ; administrateurs seulement |
 
 ## 9. Étapes (chacune une PR, sur le « vas-y » de Seb)
@@ -166,3 +253,9 @@ supprimé avec ses signatures (tâche du worker, comme les autres purges).
    jeton (le QR code envoyé par Sambo Admin marche au scan), ses cours, son commentaire et ses
    signatures ; le certificat n'est pas repris, seulement sa date. Relançable. La page d'essai de
    l'école, si elle n'a ni horaires, ni salles, ni contacts, reçoit les textes de Sambo Admin.
+4. Inscription à la séance (§4 bis) : écran plein écran, lecture de la ligne (prénoms de l'INSEE),
+   3e cours toléré, tableau trié avec le trait de la séance du jour. **Codée le 4 décembre** (« vas-y »
+   de Seb).
+5. Mail d'invitation (§4 ter) : colonne Contact, modèle dans ⋮, écran d'envoi avec Formule et Code
+   promo, QR code. **Codée le 4 décembre**, dans la même PR que l'étape 4. Le lien pour s'inscrire
+   est vide au départ : l'école le saisit dans ⋮ › Mail d'invitation.

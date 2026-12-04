@@ -5,6 +5,7 @@ from personnalisation import brands
 from personnalisation.personnalisation import adresse_de_l_ecole
 from registry import Module, guide_file
 
+from .invitation import Plugs
 from .receiver import TrialsReceiver
 from .trials import Trials, normalize
 
@@ -32,7 +33,55 @@ def mount(app, core) -> None:
         return {normalize(f"{c.prenom} {c.nom}") for c in core.eleves_client.list(db, org_id)}
 
     core.trials_client = Trials(send=send, school_address=adresse_de_l_ecole, member_names=member_names)
-    core.trials_receiver = TrialsReceiver(client=core.trials_client, app=app)
+    core.trials_receiver = TrialsReceiver(client=core.trials_client, app=app, plugs=invitation_plugs(core))
+
+
+def invitation_plugs(core) -> Plugs:
+    """Mail d'invitation (spec/modules/essai.md §4 ter) : ce qui vient
+    d'ailleurs, lu au moment de servir (modules peut-être montés après
+    celui-ci, ou éteints) : formules et codes de la campagne HelloAsso, Bureau
+    de la saison, boîtes de la Messagerie, mail de l'appli."""
+    from ecoles.models import Ecole
+    from registry.activation import disabled
+    from saisons import saison_courante_id
+
+    def season(db, org_id):
+        return saison_courante_id(db, org_id)
+
+    def offers(db, org_id):
+        campaigns = getattr(core, "helloasso_campaigns", None)
+        if campaigns is None or "helloasso" in disabled(db, org_id) or season(db, org_id) is None:
+            return [], []
+        prices = campaigns.prices(db, org_id, season(db, org_id)) or {}
+        return [p["name"] for p in prices.get("plans", [])], [c["code"] for c in prices.get("codes", [])]
+
+    def board(db, org_id):
+        # Le même Bureau que la relance d'À encaisser (06 pris de la fiche,
+        # sinon de l'adhésion HelloAsso) ; sans HelloAsso, rien sous « Signé par ».
+        if getattr(core, "helloasso_campaigns", None) is None or season(db, org_id) is None:
+            return {}
+        from helloasso.reminders import bureau
+
+        return {f: [{"name": p["name"], "phone": p["phone"]} for p in people]
+                for f, people in bureau(db, org_id, season(db, org_id)).items()}
+
+    def boxes(db, org_id):
+        mailboxes = getattr(core, "helloasso_mailboxes", None)
+        return mailboxes.list(db, org_id) if mailboxes is not None else []
+
+    def sender(box_id):
+        return core.helloasso_mailboxes.sender(box_id)
+
+    def app_sender(db, org_id):
+        ecole = db.get(Ecole, org_id)
+        if ecole is None:
+            return ""
+        address = brands.of_nature(ecole.nature).sender_email or ""
+        contact = (ecole.email_contact or "").strip()
+        return ", ".join(x for x in (address, f"réponses à {contact}" if contact else "") if x)
+
+    return Plugs(offers=offers, board=board, boxes=boxes, sender=sender,
+                 app_mail=getattr(core, "mail_ecole", None), app_sender=app_sender)
 
 
 MODULE = Module(

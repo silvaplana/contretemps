@@ -36,6 +36,8 @@ pillow_heif.register_heif_opener()
 PARIS = ZoneInfo("Europe/Paris")
 MAX_PEOPLE = 3
 MAX_COURSES = 2
+# L'inscription à la séance tolère un 3e cours (§4 bis).
+MAX_SESSION_COURSES = 3
 ADULT_AGE = 18
 RETENTION_DAYS = 365
 MAX_CERTIFICATE_BYTES = 15_000_000
@@ -141,6 +143,26 @@ def certificate_attachment(name: str, filename: str, data: bytes) -> tuple[str, 
     except Exception as exc:  # noqa: BLE001 (tout fichier illisible)
         raise RegistrationError("Certificat illisible : envoyez une photo ou un PDF") from exc
     return f"certificat-{slug}.jpg", buffer.getvalue()
+
+
+def courses(row: TrialStudent) -> list[date]:
+    """Les dates des cours d'essai faits."""
+    return [d for d in (row.course1_date, row.course2_date, row.course3_date) if d]
+
+
+def last_session(row: TrialStudent) -> date:
+    """Date du dernier cours, sinon de l'inscription : l'ordre du tableau (§4)."""
+    return max(courses(row), default=row.created_at.date())
+
+
+@dataclass
+class SessionSignup:
+    """Résultat d'une ligne validée à l'écran Inscription (§4 bis)."""
+
+    student: TrialStudent
+    created: bool
+    # Cours d'essai déjà faits avant aujourd'hui.
+    previous: int
 
 
 def qr_png(url: str) -> bytes:
@@ -367,12 +389,13 @@ class Trials:
         return row
 
     def students(self, db: Session, org_id: int) -> list[tuple[TrialStudent, bool]]:
-        """Les élèves à l'essai, les plus récents d'abord, avec « déjà
-        élève de l'école » (même prénom et nom)."""
+        """Les élèves à l'essai, les séances les plus récentes d'abord (§4),
+        avec « déjà élève de l'école » (même prénom et nom)."""
         members = self.member_names(db, org_id)
         rows = db.scalars(
             select(TrialStudent).where(TrialStudent.org_id == org_id).order_by(TrialStudent.created_at.desc())
         ).all()
+        rows = sorted(rows, key=last_session, reverse=True)
         return [(r, normalize(f"{r.first_name} {r.last_name}") in members) for r in rows]
 
     def student(self, db: Session, org_id: int, student_id: int) -> tuple[TrialStudent, list[TrialSignature], list[TrialStudent], TrialTerms]:
@@ -389,12 +412,15 @@ class Trials:
 
     def update(self, db: Session, org_id: int, student_id: int, data: dict) -> TrialStudent:
         row = self._student(db, org_id, student_id)
-        for key in ("first_name", "last_name", "email"):
+        for key in ("first_name", "last_name"):
             if key in data:
                 value = (data[key] or "").strip()
                 if not value:
-                    raise TrialError("Prénom, nom et e-mail sont obligatoires")
+                    raise TrialError("Prénom et nom sont obligatoires")
                 setattr(row, key, value)
+        if "email" in data:
+            # Vide possible : inscrit à la séance avec son 06 seulement (§4 bis).
+            row.email = (data["email"] or "").strip()
         for key in ("phone", "parent_name"):
             if key in data:
                 setattr(row, key, (data[key] or "").strip() or None)
@@ -405,7 +431,7 @@ class Trials:
             if age is not None and not 3 <= age < ADULT_AGE:
                 raise TrialError("L'âge d'un mineur va de 3 à 17 ans ; vide pour un majeur")
             row.age = age
-        for n in (1, 2):
+        for n in (1, 2, 3):
             key = f"course{n}_date"
             if key in data:
                 value = data[key]
@@ -419,7 +445,7 @@ class Trials:
         """« + Cours aujourd'hui » : la date du jour dans le 1er cours libre."""
         row = self._student(db, org_id, student_id)
         day = today()
-        if day in (row.course1_date, row.course2_date):
+        if day in courses(row):
             raise TrialError("Cours déjà noté aujourd'hui")
         if row.course1_date is None:
             row.course1_date, row.course1_mode = day, mode
@@ -441,13 +467,85 @@ class Trials:
         if row is None:
             return "unknown", None, None
         day = today()
-        if day in (row.course1_date, row.course2_date):
-            return "today", 1 if row.course1_date == day else 2, row
+        if day in courses(row):
+            return "today", courses(row).index(day) + 1, row
         if row.course1_date and row.course2_date:
             return "full", None, row
         number = 1 if row.course1_date is None else 2
         self.add_course(db, org_id, row.id, mode="qr")
         return "added", number, row
+
+    # --- Inscription à la séance (§4 bis) ---
+
+    def session_signup(self, db: Session, org_id: int, text: str, replaces: int | None = None) -> SessionSignup:
+        """Une ligne « Prénom, Nom, 06 ou mail » validée par un élève : la
+        personne retrouvée (à peu près) reçoit la date du jour dans son 1er
+        cours libre, jusqu'à un 3e toléré ; sinon une ligne est créée.
+        `replaces` : la ligne corrigée au crayon, dont l'inscription du jour
+        est d'abord défaite."""
+        from .session import parse_line, same_person
+
+        line = parse_line(text)
+        if not line.first_name:
+            raise TrialError("Écrivez au moins le prénom et le nom")
+        if replaces is not None:
+            self._undo_session_signup(db, org_id, replaces)
+        rows = db.scalars(select(TrialStudent).where(TrialStudent.org_id == org_id)).all()
+        typed = f"{line.first_name} {line.last_name}"
+        row = next((r for r in rows if normalize(f"{r.first_name} {r.last_name}") == normalize(typed)), None) or next(
+            (r for r in rows if same_person(typed, f"{r.first_name} {r.last_name}")), None
+        )
+        day = today()
+        if row is None:
+            settings = self.settings(db, org_id)
+            row = TrialStudent(
+                org_id=org_id,
+                first_name=line.first_name,
+                last_name=line.last_name,
+                email=line.email,
+                phone=line.phone or None,
+                family=secrets.token_hex(8),
+                token=secrets.token_urlsafe(16),
+                terms_id=settings.terms_id,
+                waiver_accepted=False,
+                course1_date=day,
+                course1_mode="manual",
+            )
+            db.add(row)
+            db.commit()
+            return SessionSignup(student=row, created=True, previous=0)
+        if line.email and not row.email:
+            row.email = line.email
+        if line.phone and not row.phone:
+            row.phone = line.phone
+        previous = len([d for d in courses(row) if d != day])
+        if day not in courses(row):
+            for n in range(1, MAX_SESSION_COURSES + 1):
+                if getattr(row, f"course{n}_date") is None:
+                    setattr(row, f"course{n}_date", day)
+                    setattr(row, f"course{n}_mode", "manual")
+                    break
+        db.commit()
+        return SessionSignup(student=row, created=False, previous=previous)
+
+    def _undo_session_signup(self, db: Session, org_id: int, student_id: int) -> None:
+        """Retire le cours du jour ; la ligne créée par l'inscription à la
+        séance (sans décharge, inscrite aujourd'hui, plus aucun cours) part."""
+        try:
+            row = self._student(db, org_id, student_id)
+        except LookupError:
+            return
+        day = today()
+        for n in range(MAX_SESSION_COURSES, 0, -1):
+            if getattr(row, f"course{n}_date") == day:
+                setattr(row, f"course{n}_date", None)
+                setattr(row, f"course{n}_mode", None)
+                break
+        if not courses(row) and not row.waiver_accepted and row.created_at.date() >= day - timedelta(days=1):
+            db.delete(row)
+            db.flush()
+            self._delete_orphan_signatures(db)
+        db.flush()
 
     def remove(self, db: Session, org_id: int, student_id: int) -> None:
         row = self._student(db, org_id, student_id)
@@ -465,7 +563,7 @@ class Trials:
         expired = [
             row
             for row in db.scalars(select(TrialStudent)).all()
-            if max(d for d in (row.created_at.date(), row.course1_date, row.course2_date) if d) < limit
+            if last_session(row) < limit
         ]
         for row in expired:
             db.delete(row)

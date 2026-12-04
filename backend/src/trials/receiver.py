@@ -19,6 +19,8 @@ from db import get_db
 from ecoles.models import Ecole
 
 from . import content
+from . import invitation as inv
+from .models import TrialStudent
 from .trials import Person, Registration, RegistrationError, TrialError, Trials
 
 MODULE_KEY = "trials"
@@ -100,6 +102,8 @@ class StudentOut(BaseModel):
     course1_mode: str | None
     course2_date: date | None
     course2_mode: str | None
+    course3_date: date | None = None
+    course3_mode: str | None = None
     # Déjà élève de l'école (même prénom et nom) : caché par « Pas encore adhérents ».
     member: bool = False
 
@@ -129,6 +133,57 @@ class StudentIn(BaseModel):
     comment: str | None = None
     course1_date: date | None = None
     course2_date: date | None = None
+    course3_date: date | None = None
+
+
+class SessionSignupIn(BaseModel):
+    text: str = Field(max_length=300)
+    # La ligne corrigée au crayon : l'élève qu'elle avait inscrit.
+    replaces: int | None = None
+
+
+class SessionSignupOut(BaseModel):
+    student: StudentOut
+    created: bool
+    # Cours d'essai faits avant aujourd'hui.
+    previous: int
+
+
+class InvitationIn(BaseModel):
+    box_id: int | None = None
+    # treasurer | president | secretary | board
+    signer: str = "president"
+    link: str = Field("", max_length=500)
+    formulas: list[str] = []
+    codes: list[str] = []
+    subject: str = Field(max_length=300)
+    body: str
+    sms: str = ""
+
+
+class InvitationOut(InvitationIn):
+    fields: list[str]
+    available_formulas: list[str]
+    available_codes: list[str]
+    boxes: list[dict]
+    app_sender: str
+    # {fonction: [{name, phone}]} : sous chaque choix de « Signé par ».
+    board: dict[str, list[dict]]
+
+
+class InvitationMessageOut(BaseModel):
+    to: str
+    to_name: str
+    sender: str
+    subject: str
+    text: str
+    formulas: list[str]
+    codes: list[str]
+
+
+class InvitationSendIn(BaseModel):
+    subject: str = Field(max_length=300)
+    text: str
 
 
 class CheckInIn(BaseModel):
@@ -162,8 +217,9 @@ def _student_out(row, member: bool = False) -> StudentOut:
 
 
 class TrialsReceiver:
-    def __init__(self, client: Trials, app: FastAPI) -> None:
+    def __init__(self, client: Trials, app: FastAPI, plugs: inv.Plugs | None = None) -> None:
         self.client = client
+        self.plugs = plugs or inv.Plugs()
         self.limiter = RateLimiter(RATE_LIMIT, RATE_WINDOW)
         app.get("/trials/public/orgs/{org_id}/page", response_model=PublicPageOut)(self.public_page)
         app.post("/trials/public/orgs/{org_id}/registrations", response_model=RegistrationOut, status_code=201)(
@@ -181,6 +237,14 @@ class TrialsReceiver:
             self.add_course
         )
         app.post(f"{base}/checkin", response_model=CheckInOut, dependencies=admin)(self.check_in)
+        app.get("/trials/public/orgs/{org_id}/invitation-qr.png")(self.invitation_qr)
+        app.get(f"{base}/invitation", response_model=InvitationOut, dependencies=admin)(self.get_invitation)
+        app.put(f"{base}/invitation", response_model=InvitationOut, dependencies=admin)(self.put_invitation)
+        student = f"{base}/students/{{student_id}}/invitation"
+        app.get(student, response_model=InvitationMessageOut, dependencies=admin)(self.invitation_message)
+        app.post(student, dependencies=admin)(self.send_invitation)
+        app.post(f"{student}/test")(self.test_invitation)
+        app.post(f"{base}/session-signups", response_model=SessionSignupOut, dependencies=admin)(self.session_signup)
 
     def _admin(self, ecole_id: int, appelant: Compte = Depends(rbac.compte_appelant)) -> None:
         rbac.require_admin(appelant, ecole_id)
@@ -335,3 +399,124 @@ class TrialsReceiver:
     def check_in(self, ecole_id: int, data: CheckInIn, db: Session = Depends(get_db)):
         status, course, row = self.client.check_in(db, ecole_id, data.code)
         return CheckInOut(status=status, course=course, student=_student_out(row) if row else None)
+
+    def session_signup(self, ecole_id: int, data: SessionSignupIn, db: Session = Depends(get_db)):
+        try:
+            result = self.client.session_signup(db, ecole_id, data.text, replaces=data.replaces)
+        except TrialError as erreur:
+            raise HTTPException(status_code=422, detail=str(erreur)) from None
+        return SessionSignupOut(student=_student_out(result.student), created=result.created, previous=result.previous)
+
+    # --- Mail d'invitation (§4 ter) ---
+
+    def _board(self, db: Session, org_id: int) -> dict[str, list[dict]]:
+        return self.plugs.board(db, org_id) if self.plugs.board else {}
+
+    def _boxes(self, db: Session, org_id: int) -> list[dict]:
+        return self.plugs.boxes(db, org_id) if self.plugs.boxes else []
+
+    def _invitation_out(self, db: Session, org_id: int) -> InvitationOut:
+        row = inv.settings(db, org_id)
+        formulas, codes = inv.offers(row, self.plugs, db)
+        return InvitationOut(
+            box_id=row.box_id, signer=inv.signer(row), link=row.link, formulas=row.formulas, codes=row.codes,
+            subject=row.subject, body=row.body, sms=row.sms, fields=list(inv.FIELDS),
+            available_formulas=formulas, available_codes=codes, boxes=self._boxes(db, org_id),
+            app_sender=self.plugs.app_sender(db, org_id), board=self._board(db, org_id),
+        )
+
+    def get_invitation(self, ecole_id: int, db: Session = Depends(get_db)):
+        out = self._invitation_out(db, ecole_id)
+        db.commit()
+        return out
+
+    def put_invitation(self, ecole_id: int, data: InvitationIn, db: Session = Depends(get_db)):
+        try:
+            inv.save(db, ecole_id, data.model_dump())
+        except inv.InvitationError as erreur:
+            raise HTTPException(status_code=422, detail=str(erreur)) from None
+        db.commit()
+        return self._invitation_out(db, ecole_id)
+
+    def _row(self, db: Session, org_id: int, student_id: int) -> TrialStudent:
+        row = db.get(TrialStudent, student_id)
+        if row is None or row.org_id != org_id:
+            raise HTTPException(status_code=404, detail="Inscrit introuvable")
+        return row
+
+    def _sender(self, db: Session, org_id: int) -> tuple[inv.SendMail, str]:
+        """D'où part le mail : la boîte choisie, sinon le mail de l'appli."""
+        row = inv.settings(db, org_id)
+        box = next((b for b in self._boxes(db, org_id) if b["id"] == row.box_id), None)
+        if box is not None and self.plugs.sender is not None:
+            return self.plugs.sender(box["id"]), f"Boîte {box['name'] or box['address']} ({box['address']})"
+        if self.plugs.app_mail is None:
+            raise HTTPException(status_code=503, detail="L'envoi de mails n'est pas configuré sur ce serveur")
+        sender = self.plugs.app_sender(db, org_id)
+        return self.plugs.app_mail, f"Mail de l'appli ({sender})" if sender else "Mail de l'appli"
+
+    def invitation_message(self, ecole_id: int, student_id: int, kind: str = "mail", db: Session = Depends(get_db)):
+        """Le mail (ou le SMS) rempli pour cet élève, à relire avant l'envoi ;
+        « [formule et code] » reste à la place de la phrase."""
+        student = self._row(db, ecole_id, student_id)
+        row = inv.settings(db, ecole_id)
+        club = db.get(Ecole, ecole_id).nom
+        sms = kind == "sms"
+        sign = inv.signature(row, self._board(db, ecole_id), club, sms=sms)
+        text = inv.fill(row.sms if sms else row.body, student, club, row.link, sign, sms=sms)
+        sender = "" if sms else self._sender(db, ecole_id)[1]
+        db.commit()
+        return InvitationMessageOut(
+            to=(student.phone or "") if sms else student.email, to_name=f"{student.first_name} {student.last_name}",
+            sender=sender, subject="" if sms else inv.fill(row.subject, student, club, row.link, sign, sms=True),
+            text=text, formulas=row.formulas, codes=row.codes,
+        )
+
+    def _qr_url(self, db: Session, org_id: int) -> str | None:
+        if not inv.settings(db, org_id).link:
+            return None
+        return f"{self.client.school_address(db.get(Ecole, org_id))}/api/trials/public/orgs/{org_id}/invitation-qr.png"
+
+    def _mail(self, db: Session, org_id: int, to: str, data: InvitationSendIn) -> None:
+        subject = " ".join(data.subject.split())
+        text = data.text.strip()
+        if not subject or not inv.plain(text):
+            raise HTTPException(status_code=422, detail="L'objet et le message sont obligatoires")
+        if inv.SENTENCE_MARK in text:
+            raise HTTPException(status_code=422, detail="Choisissez la formule")
+        send, _ = self._sender(db, org_id)
+        try:
+            send(db, org_id, to, subject, inv.plain(text), inv.html_of(text, self._qr_url(db, org_id)))
+        except Exception as erreur:  # noqa: BLE001 - affiché tel quel
+            raise HTTPException(status_code=502, detail=f"Le mail n'est pas parti : {erreur}") from None
+
+    def send_invitation(self, ecole_id: int, student_id: int, data: InvitationSendIn, db: Session = Depends(get_db)):
+        student = self._row(db, ecole_id, student_id)
+        if not student.email:
+            raise HTTPException(status_code=422, detail="Pas d'adresse mail pour cet élève")
+        self._mail(db, ecole_id, student.email, data)
+        return {"to": student.email}
+
+    def test_invitation(self, ecole_id: int, student_id: int, data: InvitationSendIn, db: Session = Depends(get_db),
+                        appelant: Compte = Depends(rbac.compte_appelant)):
+        """« M'envoyer un essai » : le même mail, à la personne connectée."""
+        rbac.require_admin(appelant, ecole_id)
+        self._row(db, ecole_id, student_id)
+        to = next(iter(getattr(appelant, "emails", None) or []), None)
+        if not to:
+            raise HTTPException(status_code=422, detail="Votre fiche n'a pas d'adresse mail")
+        self._mail(db, ecole_id, to, InvitationSendIn(subject=f"[Essai] {data.subject}", text=data.text))
+        return {"to": to}
+
+    def invitation_qr(self, org_id: int, db: Session = Depends(get_db)):
+        """Le QR code du mail : il mène au lien pour s'inscrire de l'école."""
+        from fastapi.responses import Response
+
+        from .trials import qr_png
+
+        self._open(db, org_id)
+        link = inv.settings(db, org_id).link
+        db.commit()
+        if not link:
+            raise HTTPException(status_code=404, detail="Pas de lien pour s'inscrire")
+        return Response(qr_png(link), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
