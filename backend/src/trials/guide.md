@@ -62,8 +62,8 @@ Mail d'invitation : inviter un élève à l'essai à s'inscrire sur HelloAsso
   De, Signé par, Formules proposées et Codes promo proposés (cases, « + Ajouter »), « Lien pour
   s'inscrire », objet, texte du mail et du SMS avec les mots en badges (prénom nom, club, lien
   d'inscription, QR code, formule et code, signature), « Enregistrer ».
-- Envoyer : bouton « ✉ Mail » ou « 💬 SMS » de la ligne. Au-dessus du message, « Formule » (à choisir,
-  sinon Envoyer reste grisé) et « Code promo » (« Aucun » par défaut) : la phrase « Pour ton
+- Envoyer : bouton « ✉ Mail » ou « 💬 SMS » de la ligne. Au-dessus du message, « Formule conseillée » (à choisir,
+  sinon Envoyer reste grisé) et « Code promo conseillé » (« Aucun » par défaut) : la phrase « Pour ton
   inscription, tu devras choisir la formule … » s'écrit à la place de [formule et code]. Message
   modifiable pour cette personne, « M'envoyer un essai », puis « Envoyer » (SMS : « Ouvrir dans le
   téléphone », ou copié sur ordinateur).

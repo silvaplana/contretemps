@@ -332,7 +332,7 @@ export function Inviter({ ecoleId, eleve, kind, onClose, onFait }) {
           )}
           <div className="invitation__listes">
             <label className="contact__lab" htmlFor="invitation-formule">
-              Formule
+              Formule conseillée
               <select id="invitation-formule" className="field-input" value={formule} onChange={(e) => choisir(e.target.value, code)}>
                 <option value="">Choisir…</option>
                 {lu.formulas.map((f) => (
@@ -343,7 +343,7 @@ export function Inviter({ ecoleId, eleve, kind, onClose, onFait }) {
               </select>
             </label>
             <label className="contact__lab" htmlFor="invitation-code">
-              Code promo
+              Code promo conseillé
               <select id="invitation-code" className="field-input" value={code} onChange={(e) => choisir(formule, e.target.value)}>
                 <option value="">Aucun</option>
                 {lu.codes.map((c) => (
@@ -354,9 +354,6 @@ export function Inviter({ ecoleId, eleve, kind, onClose, onFait }) {
               </select>
             </label>
           </div>
-          {lu.formulas.length === 0 && (
-            <p className="muted">Aucune formule : ajoutez-en dans Admin › École › Tarifs, ou dans ⋮ › Mail d'invitation.</p>
-          )}
           {kind === 'mail' && (
             <>
               <label className="contact__lab" htmlFor="invitation-objet">

@@ -159,8 +159,9 @@ d'Admin › À encaisser (`helloasso.md`) ; maquette https://claude.ai/artifact/
 - Tableau Élèves à l'essai : colonne **Contact**, juste après Inscrit, avec un bouton **✉ Mail** ou
   **💬 SMS** selon ce que la personne a donné (mail s'il y en a un, sinon 06).
 - Le bouton ouvre l'écran **Mail · <Prénom Nom>** (ou **SMS · …**) : À, De, puis deux listes
-  **Formule** (obligatoire : « Choisir… » au départ, Envoyer grisé sans formule) et **Code promo**
-  (« Aucun » par défaut), Objet, le message rempli depuis le modèle et modifiable pour cette
+  **Formule conseillée** (obligatoire : « Choisir… » au départ, Envoyer grisé sans formule) et
+  **Code promo conseillé** (« Aucun » par défaut ; pas de phrase d'aide dessous, Seb : « ça
+  embrouille »), Objet, le message rempli depuis le modèle et modifiable pour cette
   personne seulement, **M'envoyer un essai**, puis Annuler / **Envoyer** (SMS : « Ouvrir dans le
   téléphone », ou copié sur ordinateur, comme la relance).
 - Phrase ajoutée avant « Cordialement » selon les listes (Seb : il y a toujours une formule) :
