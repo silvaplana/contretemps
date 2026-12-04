@@ -657,3 +657,8 @@ button.fin-cp-compte:last-child {
 .fin-finannee__resultat > span { display: flex; justify-content: space-between; gap: 12px; }
 .fin-finannee__final { font-weight: 700; }
 .fin-finannee__fait { font-weight: 600; }
+
+/* Comptes : « mettre aussi les autres dans ce compte ? » (Seb 4/12). */
+.fin-memelibelle { flex-wrap: wrap; }
+.fin-memelibelle__touches { display: flex; gap: 16px; }
+.fin-memelibelle__touches .btn { min-width: 48px; }

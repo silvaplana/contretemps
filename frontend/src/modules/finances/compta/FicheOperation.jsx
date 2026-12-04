@@ -38,8 +38,8 @@ export default function FicheOperation({ operationId, onClose, onChange }) {
   async function enregistrer() {
     const retenues = lignes.filter((l) => l.accountId && (lignes.length === 1 || Number(l.amount) !== 0))
     try {
-      await api.ventiler(operationId, retenues.map((l) => ({ accountId: Number(l.accountId), amount: Number(l.amount) })))
-      onChange()
+      const suite = await api.ventiler(operationId, retenues.map((l) => ({ accountId: Number(l.accountId), amount: Number(l.amount) })))
+      onChange(suite)
       onClose()
     } catch (err) {
       setErreur(err.message)

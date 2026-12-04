@@ -225,6 +225,9 @@ export const validerEcrituresFinAnnee = (seasonId, items) => appel(`/seasons/${s
 export const annulerEcrituresFinAnnee = (seasonId) => appel(`/seasons/${seasonId}/year-end`, { method: 'DELETE' })
 // Étape 6 : l'explication d'un compte en écart avec la saison précédente (vide = effacée).
 export const expliquerCompte = (seasonId, number, note) => appel(`/seasons/${seasonId}/notes/${encodeURIComponent(number)}`, json('PUT', { note }))
+// Comptes, après une catégorisation (Seb 4/12) : le même compte sur les autres transactions au même libellé, puis « Annuler ».
+export const confirmerTransactions = (operationIds, accountId) => appel('/operations/confirm-accounts', json('POST', { operationIds, accountId }))
+export const retirerComptes = (operationIds) => appel('/operations/unconfirm-accounts', json('POST', { operationIds }))
 export const validerCompte = (seasonId, operationIds, accountId) =>
   appel(`/seasons/${seasonId}/confirm-accounts`, json('POST', { operationIds, accountId }))
 // L'œil des documents de l'AG : produit le fichier, le range dans Docs › Financier › AG, rend { id, orgId }.
