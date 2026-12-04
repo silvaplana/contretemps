@@ -70,12 +70,15 @@ allumé.
 
 - Ordre du tableau (Seb, 4 décembre 2026) : les séances les plus récentes en haut, c'est-à-dire
   par date du dernier cours, sinon par date d'inscription.
+  Un grand trait jaune « SÉANCE D'AUJOURD'HUI · <date> » au-dessus de ceux qui ont un cours noté
+  aujourd'hui, puis un trait « AVANT » au-dessus des autres, affichés plus pâles (Seb,
+  4 décembre ; maquette https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG).
 - Titre « Élèves à l'essai (n) », bouton principal **Scanner les QR codes**, menu ⋮ : **Ajouter un
   inscrit à la main** (ouvre le formulaire de la page publique, comme Sambo Admin), **Page d'essai**
   (§5), **Copier le lien de la page d'essai**.
 - Recherche (nom, prénom, e-mail, sans majuscules ni accents) ; puces **Pas encore adhérents** (par
   défaut : cache ceux qui ont une fiche d'élève de l'école au même nom et prénom) et **Tous**.
-- Colonnes : **Inscrit**, **1er cours**, **2e cours** (date et « QR » ou « à la main »), **Âge**
+- Colonnes : **Inscrit**, **1er cours**, **2e cours**, **3e cours** (toléré, §4 bis) (date et « QR » ou « à la main »), **Âge**
   (« 12 ans » ou « majeur »), **Inscription** (date, « à la main » si ajouté par un admin),
   **Commentaire**, bouton **+ Cours aujourd'hui** (grisé quand les deux cours sont faits).
 - Couleur du nom : vert si le 1er cours est aujourd'hui, orange si un cours est déjà fait, rouge si
@@ -115,8 +118,10 @@ https://claude.ai/artifact/DNeu8BsD9MFJB3GSPjrePG ; l'écran la suit exactement.
   Élèves à l'essai : rien n'est perdu si on quitte. Elle y existait déjà (retrouvée à peu près, comme
   ci-dessous) : la date du jour va dans son 1er cours libre,
   donc son 2e cours si le 1er est fait. Sinon une ligne est créée avec la date du jour en 1er
-  cours. Mode « à la main » (Seb, 4 décembre). Cours déjà noté aujourd'hui ou les 2 cours déjà
-  faits : rien n'est ajouté, comme au scan.
+  cours. Mode « à la main » (Seb, 4 décembre). Cours déjà noté aujourd'hui : rien n'est ajouté.
+  Les 2 cours déjà faits : un **3e cours** est noté quand même (Seb : « on va tolérer un
+  troisième cours ») ; colonne « 3e cours » dans le tableau. Le scan et « + Cours aujourd'hui »
+  restent à 2 cours.
 - Personne déjà dans Élèves à l'essai, même à peu près (accents, majuscules, ordre des mots, une
   lettre de différence par mot) : sous sa ligne, « <Prénom Nom> a déjà un cours d'essai. » (ou
   « … déjà n cours d'essai. ») et, après la ligne, « (2e cours) » (le rang de ce cours).
@@ -174,7 +179,7 @@ Tables préfixées `trial_`, toutes filtrées par `organization_id` :
 - `trial_students` : école, prénom, nom, âge ou majeur, e-mail, téléphone, parent,
   commentaire, origine (en ligne / à la main), famille (même demande), jeton du QR code (aléatoire,
   unique), version acceptée, décharge acceptée, date du certificat fourni, adresse de connexion,
-  date d'inscription ; dates et mode (QR / à la main) des deux cours ;
+  date d'inscription ; dates et mode (QR / à la main) des deux cours, et d'un 3e toléré (§4 bis) ;
 - `trial_signatures` : école, famille, nom du signataire, image PNG, date, adresse de connexion.
 
 **Suppression automatique** : chaque nuit, un inscrit sans inscription ni cours depuis un an est
