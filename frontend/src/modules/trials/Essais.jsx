@@ -279,7 +279,6 @@ export default function Essais({ ecoleId }) {
           <table className="data-table essais__table">
             <thead>
               <tr>
-                <th aria-label="Supprimer"></th>
                 <th>Inscrit</th>
                 <th>Contact</th>
                 <th>1er cours</th>
@@ -289,6 +288,7 @@ export default function Essais({ ecoleId }) {
                 <th>Inscription</th>
                 <th>Commentaire</th>
                 <th></th>
+                <th aria-label="Supprimer"></th>
               </tr>
             </thead>
             <tbody>
@@ -306,20 +306,6 @@ export default function Essais({ ecoleId }) {
                   </tr>
                 )}
                 <tr className={`essais__ligne essais__ligne--${etat(s)}${visibles.some(faitAujourdhui) && !faitAujourdhui(s) ? ' essais__ligne--avant' : ''}`} onClick={() => setEcran({ nom: 'fiche', id: s.id })}>
-                  {/* Seb, 4 décembre : une poubelle par inscrit, suppression directe. */}
-                  <td className="essais__poubelle">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Supprimer ${nom(s)}`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        supprimerTout(s)
-                      }}
-                    >
-                      <Icon name="trash" />
-                    </button>
-                  </td>
                   <td className="essais__nom">{nom(s)}</td>
                   <td>
                     {(s.email || s.phone) && (
@@ -358,6 +344,21 @@ export default function Essais({ ecoleId }) {
                       }}
                     >
                       + Cours aujourd'hui
+                    </button>
+                  </td>
+                  {/* Seb, 4 décembre : une poubelle par inscrit, suppression directe,
+                      tout à droite de la ligne. */}
+                  <td className="essais__poubelle">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Supprimer ${nom(s)}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        supprimerTout(s)
+                      }}
+                    >
+                      <Icon name="trash" />
                     </button>
                   </td>
                 </tr>

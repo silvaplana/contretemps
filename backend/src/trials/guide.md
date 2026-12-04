@@ -15,7 +15,7 @@ Liste : Admin › Essais (sous-onglet après Élèves, administrateurs)
 - Ordre : les séances les plus récentes en haut. Trait « Séance d'aujourd'hui · <date> » au-dessus
   de ceux qui ont un cours noté aujourd'hui, puis « Avant » au-dessus des autres (plus pâles).
 - « Élèves à l'essai (n) », sous le titre les boutons « Inscription » et « Scanner les QR codes », puces « Pas encore adhérents » (par défaut) et « Tous », recherche.
-- Une poubelle en début de chaque ligne supprime l'inscrit définitivement, tout de suite.
+- Une poubelle tout à droite de chaque ligne supprime l'inscrit définitivement, tout de suite.
 - Colonnes : Inscrit, Contact (bouton « ✉ Mail », ou « 💬 SMS » si la personne n'a donné que son 06),
   1er cours, 2e cours, 3e cours (date, « QR » ou « à la main »), Âge,
   Inscription, Commentaire, bouton « + Cours aujourd'hui » (deux cours au plus ; un 3e est toléré
@@ -62,8 +62,8 @@ Mail d'invitation : inviter un élève à l'essai à s'inscrire sur HelloAsso
   De, Signé par, Formules proposées et Codes promo proposés (cases, « + Ajouter »), « Lien pour
   s'inscrire », objet, texte du mail et du SMS avec les mots en badges (prénom nom, club, lien
   d'inscription, QR code, formule et code, signature), « Enregistrer ».
-- Envoyer : bouton « ✉ Mail » ou « 💬 SMS » de la ligne. Au-dessus du message, « Formule » (à choisir,
-  sinon Envoyer reste grisé) et « Code promo » (« Aucun » par défaut) : la phrase « Pour ton
+- Envoyer : bouton « ✉ Mail » ou « 💬 SMS » de la ligne. Au-dessus du message, « Formule conseillée » (à choisir,
+  sinon Envoyer reste grisé) et « Code promo conseillé » (« Aucun » par défaut) : la phrase « Pour ton
   inscription, tu devras choisir la formule … » s'écrit à la place de [formule et code]. Message
   modifiable pour cette personne, « M'envoyer un essai », puis « Envoyer » (SMS : « Ouvrir dans le
   téléphone », ou copié sur ordinateur).

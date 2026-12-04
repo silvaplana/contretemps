@@ -754,10 +754,10 @@ textarea.essais__champ {
   flex-wrap: wrap;
 }
 
-/* Poubelle en début de ligne (Seb, 4 décembre 2026). */
+/* Poubelle tout à droite de la ligne (Seb, 4 décembre 2026). */
 .essais__poubelle {
   width: 48px;
-  padding-right: 0;
+  padding-left: 0;
 }
 
 .essais__poubelle .icon-btn {
