@@ -269,6 +269,9 @@ def test_scan_des_qr_codes(client, db_session, ecole, allume, mails):
         ("Thomas Bernard", ("Thomas", "Bernard", "", "")),
         ("Xyz Abcd", ("Xyz", "Abcd", "", "")),
         ("Léa Martin", ("Léa", "Martin", "", "")),
+        # 06 mal tapé (9 chiffres) sans virgule : c'est quand même le téléphone (Seb, 4 décembre).
+        ("Seb Ri 066043332", ("Seb", "Ri", "", "066043332")),
+        ("Seb Ri 06 60 43 33 2", ("Seb", "Ri", "", "06 60 43 33 2")),
     ],
 )
 def test_lecture_de_la_ligne(ligne, attendu):
