@@ -27,7 +27,8 @@ Sans clé Enable Banking sur ce conteneur (voir docker-compose.yml, volume
 /run/secrets), rien n'est lu.
 
 Envoie aussi, chaque minute, les alertes ajoutées dont l'heure est venue
-(spec/modules/alertes.md §4) : mail, bandeau dans l'appli, notification.
+(spec/modules/alertes.md §4) : mail, bandeau dans l'appli, notification ;
+et, à chaque synchronisation HelloAsso, les alertes de ses thèmes (§3).
 
 Supprime aussi, toutes les heures, les élèves à l'essai sans activité depuis
 un an (spec/modules/essai.md §7).
@@ -38,7 +39,7 @@ Usage :
 
 import time
 
-from alerts.delivery import send_due as envoyer_alertes
+from alerts.delivery import deliver, school_mail, send_due as envoyer_alertes
 
 from comptes import Comptes
 from cours import CoursService
@@ -51,6 +52,7 @@ from finances import Finances
 from finances.bank import Bank
 from finances_contretemps.adapter import prevenir_tresoriers
 from finances_contretemps.module import _client_bancaire
+from helloasso import alert_events
 from helloasso.module import add_member
 from helloasso.sync import Sync, sync_all
 from helloasso.verification import Checker
@@ -71,11 +73,6 @@ BANQUE_TOURS = 15  # la banque tous les 15 tours (15 min) ; relue si > 12 h
 ESSAIS_TOURS = 60  # les élèves à l'essai d'il y a plus d'un an, toutes les heures
 
 
-def envoyer_alerte_mail(db, ecole_id, adresse, sujet, texte, html) -> None:
-    """Une alerte à un administrateur, au nom de l'école, sans copie."""
-    mail_ecole.envoyer_a_chacun(db, ecole_id, [adresse], lambda _a: (sujet, texte, html))
-
-
 def run() -> None:
     messages_client = Messages(Conversations(comptes=Comptes(), cours=CoursService()))
     annuaire, mails = AnnuaireContretemps(), MessagerieContretemps()
@@ -86,6 +83,17 @@ def run() -> None:
     # les a allumées (spec/modules/helloasso.md §7.5).
     helloasso.on_new.append(
         Checker(send_mail=mail_ecole.envoyer, push=Notifications().envoyer_a_compte, background=False).on_new
+    )
+    # Alertes HelloAsso (spec/modules/alertes.md §3) : impayé, régularisé,
+    # nouvel adhérent, versement, aux admins qui les ont allumées.
+    pousser = Notifications().envoyer_a_compte
+
+    def alerte(db, org_id, topic, title, body):
+        deliver(db, org_id, topic, title, body, school_mail, pousser)
+
+    helloasso.on_new.append(lambda db, org_id, new: alert_events.send(alerte, db, org_id, alert_events.new_member_events(new)))
+    helloasso.on_payments.append(
+        lambda db, org_id, changes: alert_events.send(alerte, db, org_id, alert_events.payment_events(changes))
     )
     # Pas de notification pour un post relayé : `notifications` inutile ici.
     instagram = InstagramRelay(
@@ -117,7 +125,7 @@ def run() -> None:
                 db.rollback()
                 print(f"Relance AG en échec : {erreur}")
             try:
-                alertes = envoyer_alertes(db, envoyer_alerte_mail, notifications.envoyer_a_compte)
+                alertes = envoyer_alertes(db, school_mail, notifications.envoyer_a_compte)
                 if alertes:
                     print(f"Alertes : {alertes} alerte(s) envoyée(s).")
             except Exception as erreur:  # noqa: BLE001 (la boucle continue)

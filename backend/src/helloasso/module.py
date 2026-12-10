@@ -4,7 +4,7 @@ spec/modules/helloasso.md). Éteint par défaut (Seb, 18 novembre 2026) : une
 
 from registry import AlertTopic, Module, guide_file
 
-from . import members, money, payment
+from . import alert_events, members, money, payment
 from .actions import actions
 from .lectures import lectures
 from .campaign import Campaigns
@@ -53,6 +53,16 @@ def mount(app, core) -> None:
         eur_per_usd=getattr(core, "eur_per_usd", lambda: 0.9),
     )
     core.helloasso_sync.on_new.append(core.helloasso_checker.on_new)
+    # Alertes (spec/modules/alertes.md §3) : `core.alert`, monté après ce module.
+    def alert(db, org_id, topic, title, body):
+        send = getattr(core, "alert", None)
+        if send is not None:
+            send(db, org_id, topic, title, body)
+
+    core.helloasso_sync.on_new.append(lambda db, org_id, new: alert_events.send(alert, db, org_id, alert_events.new_member_events(new)))
+    core.helloasso_sync.on_payments.append(
+        lambda db, org_id, changes: alert_events.send(alert, db, org_id, alert_events.payment_events(changes))
+    )
     # Statistiques de la saison (spec §7.8) : les comptes et les licences
     # viennent d'autres modules, branchés par l'appli (helloasso_contretemps).
     core.helloasso_stats = Sources()
@@ -62,7 +72,8 @@ def mount(app, core) -> None:
     # l'appli ; les virements de la solution 3 se lisent dans
     # les mêmes comptes.
     core.helloasso_mailboxes = Mailboxes()
-    RemindersReceiver(app, core.helloasso_receiver, core.helloasso_mailboxes, core.helloasso_stats)
+    reminders = RemindersReceiver(app, core.helloasso_receiver, core.helloasso_mailboxes, core.helloasso_stats)
+    reminders.alert = alert
     core.helloasso_checks = ChecksReceiver(app, core.helloasso_checker, core.helloasso_receiver._registration)
 
 

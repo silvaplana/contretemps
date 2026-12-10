@@ -104,6 +104,10 @@ class Sync:
         # time, not cancelled: on_new(db, org_id, [registrations]) (spec
         # §7.5, check of the files and « Nouvel adhérent »).
         self.on_new: list[Callable[[Session, int, list[HelloAssoRegistration]], None]] = []
+        # Called after the commit with the memberships seen before, and
+        # their payments before this pass: on_payments(db, org_id,
+        # [(registration, payments before)]) (Alertes : impayé, versement).
+        self.on_payments: list[Callable[[Session, int, list[tuple[HelloAssoRegistration, list]]], None]] = []
 
     @staticmethod
     def _season_members(db: Session, org_id: int, season_id: int) -> list[Compte]:
@@ -159,7 +163,7 @@ class Sync:
             r.item_id: r
             for r in db.scalars(select(HelloAssoRegistration).where(HelloAssoRegistration.season_id == season_id))
         }
-        result, now, seen, new = Result(), _now(), set(), []
+        result, now, seen, new, changes = Result(), _now(), set(), [], []
         for item in items:
             if not (item["first_name"] or item["last_name"]):
                 continue
@@ -178,6 +182,8 @@ class Sync:
                 registration = HelloAssoRegistration(org_id=org_id, season_id=season_id, item_id=item["item_id"])
                 if not is_cancelled(item["state"]):
                     new.append(registration)
+            else:
+                changes.append((registration, list(registration.payments or [])))
             registration.member_id = member.id
             for key in ("order_id", "first_name", "last_name", "payer_email", "tier_name", "amount",
                         "discount_code", "state", "order_date", "payments"):
@@ -216,6 +222,12 @@ class Sync:
             except Exception as erreur:  # noqa: BLE001 (the sync is done all the same)
                 db.rollback()
                 print(f"HelloAsso, nouveaux adhérents de l'école {org_id} : {erreur}")
+        for on_payments in self.on_payments if changes and season_id == current_id else ():
+            try:
+                on_payments(db, org_id, changes)
+            except Exception as erreur:  # noqa: BLE001 (the sync is done all the same)
+                db.rollback()
+                print(f"HelloAsso, paiements de l'école {org_id} : {erreur}")
         return result
 
 

@@ -6,5 +6,5 @@
 - Externe impossible tant que la personne n'a pas activé les notifications (Profil).
 - Chacun règle sa colonne ; l'administrateur principal règle toutes les colonnes.
 - « + Ajouter une alerte » : Quoi, Jour, Heure ; devient une ligne vue de tous les administrateurs. Une case de la ligne permet de la supprimer.
-- Thèmes HelloAsso : Impayé, Suivi d'impayé, Nouvel adhérent, Versement HelloAsso vers le compte.
+- Thèmes HelloAsso : Impayé (versement refusé), Suivi d'impayé (régularisé, réponse à la relance, payé par le lien), Nouvel adhérent, Versement HelloAsso vers le compte (un message par jour de versement) ; vus à la synchronisation (5 min).
 - Une alerte ajoutée part à son jour et son heure ; le bandeau Appli s'affiche en haut de l'appli, ✕ le ferme.
