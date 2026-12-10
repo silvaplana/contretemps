@@ -1,0 +1,93 @@
+"""Routes du module Alertes (spec/modules/alertes.md §2).
+
+Tout administrateur de l'école lit le tableau. Chacun règle sa colonne ;
+l'administrateur principal et le Super User règlent toutes les colonnes."""
+
+from datetime import datetime
+
+from comptes import Compte, rbac, roles
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from registry import alert_topics
+from registry.activation import disabled
+from sqlalchemy.orm import Session
+
+from db import get_db
+
+from . import alerts
+
+
+class ChoiceIn(BaseModel):
+    topic: str = Field(max_length=100)
+    account_id: int
+    channels: list[str]
+
+
+class ReminderIn(BaseModel):
+    title: str = Field(max_length=200)
+    due_at: datetime  # heure de Paris, sans fuseau
+    channels: list[str] = []
+
+
+def _manages_all(caller: Compte | None) -> bool:
+    # `caller` est None quand les tests neutralisent le RBAC.
+    return caller is None or roles.is_owner(caller) or roles.is_superuser(caller)
+
+
+class AlertsReceiver:
+    def __init__(self, core, app: FastAPI) -> None:
+        self.core = core
+        app.get("/ecoles/{ecole_id}/alerts")(self.table)
+        app.put("/ecoles/{ecole_id}/alerts/choices")(self.choose)
+        app.post("/ecoles/{ecole_id}/alerts/reminders", status_code=201)(self.add)
+        app.delete("/ecoles/{ecole_id}/alerts/reminders/{reminder_id}", status_code=204)(self.remove)
+
+    def _admins(self, db: Session, org_id: int) -> list[Compte]:
+        return self.core.comptes_client.list_par_role(db, org_id, roles.ADMIN)
+
+    def table(self, ecole_id: int, db: Session = Depends(get_db), caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        push = self.core.notifications_client
+        admins = [
+            {"id": a.id, "first_name": a.prenom, "last_name": a.nom,
+             "push": bool(push.abonnements_du_compte(db, a.id))}
+            for a in self._admins(db, ecole_id)
+        ]
+        declared = alert_topics(self.core.modules, disabled(db, ecole_id))
+        return {
+            "admins": admins,
+            "topics": alerts.topics(db, ecole_id, declared),
+            "choices": alerts.choices(db, ecole_id),
+            "me": caller.id if caller is not None else None,
+            "manages_all": _manages_all(caller),
+        }
+
+    def choose(self, ecole_id: int, data: ChoiceIn, db: Session = Depends(get_db),
+               caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        if not any(a.id == data.account_id for a in self._admins(db, ecole_id)):
+            raise HTTPException(status_code=404, detail="Administrateur introuvable")
+        if caller is not None and caller.id != data.account_id and not _manages_all(caller):
+            raise HTTPException(status_code=403, detail="Chacun règle sa colonne ; l’administrateur principal règle toutes les colonnes.")
+        try:
+            return {"channels": alerts.set_channels(db, ecole_id, data.account_id, data.topic, data.channels)}
+        except alerts.AlertError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
+
+    def add(self, ecole_id: int, data: ReminderIn, db: Session = Depends(get_db),
+            caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        try:
+            r = alerts.add_reminder(db, ecole_id, data.title, data.due_at.replace(tzinfo=None),
+                                    caller.id if caller is not None else None, data.channels)
+        except alerts.AlertError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
+        return {"key": f"{alerts.REMINDER}{r.id}", "id": r.id}
+
+    def remove(self, ecole_id: int, reminder_id: int, db: Session = Depends(get_db),
+               caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        reminder = alerts.get_reminder(db, reminder_id)
+        if reminder is None or reminder.org_id != ecole_id:
+            raise HTTPException(status_code=404, detail="Alerte introuvable")
+        alerts.delete_reminder(db, reminder)

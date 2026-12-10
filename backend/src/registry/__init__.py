@@ -37,6 +37,16 @@ class Right:
 
 
 @dataclass(frozen=True)
+class AlertTopic:
+    """Un thème d'alerte qu'un module ouvre (spec/modules/alertes.md §3), ex.
+    `AlertTopic("helloasso.unpaid", "Impayé", "Un versement HelloAsso est refusé.")`."""
+
+    key: str
+    label: str
+    when: str
+
+
+@dataclass(frozen=True)
 class Module:
     key: str  # identifiant stable, en anglais
     label: str  # nom à l'écran
@@ -57,6 +67,9 @@ class Module:
     # où est chaque bouton, et les règles du module. À tenir à jour à chaque
     # changement d'écran (CLAUDE.md). Voir `guide_file`.
     guide: str = ""
+    # Ses thèmes d'alerte (spec/modules/alertes.md §3), montrés dans Admin ›
+    # École › Alertes quand le module est allumé.
+    alert_topics: tuple[AlertTopic, ...] = ()
     # Sous-module technique (Vidéos) : sans onglet, toujours allumé, absent
     # de Fonctionnalités (Seb, 12 novembre).
     technical: bool = False
@@ -99,6 +112,11 @@ def rights_of(module: Module, db: Session, org_id: int) -> list[Right]:
     return [*module.rights, *(module.org_rights(db, org_id) if module.org_rights else [])]
 
 
+def alert_topics(modules: list[Module], off: set[str]) -> list[AlertTopic]:
+    """Les thèmes d'alerte des modules allumés, dans l'ordre de la liste."""
+    return [t for m in modules if m.key not in off for t in m.alert_topics]
+
+
 def actions(modules: list[Module], core: SimpleNamespace) -> dict[str, list]:
     """Les actions de l'assistant de chaque module, dans l'ordre de la liste."""
     return {module.key: module.actions(core) for module in modules if module.actions}
@@ -109,6 +127,8 @@ def mount_all(app: FastAPI, modules: list[Module], core: SimpleNamespace) -> Non
     chaque route, pour répondre « introuvable » quand le module est éteint
     dans l'organisation de l'appelant (activation.py)."""
     check(modules)
+    # La liste, pour les modules qui lisent ce que les autres déclarent (Alertes).
+    core.modules = modules
     app.state.module_of_route = {}
     for module in modules:
         for right in module.rights:

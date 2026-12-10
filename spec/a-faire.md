@@ -36,6 +36,8 @@ module. Rayer ce qui est fait.
 
 ## En cours
 
+- Alertes (`modules/alertes.md`, Seb 10 décembre) : étape 1 (écran et réglages) en PR ; étape 2
+  envoi des alertes ajoutées à leur jour et leur heure ; étape 3 thèmes HelloAsso branchés.
 - Connexion bancaire du Financier (`modules/financier.md` §3.5) : codée le 28 octobre, à essayer
   avec BoursoBank (école de test) puis le CIC de l'école ; lecture automatique et rappel avant
   l'expiration codés le 10 novembre. Ensuite : relevés PDF du CIC.

@@ -1,0 +1,80 @@
+# AppBase — Module `alerts` (Alertes)
+
+Version 0.1 du 10 décembre 2026. Décisions de Seb des 8 et 10 décembre 2026 (fil « Maquette : module
+Alertes »). Maquette validée : https://claude.ai/artifact/DYCRiLH4qrjN1NrzNPEDaV ; l'écran la suit
+exactement.
+
+## 1. Ce que fait le module
+
+Prévenir les administrateurs de l'école quand quelque chose arrive (un impayé, un nouvel adhérent…)
+ou à une date et une heure choisies. Pour chaque **thème** et chaque **administrateur**, on choisit
+**comment** il est prévenu : **Mail**, **Appli** (un bandeau dans l'appli ouverte), **Externe** (la
+notification du téléphone, même appli fermée).
+
+Module optionnel, **éteint par défaut** (case « Alertes » dans Admin › École › Personnalisation ›
+Fonctionnalités) : rien ne change pour Contretemps ni pour Le Beausset. Il ne dépend d'aucun autre
+module ; ses thèmes viennent des modules allumés (§3).
+
+## 2. Écran : Admin › École › Alertes
+
+Une section de plus dans Admin › École, **juste sous Administrateurs**, dépliable et fermée par défaut
+comme les autres. Visible de tous les administrateurs de l'école, module allumé.
+
+- Une ligne « Touchez une case pour choisir : mail, appli, externe. »
+- Un **tableau** : un thème par ligne, un administrateur par colonne. Colonne = prénom ; quand deux
+  administrateurs ont le même prénom : « Prénom N. » (initiale du nom).
+- Chaque case montre les 3 alertes (mail, cloche, téléphone ; en jaune quand allumée), ou « — » quand
+  rien n'est allumé. La toucher ouvre en bas de l'écran « Thème · Prénom Nom », la phrase du thème,
+  et trois grosses touches **Mail / Appli / Externe** qui s'allument et s'éteignent. Toucher à côté
+  referme. Chaque changement est enregistré tout de suite, avec **Annuler** pendant 10 s.
+- **Externe** est en pointillés et ne s'allume pas quand la personne n'a activé les notifications sur
+  aucun de ses appareils (« Prénom n'a pas activé les notifications sur son téléphone. »).
+- Qui règle quoi : chaque administrateur règle **sa colonne** ; l'**administrateur principal** (et le
+  Super User) règle **toutes les colonnes**. Les autres cases s'ouvrent en lecture seule.
+- Un nouvel administrateur n'a rien d'allumé.
+
+### 2.1 « + Ajouter une alerte »
+
+Sous le tableau. Feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
+comment être prévenu. » ; **Quoi** (texte), **Jour**, **Heure** (heure de Paris, 9 h 00 par défaut,
+jour = demain), les trois touches (Appli et Externe allumées par défaut), bouton **Ajouter**.
+
+L'alerte devient une **ligne du tableau**, publique pour tous les administrateurs (Seb, 8 décembre),
+avec « 15 déc. 9 h » sous son nom. Celui qui l'ajoute a ses alertes choisies ; les autres partent de
+rien et allument leur case comme pour un thème. Une case de cette ligne ouvre aussi **Supprimer
+l'alerte** (Annuler 10 s). Une alerte passée reste dans le tableau jusqu'à ce qu'on la supprime.
+
+## 3. Thèmes
+
+Un module déclare ses thèmes (`alert_topics` de son `Module`, spec/core.md §9 bis) : une clé, un nom,
+une phrase « quand ». Le tableau montre les thèmes des modules allumés, dans l'ordre des modules,
+puis les alertes ajoutées (§2.1) par date.
+
+HelloAsso (spec/modules/helloasso.md) :
+
+| Clé | Thème | Quand |
+| --- | --- | --- |
+| `helloasso.unpaid` | Impayé | Un versement HelloAsso est refusé. |
+| `helloasso.unpaid_follow_up` | Suivi d'impayé | L'adhérent répond à la relance ou régularise. |
+| `helloasso.new_member` | Nouvel adhérent | Une inscription arrive par HelloAsso. |
+| `helloasso.payout` | Versement HelloAsso vers le compte | HelloAsso verse l'argent des adhésions sur le compte. |
+
+## 4. Envoi
+
+- **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
+- **Appli** : un bandeau en haut de l'appli ouverte, avec **Voir** (ouvre l'écran concerné) et ✕.
+- **Externe** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
+- Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois.
+
+## 5. Données
+
+- `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
+  rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
+- `alert_reminders` : organisation, texte, échéance (UTC), auteur, envoyée le.
+
+## 6. Étapes
+
+1. **Écran et réglages** (cette PR) : tableau, feuille Mail / Appli / Externe, droits, « + Ajouter une
+   alerte », supprimer. Rien n'est encore envoyé.
+2. Envoi des alertes ajoutées à leur jour et leur heure (mail, bandeau, push).
+3. Les quatre thèmes HelloAsso branchés sur leurs événements.

@@ -1,0 +1,9 @@
+# Alertes
+
+- Admin › École › Alertes (section sous Administrateurs) : tableau, un thème par ligne, un administrateur par colonne (prénom).
+- Une case : touchée, elle ouvre Mail / Appli / Externe ; chaque touche allume ou éteint. Annuler 10 s.
+- Mail = mail de la fiche ; Appli = bandeau dans l'appli ouverte ; Externe = notification du téléphone, même appli fermée.
+- Externe impossible tant que la personne n'a pas activé les notifications (Profil).
+- Chacun règle sa colonne ; l'administrateur principal règle toutes les colonnes.
+- « + Ajouter une alerte » : Quoi, Jour, Heure ; devient une ligne vue de tous les administrateurs. Une case de la ligne permet de la supprimer.
+- Thèmes HelloAsso : Impayé, Suivi d'impayé, Nouvel adhérent, Versement HelloAsso vers le compte.

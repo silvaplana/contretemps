@@ -38,6 +38,7 @@ from drives.models import DriveAccount  # noqa: F401
 from auto_import.models import AutoImportRule, AutoImportSeen  # noqa: F401
 from plans.models import SeasonPlan, SeasonPlanInstallment  # noqa: F401
 from session_clips.models import Clip, ClipParticipant, ClipSession, SessionAttendee  # noqa: F401
+from alerts.models import AlertChoice, AlertReminder  # noqa: F401
 from finances.models import FinAccount, FinAssembly, FinAssemblyFile, FinForecast, FinOperation, FinReport, FinStatement  # noqa: F401
 
 config = context.config

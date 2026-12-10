@@ -2,7 +2,7 @@
 spec/modules/helloasso.md). Éteint par défaut (Seb, 18 novembre 2026) : une
 école le coche quand elle encaisse sur HelloAsso."""
 
-from registry import Module, guide_file
+from registry import AlertTopic, Module, guide_file
 
 from . import members, money, payment
 from .actions import actions
@@ -73,4 +73,12 @@ MODULE = Module(
         *lectures(core.helloasso_receiver, core.helloasso_stats),
         *actions(core.helloasso_receiver, core.helloasso_checks),
     ],
+    # Admin › École › Alertes (spec/modules/alertes.md §3).
+    alert_topics=(
+        AlertTopic("helloasso.unpaid", "Impayé", "Un versement HelloAsso est refusé."),
+        AlertTopic("helloasso.unpaid_follow_up", "Suivi d’impayé", "L’adhérent répond à la relance ou régularise."),
+        AlertTopic("helloasso.new_member", "Nouvel adhérent", "Une inscription arrive par HelloAsso."),
+        AlertTopic("helloasso.payout", "Versement HelloAsso vers le compte",
+                   "HelloAsso verse l’argent des adhésions sur le compte."),
+    ),
 )
