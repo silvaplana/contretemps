@@ -15,8 +15,9 @@
 // ci-dessous), et des sous-onglets d'Admin (`adminTabs` : { value, label,
 // Ecran, badge?(ecoleId) → nombre en pastille }, après Cours, module
 // allumé ; voir AdminScreen.jsx), et une section d'Admin › École sous
-// Administrateurs (`ecoleSection` : composant { ecoleId }, module allumé ;
-// voir AdminParametres.jsx). Les onglets
+// Administrateurs (`ecoleSection` : composant { ecoleId }, sauf module éteint ;
+// voir AdminParametres.jsx), et un bandeau en haut de l'appli pour les admins
+// (`banner` : composant { ecoleId }, sauf module éteint ; voir App.jsx). Les onglets
 // du core (Admin, Supervision, Profil) sont dans data/nav.js.
 import alerts from '../modules/alerts/module.js'
 import autoImport from '../modules/auto-import/module.js'

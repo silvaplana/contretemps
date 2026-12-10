@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import * as authApi from './api/auth.js'
 import * as modulesApi from './api/modules.js'
+import { MODULES } from './app/modules.js'
 import * as apparenceApi from './api/apparence.js'
 import * as choregraphiesApi from './api/choregraphies.js'
 import * as comptesApi from './api/comptes.js'
@@ -1313,6 +1314,12 @@ function App() {
       {/* Notifications jamais encore acceptées ni refusées sur cet appareil :
           bandeau "Activer" (voir BandeauNotifications.jsx). */}
       <BandeauNotifications key={activeUser.id} compteId={activeUser.id} />
+
+      {/* Bandeaux des modules allumés, pour les admins (Alertes, spec/modules/alertes.md §4). */}
+      {isAdmin(activeUser) &&
+        MODULES.filter((m) => m.banner && !modules.some((x) => x.key === m.key && !x.enabled)).map(
+          ({ key, banner: Bandeau }) => <Bandeau key={`${key}-${activeUser.id}`} ecoleId={ecole.id} />,
+        )}
 
       <main className="app__content">
         {activeTab === 'admin' && isAdmin(activeUser) && (

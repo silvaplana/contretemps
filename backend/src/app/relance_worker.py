@@ -26,6 +26,9 @@ a plus de 12 h ; prévient les trésoriers une semaine avant la fin de l'accès.
 Sans clé Enable Banking sur ce conteneur (voir docker-compose.yml, volume
 /run/secrets), rien n'est lu.
 
+Envoie aussi, chaque minute, les alertes ajoutées dont l'heure est venue
+(spec/modules/alertes.md §4) : mail, bandeau dans l'appli, notification.
+
 Supprime aussi, toutes les heures, les élèves à l'essai sans activité depuis
 un an (spec/modules/essai.md §7).
 
@@ -34,6 +37,8 @@ Usage :
 """
 
 import time
+
+from alerts.delivery import send_due as envoyer_alertes
 
 from comptes import Comptes
 from cours import CoursService
@@ -66,6 +71,11 @@ BANQUE_TOURS = 15  # la banque tous les 15 tours (15 min) ; relue si > 12 h
 ESSAIS_TOURS = 60  # les élèves à l'essai d'il y a plus d'un an, toutes les heures
 
 
+def envoyer_alerte_mail(db, ecole_id, adresse, sujet, texte, html) -> None:
+    """Une alerte à un administrateur, au nom de l'école, sans copie."""
+    mail_ecole.envoyer_a_chacun(db, ecole_id, [adresse], lambda _a: (sujet, texte, html))
+
+
 def run() -> None:
     messages_client = Messages(Conversations(comptes=Comptes(), cours=CoursService()))
     annuaire, mails = AnnuaireContretemps(), MessagerieContretemps()
@@ -86,6 +96,7 @@ def run() -> None:
         print("Connexion bancaire non configurée sur ce conteneur : pas de lecture automatique.")
     # Seule la suppression au bout d'un an sert ici : ni mail ni adresse.
     essais = Trials(send=None, school_address=None)
+    notifications = Notifications()
     tour = 0
     print(
         f"Relance auto démarrée (vérifie toutes les {INTERVALLE_SECONDES}s, "
@@ -105,6 +116,13 @@ def run() -> None:
             except Exception as erreur:  # noqa: BLE001 (la boucle continue)
                 db.rollback()
                 print(f"Relance AG en échec : {erreur}")
+            try:
+                alertes = envoyer_alertes(db, envoyer_alerte_mail, notifications.envoyer_a_compte)
+                if alertes:
+                    print(f"Alertes : {alertes} alerte(s) envoyée(s).")
+            except Exception as erreur:  # noqa: BLE001 (la boucle continue)
+                db.rollback()
+                print(f"Envoi des alertes en échec : {erreur}")
             tour += 1
             if tour % HELLOASSO_TOURS == 0:
                 try:

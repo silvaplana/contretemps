@@ -11,14 +11,14 @@ ou à une date et une heure choisies. Pour chaque **thème** et chaque **adminis
 **comment** il est prévenu : **Mail**, **Appli** (un bandeau dans l'appli ouverte), **Externe** (la
 notification du téléphone, même appli fermée).
 
-Module optionnel, **éteint par défaut** (case « Alertes » dans Admin › École › Personnalisation ›
-Fonctionnalités) : rien ne change pour Contretemps ni pour Le Beausset. Il ne dépend d'aucun autre
-module ; ses thèmes viennent des modules allumés (§3).
+**Toujours là**, dans toutes les écoles, sans case dans Fonctionnalités (Seb, 10 décembre 2026 :
+c'est une partie d'Admin, pas un onglet du bas ; module technique, `technical=True`). Il ne dépend
+d'aucun autre module ; ses thèmes viennent des modules allumés (§3).
 
 ## 2. Écran : Admin › École › Alertes
 
 Une section de plus dans Admin › École, **juste sous Administrateurs**, dépliable et fermée par défaut
-comme les autres. Visible de tous les administrateurs de l'école, module allumé.
+comme les autres. Visible de tous les administrateurs de l'école.
 
 - Une ligne « Touchez une case pour choisir : mail, appli, externe. »
 - Un **tableau** : un thème par ligne, un administrateur par colonne. Colonne = prénom ; quand deux
@@ -62,19 +62,24 @@ HelloAsso (spec/modules/helloasso.md) :
 ## 4. Envoi
 
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
-- **Appli** : un bandeau en haut de l'appli ouverte, avec **Voir** (ouvre l'écran concerné) et ✕.
+- **Appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
+  relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
+  concerné) viendra avec les thèmes HelloAsso (étape 3).
 - **Externe** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
-- Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois.
+- Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois (le worker de relance
+  regarde chaque minute), à chaque administrateur actuel qui a allumé sa case. Un canal en échec
+  n'empêche pas les autres ; l'alerte n'est pas renvoyée.
 
 ## 5. Données
 
 - `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
   rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
 - `alert_reminders` : organisation, texte, échéance (UTC), auteur, envoyée le.
+- `alert_notices` : les bandeaux du canal Appli (organisation, compte, texte, fermé le).
 
 ## 6. Étapes
 
-1. **Écran et réglages** (cette PR) : tableau, feuille Mail / Appli / Externe, droits, « + Ajouter une
-   alerte », supprimer. Rien n'est encore envoyé.
-2. Envoi des alertes ajoutées à leur jour et leur heure (mail, bandeau, push).
+1. **Écran et réglages** (#506, en ligne le 10 décembre) : tableau, feuille Mail / Appli / Externe,
+   droits, « + Ajouter une alerte », supprimer.
+2. **Envoi des alertes ajoutées** à leur jour et leur heure (mail, bandeau, push) ; module toujours là.
 3. Les quatre thèmes HelloAsso branchés sur leurs événements.

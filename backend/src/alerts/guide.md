@@ -7,3 +7,4 @@
 - Chacun règle sa colonne ; l'administrateur principal règle toutes les colonnes.
 - « + Ajouter une alerte » : Quoi, Jour, Heure ; devient une ligne vue de tous les administrateurs. Une case de la ligne permet de la supprimer.
 - Thèmes HelloAsso : Impayé, Suivi d'impayé, Nouvel adhérent, Versement HelloAsso vers le compte.
+- Une alerte ajoutée part à son jour et son heure ; le bandeau Appli s'affiche en haut de l'appli, ✕ le ferme.
