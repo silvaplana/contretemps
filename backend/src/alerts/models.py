@@ -54,5 +54,7 @@ class AlertNotice(Base):
     org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("comptes.id", ondelete="CASCADE"), nullable=False, index=True)
     text: Mapped[str] = mapped_column(String(300), nullable=False)
+    # L'écran que « Voir » ouvre, ex. « admin:helloasso-impayes » (onglet:sous-onglet).
+    link: Mapped[str | None] = mapped_column(String(60), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

@@ -100,7 +100,7 @@ class AlertsReceiver:
         rbac.require_admin(caller, ecole_id)
         if caller is None:
             return []
-        return [{"id": n.id, "text": n.text} for n in delivery.notices(db, ecole_id, caller.id)]
+        return [{"id": n.id, "text": n.text, "link": n.link} for n in delivery.notices(db, ecole_id, caller.id)]
 
     def seen(self, ecole_id: int, notice_id: int, db: Session = Depends(get_db),
              caller: Compte = Depends(rbac.compte_appelant)):

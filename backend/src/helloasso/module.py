@@ -54,10 +54,10 @@ def mount(app, core) -> None:
     )
     core.helloasso_sync.on_new.append(core.helloasso_checker.on_new)
     # Alertes (spec/modules/alertes.md §3) : `core.alert`, monté après ce module.
-    def alert(db, org_id, topic, title, body):
+    def alert(db, org_id, topic, title, body, link=None):
         send = getattr(core, "alert", None)
         if send is not None:
-            send(db, org_id, topic, title, body)
+            send(db, org_id, topic, title, body, link=link)
 
     core.helloasso_sync.on_new.append(lambda db, org_id, new: alert_events.send(alert, db, org_id, alert_events.new_member_events(new)))
     core.helloasso_sync.on_payments.append(

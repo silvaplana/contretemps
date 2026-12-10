@@ -15,8 +15,11 @@ PAYOUT = "helloasso.payout"
 
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 
-# alert(db, org_id, topic, title, body)
+# alert(db, org_id, topic, title, body, link=...)
 Alert = Callable[..., None]
+
+# « Voir » sur le bandeau (spec/modules/alertes.md §4) : l'écran de chaque thème.
+LINKS = {UNPAID: "admin:helloasso-impayes", FOLLOW_UP: "admin:helloasso-impayes", NEW_MEMBER: "admin:eleves"}
 
 
 def euros(cents: int) -> str:
@@ -88,7 +91,7 @@ def send(alert: Alert | None, db, org_id: int, events: list[tuple[str, str, str]
     """Each event to the Alerts module; one that fails stops nothing."""
     for topic, title, body in events if alert is not None else ():
         try:
-            alert(db, org_id, topic, title, body)
+            alert(db, org_id, topic, title, body, link=LINKS.get(topic))
         except Exception as erreur:  # noqa: BLE001
             db.rollback()
             print(f"HelloAsso, alerte « {title} » de l'école {org_id} : {erreur}")

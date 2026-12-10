@@ -79,7 +79,8 @@ branche les mêmes thèmes sur sa synchronisation.
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
 - **Appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
   relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
-  concerné) reste à faire.
+  concerné, et ferme le bandeau) : Impayé et Suivi d'impayé → Admin › À encaisser ; Nouvel adhérent →
+  Admin › Élèves ; pas de « Voir » pour un versement ni pour une alerte ajoutée.
 - **Externe** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
 - Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois (le worker de relance
   regarde chaque minute), à chaque administrateur actuel qui a allumé sa case. Un canal en échec
@@ -90,7 +91,8 @@ branche les mêmes thèmes sur sa synchronisation.
 - `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
   rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
 - `alert_reminders` : organisation, texte, échéance (UTC), auteur, envoyée le.
-- `alert_notices` : les bandeaux du canal Appli (organisation, compte, texte, fermé le).
+- `alert_notices` : les bandeaux du canal Appli (organisation, compte, texte, écran de « Voir »
+  `onglet:sous-onglet`, fermé le).
 
 ## 6. Étapes
 
@@ -98,4 +100,5 @@ branche les mêmes thèmes sur sa synchronisation.
    droits, « + Ajouter une alerte », supprimer.
 2. **Envoi des alertes ajoutées** à leur jour et leur heure (mail, bandeau, push) ; module toujours là
    (#507, en ligne le 10 décembre).
-3. **Les quatre thèmes HelloAsso** branchés sur leurs événements (§3).
+3. **Les quatre thèmes HelloAsso** branchés sur leurs événements (§3) (#508, en ligne le 10 décembre).
+4. **« Voir »** sur le bandeau (§4).

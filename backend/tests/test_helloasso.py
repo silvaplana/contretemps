@@ -1575,7 +1575,7 @@ def test_alerte_suivi_d_impaye_quand_l_adherent_repond(client, db_session, ecole
     dossier = client.get(url).json()["cases"][0]["id"]
     jeton = client.get(f"{url}/{dossier}/message").json()["body"].split("/api/helloasso/r/")[1].split("/payer")[0]
     vues = []
-    monkeypatch.setattr(main.core, "alert", lambda db, org, topic, title, body: vues.append((org, topic, title, body)),
+    monkeypatch.setattr(main.core, "alert", lambda db, org, topic, title, body, link=None: vues.append((org, topic, title, body)),
                         raising=False)
     for _ in range(2):
         client.post(f"/helloasso/r/{jeton}/reponse?c=stop")
