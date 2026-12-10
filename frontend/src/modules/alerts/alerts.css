@@ -1,0 +1,235 @@
+/* Admin › École › Alertes (spec/modules/alertes.md §2) : texte ≥ 17 px,
+   touches ≥ 48 px ; le jaune (accent) seulement pour ce qui est allumé. */
+.alertes__aide {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.alertes__grille {
+  overflow-x: auto;
+}
+
+.alertes__grille table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.alertes__grille th {
+  padding: 8px 2px;
+  font-size: 16px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.alertes__grille td {
+  padding: 4px 2px;
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.alertes__grille td:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 96px;
+  max-width: 130px;
+  padding-right: 8px;
+  background: var(--bg);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.alertes__grille td small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.alertes__case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 52px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.alertes__case span {
+  display: flex;
+  opacity: 0.35;
+}
+
+.alertes__case span.is-on {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.alertes__case svg {
+  width: 18px;
+  height: 18px;
+}
+
+.alertes__plus {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 14px;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alertes__fond {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 55%);
+}
+
+.alertes__feuille {
+  width: 100%;
+  max-width: 560px;
+  padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--card-bg);
+  color: var(--text);
+}
+
+.alertes__feuille h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.alertes__feuille > p {
+  margin: 2px 0 14px;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.alertes__touches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.alertes__touche {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.alertes__touche svg {
+  width: 26px;
+  height: 26px;
+}
+
+.alertes__touche.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.alertes__touche:disabled {
+  cursor: default;
+}
+
+.alertes__touche.is-sans-push {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
+.alertes__note {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.alertes__supprimer {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  background: none;
+  color: var(--danger-text);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.alertes__champs {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.alertes__champs label {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.alertes__champs input {
+  min-height: 52px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.alertes__deux {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.alertes__ajouter {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.alertes__ajouter:disabled {
+  opacity: 0.4;
+}

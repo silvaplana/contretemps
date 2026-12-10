@@ -12,6 +12,7 @@ import PersonnalisationSection from './PersonnalisationSection.jsx'
 import ConnexionsSection from './ConnexionsSection.jsx'
 import UsageVideoSection from './UsageVideoSection.jsx'
 import { mots } from '../../api/mots.js'
+import { MODULES } from '../../app/modules.js'
 
 // Onglet Admin > École (voir spec/SPEC.md §5.1.1 et §6.1) : nom de l'école
 // et code postal, modifiables par tout admin (plus de codes d'accès depuis
@@ -237,6 +238,14 @@ export default function AdminParametres({
         onFermerCreation={() => setCreationAdminOuverte(false)}
         onMonRoleTresorier={onMonRoleTresorier}
       />
+
+      {/* Sections des modules allumés, sous Administrateurs (ex. Alertes,
+          spec/modules/alertes.md §2). */}
+      {MODULES.filter((m) => m.ecoleSection && modules.some((x) => x.key === m.key && x.enabled)).map(
+        ({ key, ecoleSection: Section }) => (
+          <Section key={key} ecoleId={ecole.id} />
+        ),
+      )}
 
       {/* Avant « Usage des ressources & IA » (Seb, 24 octobre) : apparence de
           l'appli, adresse web de l'école et modules (spec §2.7, §5.1.1). */}

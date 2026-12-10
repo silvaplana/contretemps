@@ -1,0 +1,44 @@
+"""Tables du module Alertes (spec/modules/alertes.md §5), préfixées `alert_`.
+
+Pourquoi deux tables : un choix de canaux par (organisation, compte, thème),
+sans ligne quand rien n'est allumé ; et les alertes ajoutées à la main, dont
+le thème est `reminder:<id>` dans `alert_choices`. Les thèmes des modules ne
+sont pas en base : ils sont déclarés dans le code (`Module.alert_topics`)."""
+
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from db import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class AlertChoice(Base):
+    __tablename__ = "alert_choices"
+    __table_args__ = (UniqueConstraint("org_id", "account_id", "topic"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("comptes.id", ondelete="CASCADE"), nullable=False)
+    topic: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Sous-ensemble de ["mail", "app", "push"], dans cet ordre.
+    channels: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+
+
+class AlertReminder(Base):
+    """Une alerte ajoutée par « + Ajouter une alerte » (§2.1) : publique pour
+    tous les administrateurs de l'organisation."""
+
+    __tablename__ = "alert_reminders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # UTC, sans fuseau
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)

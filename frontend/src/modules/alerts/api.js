@@ -1,0 +1,25 @@
+// Module Alertes (spec/modules/alertes.md), voir backend/src/alerts/.
+
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+
+async function requete(chemin, options = {}) {
+  const reponse = await fetch(`${BASE_URL}${chemin}`, options)
+  if (!reponse.ok) {
+    const corps = await reponse.json().catch(() => null)
+    const detail = typeof corps?.detail === 'string' ? corps.detail : null
+    throw new Error(detail ?? `Requête échouée (${reponse.status})`)
+  }
+  return reponse.status === 204 ? null : reponse.json()
+}
+
+const json = (method, corps) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
+const base = (ecoleId) => `/ecoles/${ecoleId}/alerts`
+
+// { admins, topics, choices: { [thème]: { [compte]: canaux } }, me, manages_all }
+export const tableau = (ecoleId) => requete(base(ecoleId))
+export const choisir = (ecoleId, topic, accountId, channels) =>
+  requete(`${base(ecoleId)}/choices`, json('PUT', { topic, account_id: accountId, channels }))
+// `dueAt` : « 2026-12-15T09:00 », heure de Paris.
+export const ajouter = (ecoleId, title, dueAt, channels) =>
+  requete(`${base(ecoleId)}/reminders`, json('POST', { title, due_at: dueAt, channels }))
+export const supprimer = (ecoleId, id) => requete(`${base(ecoleId)}/reminders/${id}`, { method: 'DELETE' })

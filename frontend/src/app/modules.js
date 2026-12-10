@@ -14,8 +14,11 @@
 // dans le tableau des membres (`memberColumns`, voir colonnesModules
 // ci-dessous), et des sous-onglets d'Admin (`adminTabs` : { value, label,
 // Ecran, badge?(ecoleId) → nombre en pastille }, après Cours, module
-// allumé ; voir AdminScreen.jsx). Les onglets
+// allumé ; voir AdminScreen.jsx), et une section d'Admin › École sous
+// Administrateurs (`ecoleSection` : composant { ecoleId }, module allumé ;
+// voir AdminParametres.jsx). Les onglets
 // du core (Admin, Supervision, Profil) sont dans data/nav.js.
+import alerts from '../modules/alerts/module.js'
 import autoImport from '../modules/auto-import/module.js'
 import choregraphies from '../modules/choregraphies/module.js'
 import documents from '../modules/documents/module.js'
@@ -31,7 +34,7 @@ import sessionClips from '../modules/session-clips/module.js'
 import trials from '../modules/trials/module.js'
 
 // Publications en premier : ses onglets (Actus…) viennent juste après Admin (Seb, 6 novembre).
-export const MODULES = [publications, presence, choregraphies, messagerie, mail, documents, finances, sessionClips, helloasso, ffst, trials, drives, autoImport]
+export const MODULES = [publications, presence, choregraphies, messagerie, mail, documents, finances, sessionClips, helloasso, ffst, trials, drives, autoImport, alerts]
 
 // Le module qui impose les membres de la saison affichée (HelloAsso,
 // spec/modules/helloasso.md §7) : { module, liste: son `memberList`, donnees }, ou

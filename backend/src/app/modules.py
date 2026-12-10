@@ -2,6 +2,7 @@
 ils sont montés (spec/core.md §9 bis.2). Un module se place sous ceux dont
 il a besoin (`requires`) ; sinon le serveur refuse de démarrer."""
 
+from alerts.module import MODULE as alerts
 from assistant.module import MODULE as assistant
 from auto_import.module import MODULE as auto_import
 from choregraphies.module import MODULE as choregraphies
@@ -40,4 +41,5 @@ MODULES = [
     ffst,
     publications,
     trials,
+    alerts,
 ]
