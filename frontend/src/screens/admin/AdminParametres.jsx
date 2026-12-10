@@ -241,7 +241,7 @@ export default function AdminParametres({
 
       {/* Sections des modules allumés, sous Administrateurs (ex. Alertes,
           spec/modules/alertes.md §2). */}
-      {MODULES.filter((m) => m.ecoleSection && modules.some((x) => x.key === m.key && x.enabled)).map(
+      {MODULES.filter((m) => m.ecoleSection && !modules.some((x) => x.key === m.key && !x.enabled)).map(
         ({ key, ecoleSection: Section }) => (
           <Section key={key} ecoleId={ecole.id} />
         ),

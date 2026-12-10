@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from db import get_db
 
-from . import alerts
+from . import alerts, delivery
 
 
 class ChoiceIn(BaseModel):
@@ -41,6 +41,9 @@ class AlertsReceiver:
         app.put("/ecoles/{ecole_id}/alerts/choices")(self.choose)
         app.post("/ecoles/{ecole_id}/alerts/reminders", status_code=201)(self.add)
         app.delete("/ecoles/{ecole_id}/alerts/reminders/{reminder_id}", status_code=204)(self.remove)
+        # Canal « Appli » (§4) : les bandeaux de l'appelant, jusqu'à ce qu'il les ferme.
+        app.get("/ecoles/{ecole_id}/alerts/notices")(self.my_notices)
+        app.post("/ecoles/{ecole_id}/alerts/notices/{notice_id}/seen", status_code=204)(self.seen)
 
     def _admins(self, db: Session, org_id: int) -> list[Compte]:
         return self.core.comptes_client.list_par_role(db, org_id, roles.ADMIN)
@@ -91,3 +94,16 @@ class AlertsReceiver:
         if reminder is None or reminder.org_id != ecole_id:
             raise HTTPException(status_code=404, detail="Alerte introuvable")
         alerts.delete_reminder(db, reminder)
+
+    def my_notices(self, ecole_id: int, db: Session = Depends(get_db),
+                   caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        if caller is None:
+            return []
+        return [{"id": n.id, "text": n.text} for n in delivery.notices(db, ecole_id, caller.id)]
+
+    def seen(self, ecole_id: int, notice_id: int, db: Session = Depends(get_db),
+             caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        if caller is None or not delivery.mark_seen(db, ecole_id, caller.id, notice_id):
+            raise HTTPException(status_code=404, detail="Alerte introuvable")

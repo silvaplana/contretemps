@@ -233,3 +233,35 @@
 .alertes__ajouter:disabled {
   opacity: 0.4;
 }
+
+/* Bandeaux du canal « Appli » (BandeauAlertes.jsx), en haut de l'appli. */
+.alertes__bandeaux {
+  display: grid;
+  gap: 8px;
+  margin: 8px 16px 0;
+}
+
+.alertes__bandeau {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 17px;
+}
+
+.alertes__bandeau span {
+  flex: 1;
+}
+
+.alertes__bandeau button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}

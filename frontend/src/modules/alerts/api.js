@@ -23,3 +23,6 @@ export const choisir = (ecoleId, topic, accountId, channels) =>
 export const ajouter = (ecoleId, title, dueAt, channels) =>
   requete(`${base(ecoleId)}/reminders`, json('POST', { title, due_at: dueAt, channels }))
 export const supprimer = (ecoleId, id) => requete(`${base(ecoleId)}/reminders/${id}`, { method: 'DELETE' })
+// Canal « Appli » (§4) : mes bandeaux, jusqu'à ce que je les ferme.
+export const bandeaux = (ecoleId) => requete(`${base(ecoleId)}/notices`)
+export const fermerBandeau = (ecoleId, id) => requete(`${base(ecoleId)}/notices/${id}/seen`, { method: 'POST' })

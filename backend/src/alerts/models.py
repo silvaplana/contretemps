@@ -42,3 +42,17 @@ class AlertReminder(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+
+
+class AlertNotice(Base):
+    """Une alerte à montrer en bandeau dans l'appli (canal « Appli », §4),
+    jusqu'à ce que la personne la ferme."""
+
+    __tablename__ = "alert_notices"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("comptes.id", ondelete="CASCADE"), nullable=False, index=True)
+    text: Mapped[str] = mapped_column(String(300), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

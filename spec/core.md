@@ -783,8 +783,9 @@ MODULE = Module(
   sans onglet a `tabs: []`. `connection` (18 novembre 2026) : `{ label, Reglages, connecte(ecole) }`,
   sa ligne d'Admin › École › Connexions (§3) ; `settings` reste pour les réglages de sa ligne de
   Fonctionnalités qui ne sont pas des connexions. `ecoleSection` (10 décembre 2026) : un composant
-  `{ ecoleId }`, une section d'Admin › École sous Administrateurs, module allumé (Alertes,
-  `modules/alertes.md`). Côté serveur, `alert_topics` (10 décembre 2026) : les thèmes d'alerte du
+  `{ ecoleId }`, une section d'Admin › École sous Administrateurs, sauf module éteint (Alertes,
+  `modules/alertes.md`) ; `banner` : un bandeau en haut de l'appli pour les administrateurs (le
+  canal Appli des Alertes). Côté serveur, `alert_topics` (10 décembre 2026) : les thèmes d'alerte du
   module (`AlertTopic(key, label, when)`), montrés dans Admin › École › Alertes quand il est allumé.
 
 **Codé (Seb, 12 novembre 2026 ; spec/modules/actualites.md §12.8)** : pour le module Publications, où
