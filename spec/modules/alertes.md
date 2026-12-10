@@ -23,8 +23,9 @@ comme les autres. Visible de tous les administrateurs de l'école.
 - Une ligne « Touchez une case pour choisir : mail, appli, externe. »
 - Un **tableau** : un thème par ligne, un administrateur par colonne. Colonne = prénom ; quand deux
   administrateurs ont le même prénom : « Prénom N. » (initiale du nom).
-- Chaque case montre les 3 alertes (mail, cloche, téléphone ; en jaune quand allumée), ou « — » quand
-  rien n'est allumé. La toucher ouvre en bas de l'écran « Thème · Prénom Nom », la phrase du thème,
+- Chaque case montre une pastille grise par alerte allumée (« Mail », « Appli », « Externe »), ou
+  « Choisir… » quand rien n'est allumé : les mêmes pastilles que la colonne Groupes d'Administrateurs
+  (Seb, 10 décembre 2026 : pas de cases encadrées). La toucher ouvre en bas de l'écran « Thème · Prénom Nom », la phrase du thème,
   et trois grosses touches **Mail / Appli / Externe** qui s'allument et s'éteignent. Toucher à côté
   referme. Chaque changement est enregistré tout de suite, avec **Annuler** pendant 10 s.
 - **Externe** est en pointillés et ne s'allume pas quand la personne n'a activé les notifications sur

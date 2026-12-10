@@ -1,7 +1,7 @@
 # Alertes
 
 - Admin › École › Alertes (section sous Administrateurs) : tableau, un thème par ligne, un administrateur par colonne (prénom).
-- Une case : touchée, elle ouvre Mail / Appli / Externe ; chaque touche allume ou éteint. Annuler 10 s.
+- Une case : pastilles Mail / Appli / Externe allumées, sinon « Choisir… » ; touchée, elle ouvre Mail / Appli / Externe ; chaque touche allume ou éteint. Annuler 10 s.
 - Mail = mail de la fiche ; Appli = bandeau dans l'appli ouverte ; Externe = notification du téléphone, même appli fermée.
 - Externe impossible tant que la personne n'a pas activé les notifications (Profil).
 - Chacun règle sa colonne ; l'administrateur principal règle toutes les colonnes.
