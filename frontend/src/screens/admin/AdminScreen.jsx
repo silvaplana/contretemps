@@ -93,6 +93,12 @@ export default function AdminScreen({
   useEffect(() => {
     sessionApi.sauvegarderEcran('admin', subTab)
   }, [subTab])
+  // « Voir » d'un bandeau des Alertes (spec/modules/alertes.md §4), Admin déjà affiché.
+  useEffect(() => {
+    const ouvrir = (e) => e.detail?.onglet === 'admin' && setSubTab(e.detail.sousOnglet)
+    window.addEventListener('app-ouvrir-sous-onglet', ouvrir)
+    return () => window.removeEventListener('app-ouvrir-sous-onglet', ouvrir)
+  }, [])
   useEffect(() => {
     if (!ecole?.id) return
     for (const o of ongletsModules.filter((x) => x.badge)) {

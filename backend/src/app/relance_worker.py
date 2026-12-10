@@ -88,8 +88,8 @@ def run() -> None:
     # nouvel adhérent, versement, aux admins qui les ont allumées.
     pousser = Notifications().envoyer_a_compte
 
-    def alerte(db, org_id, topic, title, body):
-        deliver(db, org_id, topic, title, body, school_mail, pousser)
+    def alerte(db, org_id, topic, title, body, link=None):
+        deliver(db, org_id, topic, title, body, school_mail, pousser, link=link)
 
     helloasso.on_new.append(lambda db, org_id, new: alert_events.send(alerte, db, org_id, alert_events.new_member_events(new)))
     helloasso.on_payments.append(

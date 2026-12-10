@@ -39,7 +39,8 @@ def school_mail(db: Session, org_id: int, address: str, subject: str, text: str,
     mail_ecole.envoyer_a_chacun(db, org_id, [address], lambda _a: (subject, text, html_))
 
 
-def deliver(db: Session, org_id: int, topic: str, title: str, body: str, send_mail: SendMail, push: Push) -> int:
+def deliver(db: Session, org_id: int, topic: str, title: str, body: str, send_mail: SendMail, push: Push,
+            link: str | None = None) -> int:
     """Prévient les administrateurs actuels qui ont allumé ce thème ; rend
     le nombre d'envois faits."""
     admins = {a.id: a for a in Comptes().list_par_role(db, org_id, roles.ADMIN)}
@@ -51,7 +52,7 @@ def deliver(db: Session, org_id: int, topic: str, title: str, body: str, send_ma
         for channel in channels:
             try:
                 if channel == "app":
-                    db.add(AlertNotice(org_id=org_id, account_id=account_id, text=f"{title} · {body}"[:300]))
+                    db.add(AlertNotice(org_id=org_id, account_id=account_id, text=f"{title} · {body}"[:300], link=link))
                     db.commit()
                 elif channel == "push":
                     push(db, account_id, title, body)
