@@ -1523,3 +1523,61 @@ def test_signature_prend_le_06_de_helloasso(client, db_session, ecole, campagnes
     db_session.commit()
     saison = saison_courante_id(db_session, ecole.id)
     assert bureau(db_session, ecole.id, saison)["president"][0]["phone"] == "06 86 13 84 54"
+
+
+def test_alertes_nouvel_adherent_impaye_regularise_versement(client, db_session, ecole, campagnes, monkeypatch):
+    """Les quatre thèmes HelloAsso des Alertes (spec/modules/alertes.md §3),
+    vus par la synchronisation, au bandeau de l'admin qui les a allumés."""
+    from alerts import alerts, delivery
+    from app import main
+    from comptes import Comptes
+
+    admin = Comptes().create(db_session, ecole_id=ecole.id, role="admin", nom="Richard", prenom="Seb")
+    for topic in ("helloasso.unpaid", "helloasso.unpaid_follow_up", "helloasso.new_member", "helloasso.payout"):
+        alerts.set_channels(db_session, ecole.id, admin.id, topic, ["app"])
+    client.put(f"/ecoles/{ecole.id}/helloasso", json=CLES)
+    client.put(f"/ecoles/{ecole.id}/helloasso/campagne", json={"form_type": "Membership", "form_slug": "adhesion"})
+
+    def inscrit(etat2, versement1):
+        lea = _inscrit("1", "Léa", "Martin", "p@test.fr", montant=9000)
+        lea["payments"] = [
+            {"amount": 4500, "date": "2026-09-02T10:00:00", "state": "Authorized", "means": "Card", "installment": 1,
+             "cash_out_state": versement1, "cash_out_date": "2026-12-10T08:00:00" if versement1 == "CashedOut" else None},
+            {"amount": 4500, "date": "2026-12-02T10:00:00", "state": etat2, "means": "Card", "installment": 2,
+             "cash_out_state": "MoneyIn", "cash_out_date": None},
+        ]
+        return [lea]
+
+    def synchroniser(etat2, versement1):
+        monkeypatch.setattr(main.core.helloasso_sync, "orders", lambda *_: inscrit(etat2, versement1))
+        assert client.post(f"/ecoles/{ecole.id}/helloasso/synchroniser").status_code == 200
+        return [n.text for n in delivery.notices(db_session, ecole.id, admin.id)]
+
+    assert synchroniser("Pending", "MoneyIn") == ["Nouvel adhérent : Léa Martin · Adulte"]
+    assert synchroniser("Refused", "CashedOut")[1:] == [
+        "Impayé : Léa Martin · 2e versement refusé (45,00 €)",
+        "Versement HelloAsso : 45,00 € · versé sur le compte le 10 déc.",
+    ]
+    assert synchroniser("Refused", "CashedOut")[3:] == []  # rien de neuf
+    assert synchroniser("Authorized", "CashedOut")[3:] == [
+        "Suivi d’impayé : Léa Martin · a régularisé sur HelloAsso (45,00 €)"
+    ]
+
+
+def test_alerte_suivi_d_impaye_quand_l_adherent_repond(client, db_session, ecole, campagnes, monkeypatch):
+    """Une réponse en un clic (page publique) prévient « Suivi d'impayé »,
+    une seule fois pour deux clics pareils (spec/modules/alertes.md §3)."""
+    from app import main
+
+    impaye = {"amount": 8000, "date": "2026-10-05T10:00:00", "state": "Refused", "installment": 2}
+    _saison_imposee(client, ecole, monkeypatch, [{**_inscrit("1", "Léa", "Martin", "lea@test.fr"), "payments": [impaye]}])
+    url = f"/ecoles/{ecole.id}/helloasso/relances"
+    dossier = client.get(url).json()["cases"][0]["id"]
+    jeton = client.get(f"{url}/{dossier}/message").json()["body"].split("/api/helloasso/r/")[1].split("/payer")[0]
+    vues = []
+    monkeypatch.setattr(main.core, "alert", lambda db, org, topic, title, body: vues.append((org, topic, title, body)),
+                        raising=False)
+    for _ in range(2):
+        client.post(f"/helloasso/r/{jeton}/reponse?c=stop")
+    assert vues == [(ecole.id, "helloasso.unpaid_follow_up", "Suivi d’impayé : Léa Martin",
+                     "a répondu : « J’arrête le club »")]

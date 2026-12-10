@@ -32,6 +32,13 @@ def when_label(utc: datetime) -> str:
     return f"{d.day} {MOIS[d.month - 1]} {d.hour} h" + (f" {d.minute:02d}" if d.minute else "")
 
 
+def school_mail(db: Session, org_id: int, address: str, subject: str, text: str, html_: str) -> None:
+    """Une alerte à un administrateur, au nom de l'école, sans copie."""
+    from ecoles import mail_ecole
+
+    mail_ecole.envoyer_a_chacun(db, org_id, [address], lambda _a: (subject, text, html_))
+
+
 def deliver(db: Session, org_id: int, topic: str, title: str, body: str, send_mail: SendMail, push: Push) -> int:
     """Prévient les administrateurs actuels qui ont allumé ce thème ; rend
     le nombre d'envois faits."""

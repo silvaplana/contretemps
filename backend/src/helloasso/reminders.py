@@ -636,9 +636,9 @@ def mark_paid(db: Session, case: HelloAssoUnpaidCase, author: str, how: str) -> 
     db.flush()
 
 
-def reply(db: Session, case: HelloAssoUnpaidCase, key: str) -> None:
+def reply(db: Session, case: HelloAssoUnpaidCase, key: str) -> bool:
     """A one-click reply of the member: noted in the file (twice the same
-    in a row, once), it marks nothing paid or stopped."""
+    in a row, once ; False then), it marks nothing paid or stopped."""
     if key not in REPLIES:
         raise ContactError("Réponse inconnue")
     last = db.scalar(
@@ -647,11 +647,12 @@ def reply(db: Session, case: HelloAssoUnpaidCase, key: str) -> None:
         .order_by(HelloAssoCaseEvent.id.desc())
     )
     if last is not None and last.subject == key:
-        return
+        return False
     r = registration(db, case)
     db.add(HelloAssoCaseEvent(case_id=case.id, kind="reply", subject=key, body=REPLIES[key][0],
                               author=(r.payer_name or "").strip() if r else ""))
     db.flush()
+    return True
 
 
 def received(db: Session, rows: list[HelloAssoUnpaidCase], found: list[dict]) -> None:
@@ -758,6 +759,9 @@ class RemindersReceiver:
         mail service, `send_mail`); `sources`: the statistics' Sources (the
         Financier's accounts, for the transfers of solution 3)."""
         self.helloasso = helloasso
+        # Alertes « Suivi d'impayé » (spec/modules/alertes.md §3) : alert(db,
+        # org_id, thème, titre, détail), branchée par module.py.
+        self.alert = None
         self.mailboxes = mailboxes
         self.sources = sources
         # Last reading of the replies in the box, by school (every 5 min).
@@ -1084,14 +1088,22 @@ class RemindersReceiver:
     def public_reply(self, token: str, c: str = "", db: Session = Depends(get_db)):
         case = self._by_token(db, token)
         try:
-            reply(db, case, c)
+            noted = reply(db, case, c)
         except ContactError as erreur:
             raise HTTPException(status_code=422, detail=str(erreur)) from None
         db.commit()
+        if noted:
+            self._follow_up(db, case, f"a répondu : « {REPLIES[c][0]} »")
         ecole = db.get(Ecole, case.org_id)
         return _html(ecole.nom if ecole else "Merci", (
             f"<p>Merci, votre réponse est transmise au club :</p><p><b>{escape(REPLIES[c][0])}</b></p>"
         ))
+
+    def _follow_up(self, db: Session, case: HelloAssoUnpaidCase, text: str) -> None:
+        from .alert_events import FOLLOW_UP, send
+
+        name = " ".join(f"{case.first_name} {case.last_name}".split())
+        send(self.alert, db, case.org_id, [(FOLLOW_UP, f"Suivi d’impayé : {name}", text)])
 
     def public_pay(self, token: str, db: Session = Depends(get_db)):
         """A fresh HelloAsso checkout for the amount of the instalment, then
@@ -1121,13 +1133,15 @@ class RemindersReceiver:
         ecole = db.get(Ecole, case.org_id)
         title = ecole.nom if ecole else "Cotisation"
         keys = school_keys(db, case.org_id)
-        paid = False
+        paid, before = False, case.paid_at
         if keys is not None and checkoutIntentId:
             try:
                 paid = pay_by_card(db, case, api.get_checkout(*keys, checkoutIntentId))
             except api.HelloAssoError:
                 paid = False
         db.commit()
+        if paid and before is None:
+            self._follow_up(db, case, f"a payé par carte avec le lien de paiement ({euros(case.amount)})")
         if paid:
             return _html(title, f"<p><b>Merci, votre paiement de {euros(case.amount)} est bien reçu.</b></p>")
         return _html(title, "<p>Le paiement n’est pas encore confirmé par HelloAsso.</p>"

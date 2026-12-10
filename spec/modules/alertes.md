@@ -59,12 +59,27 @@ HelloAsso (spec/modules/helloasso.md) :
 | `helloasso.new_member` | Nouvel adhérent | Une inscription arrive par HelloAsso. |
 | `helloasso.payout` | Versement HelloAsso vers le compte | HelloAsso verse l'argent des adhésions sur le compte. |
 
+Branchés le 10 décembre 2026 (étape 3), vus par la synchronisation HelloAsso (toutes les 5 minutes,
+saison en cours ; jamais à la première lecture d'une adhésion, pour ne pas tout annoncer d'un coup) :
+
+- **Impayé** : un versement passe à refusé. « Impayé : Léa Martin » · « 2e versement refusé (45,00 €) ».
+- **Suivi d'impayé** : un versement refusé passe à payé sur HelloAsso (« a régularisé sur HelloAsso
+  (45,00 €) ») ; une réponse en un clic de la relance (« a répondu : « J'arrête le club » »), une fois
+  pour deux clics pareils ; un paiement par le lien de paiement (« a payé par carte… »).
+- **Nouvel adhérent** : une adhésion vue pour la première fois, non résiliée. « Nouvel adhérent : Léa
+  Martin » · sa formule.
+- **Versement HelloAsso vers le compte** : des paiements passent à « versés » ; un seul message par
+  jour de versement. « Versement HelloAsso : 1 240,00 € » · « versé sur le compte le 10 déc. ».
+
+Un module prévient par `core.alert(db, organisation, thème, titre, détail)` ; le worker de relance
+branche les mêmes thèmes sur sa synchronisation.
+
 ## 4. Envoi
 
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
 - **Appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
   relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
-  concerné) viendra avec les thèmes HelloAsso (étape 3).
+  concerné) reste à faire.
 - **Externe** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
 - Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois (le worker de relance
   regarde chaque minute), à chaque administrateur actuel qui a allumé sa case. Un canal en échec
@@ -81,5 +96,6 @@ HelloAsso (spec/modules/helloasso.md) :
 
 1. **Écran et réglages** (#506, en ligne le 10 décembre) : tableau, feuille Mail / Appli / Externe,
    droits, « + Ajouter une alerte », supprimer.
-2. **Envoi des alertes ajoutées** à leur jour et leur heure (mail, bandeau, push) ; module toujours là.
-3. Les quatre thèmes HelloAsso branchés sur leurs événements.
+2. **Envoi des alertes ajoutées** à leur jour et leur heure (mail, bandeau, push) ; module toujours là
+   (#507, en ligne le 10 décembre).
+3. **Les quatre thèmes HelloAsso** branchés sur leurs événements (§3).
