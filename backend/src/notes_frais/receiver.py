@@ -141,6 +141,13 @@ class EmplacementEntree(BaseModel):
     season_id: int | None = None
 
 
+class RangementEntree(BaseModel):
+    drive_id: int
+    base: str = Field(default="", max_length=600)
+    season_id: int | None = None
+    by_month: bool = False
+
+
 class CategoriesEntree(BaseModel):
     libelles: list[str]
 
@@ -317,6 +324,11 @@ class NotesDeFraisReceiver:
             return appeler(
                 nf.regler_emplacement, db, m, nature, corps.kind, corps.drive_id, corps.path, corps.by_month, corps.season_id,
             )
+
+        @app.post("/notes-frais/rangement")
+        def creer_rangement(corps: RangementEntree, db: Session = db_dep, m: Membre = membre):
+            """« Utiliser le rangement proposé » (financier.md §8.15): creates the folders on the drive."""
+            return appeler(nf.creer_rangement, db, m, corps.drive_id, corps.base, corps.season_id, corps.by_month)
 
         @app.get("/notes-frais/emplacements-docs")
         def dossiers_financier(chemin: str = "", db: Session = db_dep, m: Membre = membre):

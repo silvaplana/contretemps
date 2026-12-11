@@ -2428,3 +2428,49 @@ def test_compte_auto_cede_a_la_piece_et_se_valide_dans_preparer(client, db_sessi
     assert [(l["number"], l["amount"]) for l in lignes] == [(premier, -120.0)]
     etat = client.get(f"/finances/seasons/{saison.id}/preparation", headers=t).json()["classify"]
     assert etat["sure"] == [] and etat["mismatches"] == []
+
+
+def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeypatch):
+    """Rangement des pièces (financier.md §8.15) : « Créer ces dossiers » crée
+    <départ> › <saison> › FINANCIER › … sur le drive ; les achats et les ventes
+    de la saison y vont, le dossier de la saison suit la date de la pièce."""
+    from notes_frais_contretemps.module import dossier_drive
+
+    tresorier = ecole["tresorier"]
+    crees, deposes = [], []
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", lambda db, org, drive, dossiers: crees.append((drive, dossiers)))
+
+    def deposer(db, org_id, drive_id, racine, sous_dossiers, nom, contenu, mime, le):
+        deposes.append((racine, sous_dossiers))
+        return "/".join([dossier_drive(racine, "2025-2026", sous_dossiers), nom])
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "deposer", deposer)
+    monkeypatch.setattr(
+        main.notes_frais_client.ports, "lecteur",
+        LecteurFacture(date="2025-02-09", montant_centimes=3990, commercant="Amazon", description="Câbles"),
+    )
+    corps = {"drive_id": 7, "base": "Private/ASC LA CIOTAT", "by_month": False}
+    assert client.post("/notes-frais/rangement", json=corps, headers=entetes_session(ecole["eleve"])).status_code == 403
+    reponse = client.post("/notes-frais/rangement", json=corps, headers=entetes_session(tresorier))
+    assert reponse.status_code == 200, reponse.text
+    racine = reponse.json()["root"]
+    assert racine.startswith("Private/ASC LA CIOTAT/") and racine.endswith("/FINANCIER")
+    assert crees == [(7, [f"{racine}/{d}" for d in ("A TRAITER", "RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")])]
+    achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
+    assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
+    _etablir(client, tresorier, "achat")
+    assert deposes == [("Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", [])]
+    assert dossier_drive("A/{saison}/FINANCIER/ACHATS", "2025-2026", ["x"]) == "A/2025-2026/FINANCIER/ACHATS/x"
+    assert dossier_drive("COMPTA/ACHATS", "2025-2026", ["02.2025"]) == "COMPTA/ACHATS/2025-2026/02.2025"
+
+
+def test_rangement_propose_drive_muet_ne_regle_rien(client, ecole, monkeypatch):
+    def creer(*args):
+        raise RuntimeError("drive coupé")
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", creer)
+    monkeypatch.setattr(main.notes_frais_client.ports, "deposer", lambda *a: "")
+    reponse = client.post("/notes-frais/rangement", json={"drive_id": 7, "base": "X"}, headers=entetes_session(ecole["tresorier"]))
+    assert reponse.status_code == 400
+    places = client.get("/notes-frais/emplacements", headers=entetes_session(ecole["tresorier"])).json()["places"]
+    assert all(p["default"] for p in places)

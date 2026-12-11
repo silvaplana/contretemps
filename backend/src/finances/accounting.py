@@ -115,7 +115,7 @@ class Accounting:
         _check(member)
         return self.apply_base(db, member.org_id, base)
 
-    def apply_base(self, db: Session, org_id: int, base: str, dry_run: bool = False) -> list[str]:
+    def apply_base(self, db: Session, org_id: int, base: str, dry_run: bool = False, closed_too: bool = False) -> list[str]:
         """Met le plan de l'organisation sur le plan de départ choisi et rend
         ce qui change, une ligne par compte. Les comptes du plan choisi qui
         manquent sont ajoutés ; ceux qui existent gardent leur libellé et leurs
@@ -124,7 +124,9 @@ class Accounting:
         (756 Cotisations, 754 Dons et leurs sous-comptes) passent sur leur
         compte du plan général (706, 758) avec leurs mots-clés et leurs lignes
         des saisons ouvertes ; les saisons clôturées ne bougent pas, le compte
-        qui y sert encore devient inactif. `dry_run` : ne rien écrire."""
+        qui y sert encore devient inactif. `closed_too` (Seb, 11/12, pour ASC :
+        « mettre toutes les saisons dans ce moule ») : les lignes des saisons
+        clôturées passent aussi. `dry_run` : ne rien écrire."""
         if base not in BASES:
             raise AccountingError("Plan inconnu (associatif ou général).")
         existing = {a.number: a for a in self.accounts(db, org_id)}
@@ -159,7 +161,7 @@ class Accounting:
                 target.keywords = [*(target.keywords or []), *(k for k in old.keywords or [] if k not in (target.keywords or []))]
                 target.active = True
                 old.keywords = []
-                moved = self._move_open_lines(db, org_id, old.id, target.id)
+                moved = self._move_open_lines(db, org_id, old.id, target.id, closed_too)
                 left = self._used(db, old.id) + self._entries_on(db, old.id)
                 changes.append(
                     f"{number} {old.label} → {target_number} {target.label} : {moved} ligne{'s' if moved > 1 else ''} déplacée{'s' if moved > 1 else ''}"
@@ -187,11 +189,11 @@ class Accounting:
         )
         return manual + db.scalar(select(func.count()).select_from(FinYearEndEntry).where(FinYearEndEntry.account_id == account_id))
 
-    def _move_open_lines(self, db: Session, org_id: int, old_id: int, new_id: int) -> int:
+    def _move_open_lines(self, db: Session, org_id: int, old_id: int, new_id: int, closed_too: bool = False) -> int:
         """Passe d'un compte à l'autre tout ce qui est daté hors saison
         clôturée : lignes de banque, de caisse, écritures à la main et de fin
         d'année. Rend le nombre de lignes déplacées."""
-        closings = list(db.scalars(select(FinClosing).where(FinClosing.org_id == org_id, FinClosing.reopened_at.is_(None))))
+        closings = [] if closed_too else list(db.scalars(select(FinClosing).where(FinClosing.org_id == org_id, FinClosing.reopened_at.is_(None))))
 
         def is_open(day: dt.date) -> bool:
             return not any(c.start_date <= day <= c.end_date for c in closings)

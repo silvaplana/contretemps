@@ -18,6 +18,7 @@ import MesNotesDeFrais from './MesNotesDeFrais.jsx'
 import { Compte } from './commun.jsx'
 import Exterieurs from './Exterieurs.jsx'
 import Emplacements from './Emplacements.jsx'
+import Rangement from './Rangement.jsx'
 import ImportAuto from '../auto-import/ImportAuto.jsx'
 import * as autoImportApi from '../auto-import/api.js'
 import AideComptabilite from '../finances/AideComptabilite.jsx'
@@ -119,6 +120,7 @@ export default function Financier({ docs = null }) {
   const [exterieurs, setExterieurs] = useState(false)
   const [importAuto, setImportAuto] = useState(false)
   const [emplacements, setEmplacements] = useState(false)
+  const [rangement, setRangement] = useState(false)
   // ⋯ › Aide en ligne comptabilité, en bas du menu de chaque sous-onglet (Seb, 20/11).
   const [aide, setAide] = useState(false)
   // L’entrée « Importation automatique de pièces » du menu ⋯ : seulement si le sous-module est allumé.
@@ -163,6 +165,7 @@ export default function Financier({ docs = null }) {
       docsPlein && sousOnglet === 'bilan' && { nature: 'volet', nom: 'Docs' },
       exterieurs && { nature: 'fenêtre', nom: 'Extérieurs' },
       emplacements && { nature: 'fenêtre', nom: 'Emplacement des pièces manuelles' },
+      rangement && { nature: 'fenêtre', nom: 'Rangement des pièces' },
       importAuto && { nature: 'fenêtre', nom: 'Importation automatique de pièces' },
     ],
   )
@@ -226,13 +229,22 @@ export default function Financier({ docs = null }) {
                 { label: 'Annuler le dernier import', icon: 'trash', onClick: () => setAnnulerImport(true) },
                 // Sous-module Importation automatique de pièces, allumé seulement là où il sert (ASC).
                 ...(importAutoDispo ? [{ label: 'Importation automatique de pièces', icon: 'paperclip', onClick: () => setImportAuto(true) }] : []),
-                { label: 'Emplacement des pièces manuelles', icon: 'folder', onClick: () => setEmplacements(true) },
+                { label: 'Rangement des pièces', icon: 'folder', onClick: () => setRangement(true) },
               ]),
           { label: 'Aide en ligne comptabilité', icon: 'info', onClick: () => setAide(true) },
         ]}
       />
       {exterieurs && <Exterieurs onClose={() => setExterieurs(false)} />}
       {emplacements && <Emplacements onClose={() => setEmplacements(false)} />}
+      {rangement && (
+        <Rangement
+          onClose={() => setRangement(false)}
+          onGarder={() => {
+            setRangement(false)
+            setEmplacements(true)
+          }}
+        />
+      )}
       {importAuto && (
         <ImportAuto
           onClose={() => {

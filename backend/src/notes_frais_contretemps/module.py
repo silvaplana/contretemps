@@ -6,6 +6,7 @@ import hashlib
 import os
 from pathlib import Path
 
+from notes_frais.service import SEASON_MARK
 from notes_frais import LecteurClaude, NotesDeFrais, NotesDeFraisReceiver, Ports, StockageEnveloppes
 from registry import Module
 
@@ -72,10 +73,31 @@ def _deposeur_drive(core):
             with toutes_saisons(db):
                 courante = _saison_courante(db, org_id)
                 saison = courante and db.get(Saison, courante)
-        dossier = "/".join([racine, *([saison.nom] if saison else []), *sous_dossiers])
+        dossier = dossier_drive(racine, saison.nom if saison else "", sous_dossiers)
         return drives.call(db, org_id, drive_id, lambda client: client.write(client.folder(dossier), nom, contenu, mime))
 
     return deposer
+
+
+def dossier_drive(racine: str, saison: str, sous_dossiers: list[str]) -> str:
+    """The folder of a receipt on a drive: chosen folder › season › sub-folders
+    (§8.13), or, when the chosen folder says where the season goes (« {saison} »,
+    Rangement des pièces §8.15), that folder with the season's name › sub-folders."""
+    if SEASON_MARK in racine:
+        return "/".join([*(p for p in racine.replace(SEASON_MARK, saison).split("/") if p), *sous_dossiers])
+    return "/".join([racine, *([saison] if saison else []), *sous_dossiers])
+
+
+def _createur_dossiers(core):
+    """Rangement des pièces (financier.md §8.15): creates folders on a club drive."""
+    drives = getattr(core, "drives", None)
+    if drives is None:
+        return None
+
+    def creer(db, org_id: int, drive_id: int, dossiers: list[str]) -> None:
+        drives.call(db, org_id, drive_id, lambda client: [client.folder(d) for d in dossiers])
+
+    return creer
 
 
 def _saisons(db, org_id: int):
@@ -121,6 +143,7 @@ def mount(app, core) -> None:
             drive=_lecteur_drive(core),
             # Receipts put on a club drive (Emplacement des pièces manuelles).
             deposer=_deposeur_drive(core),
+            creer_dossiers=_createur_dossiers(core),
             saisons=_saisons,
         ),
         stockage=StockageEnveloppes(DOSSIER_NOTES_FRAIS, 20 * 1024 * 1024),

@@ -77,6 +77,12 @@ A_LIGNES = (VENTE, SALAIRE)
 COMPTES_PAIE = (("641", "Salaires"), ("645", "Charges sociales"), ("431", "URSSAF à payer"))
 # Natures whose place can be set, in screen order (financier.md §8.13).
 NATURES_RANGEES = (ACHAT, HONORAIRES, FRAIS, VENTE)
+# Rangement des pièces (financier.md §8.15) : les dossiers du rangement proposé,
+# sous <dossier de départ> › <saison> › FINANCIER. « {saison} » dans le chemin
+# d'un emplacement sur un drive dit où va le dossier de la saison.
+PROPOSED_FOLDERS = ("A TRAITER", "RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")
+FINANCIER_FOLDER = "FINANCIER"
+SEASON_MARK = "{saison}"
 A_TRAITER = "A TRAITER"  # « plus tard » et refusées, le temps de décider (Seb, 6/11)
 VIREMENTS_SANS_FACTURE = "VIREMENTS SANS FACTURE"  # l'avis de virement reçu sans facture, gardé sur la transaction (§7 octies)
 ECARTS = ("refund", "pay_rest", "write_off")
@@ -1950,6 +1956,39 @@ class NotesDeFrais:
         place.path, place.by_month, place.updated_at = "/".join(dossiers), by_month, _maintenant()
         db.commit()
         return self._emplacement_dict(nature, place)
+
+    def creer_rangement(
+        self, db: Session, membre: Membre, drive_id: int, base: str, season_id: int | None = None, by_month: bool = False,
+    ) -> dict:
+        """« Utiliser le rangement proposé » (financier.md §8.15, Seb 11/12) :
+        crée sur le drive, sous `base` › saison › FINANCIER, les dossiers du
+        rangement proposé, et y envoie les factures d'achat et les ventes
+        saisies avec « + » pour cette saison et les suivantes (le dossier de
+        la saison suit la date de la pièce). Rien n'est déplacé."""
+        self._exiger_tresorier(membre)
+        if self.ports.creer_dossiers is None or self.ports.deposer is None:
+            raise ValueError("Connectez d'abord un drive du club.")
+        saisons = self._saisons(db, membre.org_id)
+        if season_id is None:
+            season_id = self._saison_du(saisons, None)
+        saison = next((x for x in saisons if x.id == season_id), None)
+        if saison is None:
+            raise ValueError("Saison inconnue.")
+        depart = [p.strip() for p in (base or "").split("/") if p.strip()]
+        if any(SEASON_MARK in p for p in depart):
+            raise ValueError("Le dossier de départ ne peut pas contenir d'accolades.")
+        racine = "/".join([*depart, saison.nom, FINANCIER_FOLDER])
+        dossiers = [f"{racine}/{d}" for d in PROPOSED_FOLDERS]
+        try:
+            self.ports.creer_dossiers(db, membre.org_id, drive_id, dossiers)
+        except Exception as erreur:
+            db.rollback()
+            logger.exception("Rangement des pièces : dossiers non créés sur le drive %s", drive_id)
+            raise ValueError("Le drive n'a pas répondu : aucun réglage n'a changé.") from erreur
+        modele = "/".join([*depart, SEASON_MARK, FINANCIER_FOLDER])
+        self.regler_emplacement(db, membre, ACHAT, "drive", drive_id, f"{modele}/ACHATS", by_month, season_id)
+        self.regler_emplacement(db, membre, VENTE, "drive", drive_id, f"{modele}/VENTES", True, season_id)
+        return {"root": racine, "folders": list(PROPOSED_FOLDERS), **self.emplacements(db, membre, season_id)}
 
     def dossiers_financier(self, db: Session, membre: Membre, chemin: list[str]) -> list[str]:
         """The folders under Financier › `chemin` (current season), to choose a place in Docs."""

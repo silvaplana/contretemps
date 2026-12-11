@@ -453,3 +453,22 @@ def test_switch_to_general_moves_subscriptions_and_leaves_closed_seasons(account
     assert rows["VIR HELLOASSO"]["account"]["number"] == "756"
     assert rows["CB 0310 AMAZON 0011 CB*9481"]["account"]["number"] == "7061"
     assert accounting.base(db_session, org) == "general"
+
+
+def test_switch_to_general_can_take_closed_seasons_too(accounting, finances, db_session):
+    """Seb, 11/12, pour ASC : toutes les saisons au même plan ; la ligne d'une
+    saison clôturée passe aussi et 756 disparaît."""
+    import datetime as dt
+
+    from finances.models import FinClosing
+
+    org = TRESORIER.org_id
+    accounts = {a.number: a for a in accounting.accounts(db_session, org)}
+    hello = next(r for r in finances.get_ledger(db_session, TRESORIER)["rows"] if r["label"] == "VIR HELLOASSO")
+    accounting.set_lines(db_session, TRESORIER, hello["id"], [{"accountId": accounts["756"].id, "amount": 259800}], follow=False)
+    db_session.add(FinClosing(org_id=org, season_id=1, start_date=dt.date(2025, 9, 1), end_date=dt.date(2025, 9, 30), result=0, balances=[]))
+    db_session.commit()
+    accounting.apply_base(db_session, org, "general", closed_too=True)
+    assert "756" not in {a.number for a in accounting.accounts(db_session, org)}
+    hello = next(r for r in finances.get_ledger(db_session, TRESORIER)["rows"] if r["label"] == "VIR HELLOASSO")
+    assert hello["account"]["number"] == "706"
