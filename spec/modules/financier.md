@@ -590,6 +590,42 @@ choisir un autre compte suffit à ignorer la proposition. Une proposition de la 
 compte de charges pour une vente) est écartée. Port `Ports.creer_compte` (adapter Contretemps : table
 `fin_chart_accounts`). Route `POST /notes-frais/depenses/{id}/creer-compte`, trésorier.
 
+### 8.2 quater Plan de départ : général ou associatif (Seb, 11 décembre 2026)
+
+Maquette https://claude.ai/artifact/A1Jg57h2kCCeJUfQVt8pJ8. Demande de Seb : « pour une association,
+pouvoir choisir de partir du plan comptable général ou du plan comptable associatif » ; « on part d'un plan
+général resserré » ; « le plan général doit se choisir au début de la création de l'école ».
+
+- **Deux plans de départ** (`finances/chart.py`) : **associatif** (`DEFAULT_CHART`, 25 comptes, celui d'avant)
+  et **général** (`GENERAL_CHART`, 26 comptes : les mêmes numéros avec les libellés du plan général, plus 615,
+  661 et 708, sans 754 ni 756). Le plan général n'a pas de compte Cotisations ni Dons (son 756 veut dire gains
+  de change) : **les cotisations vont en 706, les dons en 758** (validé par Seb), avec leurs mots-clés.
+- **Quand** : la première fois qu'un trésorier ouvre le Financier d'une nouvelle organisation (Comptes, ou le
+  Plan comptable d'où qu'il s'ouvre), l'écran **« Plan comptable de départ »** passe devant : deux touches
+  « Plan comptable général » / « Plan comptable associatif », les comptes par classe, les lignes qui changent
+  d'un plan à l'autre en couleur, la case « Seulement ce qui change entre les deux », et le bouton principal
+  **« Utiliser ce plan »**. Le choix se fait une fois (`fin_settings.chart_base`, vide = pas encore choisi).
+  Le choix est dans le Financier et pas sur l'écran « Créer l'école » : le core ne connaît pas les modules
+  (`core.md` §9 bis), et une école peut ne pas avoir le Financier.
+- **Organisations d'avant** : la migration les marque « associatif » (ce qu'elles ont), elles ne voient pas
+  la question. Rien ne change pour Contretemps ni Le Beausset.
+- **Passer une organisation qui a déjà classé au plan général** (ASC La Ciotat) : commande
+  `python -m app.plan_comptable_general --ecole N` (`--essai` : affiche sans écrire), qui appelle la même
+  fonction que l'écran (`Accounting.apply_base`). Les comptes du plan général qui manquent sont ajoutés ; un
+  compte de départ jamais renommé prend son libellé du plan général, un libellé de l'organisation reste ;
+  les comptes 756… et 754… passent sur 706… et 758… (7561 → 7061) avec leurs mots-clés et leurs lignes
+  (banque, caisse, écritures à la main et de fin d'année) **des saisons ouvertes** ; une saison clôturée ne
+  bouge pas, et le compte qui y sert encore reste, inactif. Les autres comptes ne bougent pas.
+- **Fin d'année** (§8.14) : au plan général, les cotisations encaissées en fin de saison se cherchent en 706
+  (756 au plan associatif).
+- `PUT /finances/chart/base` ; `GET /finances/chart` rend `base`, `baseToChoose` et, tant que le choix
+  n'est pas fait, `startingCharts`.
+- Écarts avec la maquette : pas de recherche dans le plan complet (il faudrait la liste officielle des
+  comptes) : « Ajouter un compte » accepte déjà n'importe quel numéro. Les comptes que l'appli tient
+  elle-même (banques 512, caisse 530, report 110, virements internes 580, paie, écritures de fin d'année)
+  ne sont pas dans la liste de départ : ils existent déjà ou se créent quand ils servent. Le menu Nature
+  garde les rubriques du plan associatif.
+
 ### 8.3 Pièces (sous-onglet)
 
 Financier › **Pièces** : le classeur des justificatifs. Puces **Achats** · **Honoraires** ·
@@ -1419,7 +1455,7 @@ de pièces » à valider par Seb avant le code, CLAUDE.md) :
 explicative.
 
 **Plan comptable** (question de Seb : faut-il un plan pour ASC ? Non) : l'école garde son plan
-(plan de base de 25 comptes pour une nouvelle association, §8.2). Quand une source est allumée, ou
+(plan de départ au choix pour une nouvelle association, §8.2 quater). Quand une source est allumée, ou
 qu'une pièce de paie ou un versement HelloAsso arrive et qu'un compte manque, l'appli le dit une
 fois : « Il manque 4 comptes pour la paie : 641 Salaires, 645 Charges sociales, 421 Salaire à
 payer, 431 URSSAF à payer » (pour HelloAsso : 4671 Licences FFST à reverser, et un compte de frais

@@ -43,7 +43,7 @@ from sqlalchemy.orm import Session
 from .accounting import Accounting
 from .balance_reader import read_balance
 from .exports import _CSS, _eur, _fr, html_to_pdf
-from .chart import is_cheque_deposit
+from .chart import GENERAL, is_cheque_deposit
 from .models import EXPENSE, FULL, INCOME, THIRD_PARTY, FinAccount, FinBudgetLine, FinCashLine, FinClosing, FinManualEntry, FinOpeningBalance, FinOperation, FinOperationAccount, FinSeasonNote, FinDocumentChoice, FinDocumentTemplate, FinYearEndEntry
 from .ports import Member, Season
 from . import presentation, year_end
@@ -947,7 +947,8 @@ class AgDocuments:
                 "accountId": a.id, "number": a.number, "accountLabel": a.label, "nature": a.nature,
             })
         return year_end.candidates(
-            operations, date.fromisoformat(season.start_date), date.fromisoformat(season.end_date), self.next_season_name(db, member.org_id, season)
+            operations, date.fromisoformat(season.start_date), date.fromisoformat(season.end_date), self.next_season_name(db, member.org_id, season),
+            "706" if self.accounting.base(db, member.org_id) == GENERAL else year_end.SUBSCRIPTION_PREFIX,
         )
 
     def year_end(self, db: Session, member: Member, season: Season) -> dict:

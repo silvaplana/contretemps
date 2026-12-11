@@ -134,6 +134,55 @@ DEFAULT_CHART: tuple[DefaultAccount, ...] = (
 )
 
 
+# Plan de départ au choix (Seb, 11 décembre 2026, §8.2 quater) : « associatif »
+# (la liste ci-dessus) ou « général », le plan comptable général resserré. Le
+# plan général n'a pas de compte Cotisations ni Dons (son 756 veut dire gains
+# de change) : les cotisations vont en 706, les dons en 758.
+ASSOCIATIVE, GENERAL = "associatif", "general"
+BASES = (ASSOCIATIVE, GENERAL)
+GENERAL_CHART: tuple[DefaultAccount, ...] = (
+    DefaultAccount("606", "Achats de fournitures et petit équipement", EXPENSE, ("AMAZON", "DECATHLON", "CASTORAMA", "LEROY MERLIN", "IKEA", "MATOS")),
+    DefaultAccount("613", "Locations", EXPENSE, ("LOCATION", "LOYER")),
+    DefaultAccount("615", "Entretien et réparations", EXPENSE, ()),
+    DefaultAccount("616", "Primes d'assurance", EXPENSE, ("MAIF", "MACIF", "AXA", "ASSURANCE")),
+    DefaultAccount("618", "Documentation, formation", EXPENSE, ("FORMATION",)),
+    DefaultAccount("622", "Honoraires", EXPENSE, ("HONORAIRE",)),
+    DefaultAccount("623", "Publicité, communication", EXPENSE, ("FLYER", "IMPRIM", "ONLINEPRINTERS", "OVH", "IONOS")),
+    DefaultAccount("625", "Déplacements, missions et réceptions", EXPENSE, ("TOTAL", "SNCF", "PEAGE", "CARREFOUR", "AUCHAN", "LECLERC")),
+    DefaultAccount("626", "Frais postaux et télécommunications", EXPENSE, ("LA POSTE", "ORANGE", "FREE MOBILE", "SFR")),
+    DefaultAccount("627", "Services bancaires", EXPENSE, ("FACT SGT", "FRAIS", "COTIS CB", "COMMISSION")),
+    DefaultAccount("628", "Cotisations versées, licences", EXPENSE, ("LICENCE", "FFST", "FEDERATION")),
+    DefaultAccount("635", "Impôts et taxes", EXPENSE, ("SACEM", "SPRE", "DGFIP", "IMPOT")),
+    DefaultAccount("641", "Rémunérations du personnel", EXPENSE, ("SALAIRE",)),
+    DefaultAccount("645", "Charges sociales", EXPENSE, ("URSSAF", "PLAN SANTE", "MUTUELLE")),
+    DefaultAccount("658", "Charges diverses de gestion courante", EXPENSE, ()),
+    DefaultAccount("661", "Charges d'intérêts", EXPENSE, ()),
+    DefaultAccount("706", "Prestations de services", INCOME, ("HELLOASSO", "STRIPE", "REM CHQ", "REMISE", "COTISATION", "ADHESION")),
+    DefaultAccount("707", "Ventes de marchandises", INCOME, ("BILLET", "ENTREE", "GALA")),
+    DefaultAccount("708", "Produits des activités annexes", INCOME, ()),
+    DefaultAccount("740", "Subventions d'exploitation", INCOME, ("SUBVENTION", "ASP AGENCE", "MAIRIE", "REGION", "DEPARTEMENT")),
+    DefaultAccount("758", "Produits divers de gestion courante", INCOME, ("SOUTIEN ASSO", "REMBOURSEMENT", "DON")),
+    DefaultAccount("768", "Autres produits financiers", INCOME, ("INTERET",)),
+    DefaultAccount("401", "Fournisseurs", THIRD_PARTY),
+    DefaultAccount("411", "Clients", THIRD_PARTY),
+    DefaultAccount("467", "Autres comptes débiteurs ou créditeurs", THIRD_PARTY),
+    DefaultAccount("471", "Compte d'attente", SUSPENSE),
+)
+STARTING_CHARTS = {ASSOCIATIVE: DEFAULT_CHART, GENERAL: GENERAL_CHART}
+# Comptes propres au plan associatif → leur compte au plan général (par début
+# de numéro : 7561 → 7061).
+GENERAL_MOVES: tuple[tuple[str, str], ...] = (("756", "706"), ("754", "758"))
+
+
+def general_number(number: str) -> str | None:
+    """Le numéro au plan général d'un compte propre au plan associatif
+    (756 → 706, 7561 → 7061, 754 → 758) ; None si le compte existe tel quel."""
+    for old, new in GENERAL_MOVES:
+        if number.startswith(old):
+            return new + number[len(old):]
+    return None
+
+
 def normalize(text: str) -> str:
     """"Intérêts  Livret" → "INTERETS LIVRET" (sans accents ni majuscules,
     espaces simples) ; même règle que categories.py."""

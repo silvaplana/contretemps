@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Modal from '../../../components/Modal.jsx'
 import ComptesProposes from './ComptesProposes.jsx'
+import PlanDepart from './PlanDepart.jsx'
 import * as api from '../api.js'
 import './compta.css'
 
@@ -85,6 +86,7 @@ export default function PlanComptable({ onClose }) {
 
   if (erreur) return <p className="login-screen__erreur">{erreur}</p>
   if (!plan) return <p className="muted">Chargement…</p>
+  if (plan.baseToChoose) return <PlanDepart plan={plan} onChoisi={charger} />
   if (proposer) return <ComptesProposes onClose={() => setProposer(false)} onCrees={comptesCrees} />
   const nouveaux = new Set((crees?.created ?? []).map((c) => c.id))
   const natures = plan.level === 'complet' ? plan.natures : plan.natures.filter((n) => n.id === 'depense' || n.id === 'recette')

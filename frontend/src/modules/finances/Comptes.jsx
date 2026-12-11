@@ -457,6 +457,15 @@ export default function Comptes({ onChange }) {
     return () => window.removeEventListener(BANK_EVENT, open);
   }, []);
 
+  // Nouvelle organisation : le plan de départ se choisit d'abord (Seb, 11/12).
+  // Réservé aux trésoriers : pour les autres l'appel est refusé, rien ne s'ouvre.
+  useEffect(() => {
+    api
+      .planComptable()
+      .then((p) => p.baseToChoose && setVolet("plan"))
+      .catch(() => {});
+  }, []);
+
   // Menu ⋯ > « Plan comptable », « Soldes de départ » et « Balance ».
   useEffect(() => {
     const plan = () => setVolet("plan");
