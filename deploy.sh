@@ -58,6 +58,22 @@ if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
         docker compose exec -T backend python -m app.plan_comptable_contretemps --ecole "$ecole"
       fi
       ;;
+    plan-comptable-general)
+      # Passe une école au plan comptable général resserré, toutes saisons
+      # (spec financier.md §8.2 quater) ; « essai » en 3e mot : affiche sans écrire.
+      ecole="${demande[1]:-}"
+      if ! [[ "$ecole" =~ ^[0-9]+$ ]]; then
+        echo "Numéro d'école invalide : rien n'a été fait." >&2
+        exit 2
+      fi
+      if [ "${demande[2]:-}" = "essai" ]; then
+        echo "==> Plan comptable général pour l'école $ecole (essai à blanc)"
+        docker compose exec -T backend python -m app.plan_comptable_general --ecole "$ecole" --toutes-saisons --essai
+      else
+        echo "==> Plan comptable général pour l'école $ecole"
+        docker compose exec -T backend python -m app.plan_comptable_general --ecole "$ecole" --toutes-saisons
+      fi
+      ;;
     labo-lire)
       # Fights › Labo (Seb, 12/11/2026) : ce que le serveur a vu dans un
       # essai, en lecture seule ; sans numéro, la liste des essais.
@@ -113,7 +129,7 @@ if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
       journalctl --disk-usage 2>/dev/null || true
       ;;
     *)
-      echo "Tâche inconnue : « $tache ». Tâches possibles : notes-frais-lister, notes-frais-vider, plan-comptable-contretemps, labo-lire, seance-lire, journal-appli, place-mesurer." >&2
+      echo "Tâche inconnue : « $tache ». Tâches possibles : notes-frais-lister, notes-frais-vider, plan-comptable-contretemps, plan-comptable-general, labo-lire, seance-lire, journal-appli, place-mesurer." >&2
       exit 2
       ;;
   esac
