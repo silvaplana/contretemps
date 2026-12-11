@@ -268,6 +268,10 @@ class Ports:
     # date › sub-folders, creating what is missing; returns its path on the
     # drive. None: the host has no drives.
     deposer: Callable[[Session, int, int, str, list[str], str, bytes, str, date | None], str] | None = None
+    # Rangement des pièces (financier.md §8.15): creates these folders (paths
+    # from the drive's root) on a club drive (db, org_id, drive_id, folders).
+    # None: the host has no drives.
+    creer_dossiers: Callable[[Session, int, int, list[str]], None] | None = None
     # Importation automatique de pièces (import-auto-pieces.md §4) : renomme sur place le fichier
     # d'un justificatif relié (db, org_id, lien {doc_node_id} ou {drive_id, drive_path}, nom voulu)
     # → le nouveau lien (le nom peut gagner « (2) ») ; None : introuvable. None : pas de renommage.

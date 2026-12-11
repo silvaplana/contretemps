@@ -24,6 +24,8 @@ const cle = (lieu) => (lieu.kind === 'docs' ? 'docs' : `drive:${lieu.drive_id}`)
 function chemin(place, drives, saison) {
   if (place.kind === 'docs') return `Docs › ${saison} › Financier › ${fleches(place.path)}`
   const drive = drives.find((d) => d.id === place.drive_id)
+  // Rangement des pièces (§8.15) : « {saison} » dans le chemin dit où va le dossier de la saison.
+  if (place.path.includes('{saison}')) return `Drive « ${drive?.name ?? '?'} » › ${fleches(place.path.replace('{saison}', saison))}`
   return `Drive « ${drive?.name ?? '?'} » › ${fleches(place.path)} › ${saison}`
 }
 

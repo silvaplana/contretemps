@@ -214,5 +214,6 @@ export const aujourdhui = () => {
 // → { org_id, seasons: [{ id, name }], season_id, places: [{ nature, kind: 'docs' | 'drive', drive_id, path, by_month, default }] }
 export const emplacements = (saison) => appel(`/emplacements${saison ? `?season_id=${saison}` : ''}`)
 export const reglerEmplacement = (nature, place) => appel(`/emplacements/${nature}`, json('PUT', place))
+export const creerRangement = (corps) => appel('/rangement', json('POST', corps))
 // Les dossiers sous Financier › chemin (« / » entre les noms), saison en cours → [nom]
 export const dossiersFinancier = (chemin = '') => appel(`/emplacements-docs?chemin=${encodeURIComponent(chemin)}`)

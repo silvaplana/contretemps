@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import * as api from '../../api/notesFrais.js'
+import Icon from '../../components/Icon.jsx'
+import * as drivesApi from '../drives/api.js'
+
+// Financier › Pièces › ⋯ › Rangement des pièces (financier.md §8.15 ; maquette
+// https://claude.ai/artifact/XxjDuMquRHtSRBw2XPy666) : par saison, où ranger
+// les pièces et comment. Étape 1 : le rangement proposé, créé sur un drive du
+// club ; « Garder mon rangement » ouvre l'emplacement par nature (§8.13).
+
+const DOSSIERS = [
+  ['A TRAITER', 'Ce qu’on dépose sans savoir où le mettre.'],
+  ['RELEVES BANCAIRES', 'Un sous-dossier par compte.'],
+  ['ACHATS', 'Factures d’achat et tickets.'],
+  ['ACHATS › FFST', 'Factures de licences de la fédération.'],
+  ['PAIE', 'Bulletins de salaire, URSSAF, mutuelle santé.'],
+  ['VENTES', 'Versements HelloAsso et autres ventes.'],
+  ['BILAN', 'Documents de fin de saison.'],
+]
+const COMMENT = [
+  ['propose', 'Utiliser le rangement proposé', 'Un dossier par saison, puis un dossier par nature. L’appli le crée.'],
+  ['garder', 'Garder mon rangement', 'Vos dossiers, choisis nature par nature.'],
+  ['decrire', 'Décrire mon rangement', 'Vous l’écrivez en français, l’appli propose. Bientôt.'],
+]
+
+export default function Rangement({ onClose, onGarder }) {
+  const [etat, setEtat] = useState(null) // { org_id, seasons, season_id }
+  const [drives, setDrives] = useState([])
+  const [lieu, setLieu] = useState('docs') // 'docs' | id du drive
+  const [base, setBase] = useState('')
+  const [comment, setComment] = useState('propose')
+  const [parMois, setParMois] = useState(false)
+  const [erreur, setErreur] = useState(null)
+  const [fait, setFait] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+  const [enCours, setEnCours] = useState(null) // la saison en cours
+
+  useEffect(() => {
+    api
+      .emplacements()
+      .then((e) => {
+        setEtat(e)
+        setEnCours(e.season_id)
+        drivesApi.etat(e.org_id).then(
+          (d) => {
+            const actifs = d.drives.filter((x) => !x.cut)
+            setDrives(actifs)
+            if (actifs.length) setLieu(actifs[0].id)
+          },
+          () => setDrives([]),
+        )
+      })
+      .catch((e) => setErreur(e.message))
+  }, [])
+
+  if (!etat) {
+    return createPortal(
+      <div className="creer-saison" role="dialog" aria-label="Rangement des pièces">
+        <div className="creer-saison__corps nf-emp">{erreur ? <p className="login-screen__erreur">{erreur}</p> : <p className="mail__discret">Chargement…</p>}</div>
+      </div>,
+      document.body,
+    )
+  }
+
+  const saison = etat.seasons.find((x) => x.id === etat.season_id)
+  const courante = etat.season_id === enCours
+  const drive = drives.find((d) => d.id === lieu)
+  const depart = base.split('/').map((p) => p.trim()).filter(Boolean)
+  const adresse = drive
+    ? [`Drive « ${drive.name} »`, ...depart, saison?.name, 'FINANCIER'].join(' › ')
+    : `Docs › ${saison?.name} › Financier`
+
+  async function creer() {
+    setEnvoi(true)
+    setErreur(null)
+    try {
+      await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois })
+      setFait(`Dossiers créés dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
+    } catch (e) {
+      setErreur(e.message)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  return createPortal(
+    <div className="creer-saison" role="dialog" aria-label="Rangement des pièces">
+      <div className="thread-screen__header nf-emp__entete">
+        <h2 className="creer-saison__titre">Rangement des pièces</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Fermer">
+          <Icon name="x" size={22} />
+        </button>
+      </div>
+      <div className="creer-saison__corps nf-emp">
+        <p className="mail__discret">
+          À régler une fois. L’appli ne regarde jamais le nom d’un dossier, seulement sa nature : chaque association garde ses noms et son organisation.
+        </p>
+        <label className="mail__champ">
+          <span>Saison</span>
+          <select
+            value={etat.season_id ?? ''}
+            onChange={(e) => {
+              setFait(null)
+              setEtat((x) => ({ ...x, season_id: Number(e.target.value) }))
+            }}
+          >
+            {etat.seasons.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="mail__discret">
+          {courante
+            ? 'Ce réglage vaut pour cette saison et les suivantes, tant qu’on ne le change pas. Aucun fichier n’est déplacé.'
+            : 'Saison passée : les dossiers sont créés vides, vous les remplissez ensuite. Aucun fichier n’est déplacé.'}
+        </p>
+
+        <h3 className="nf-rang__titre">1. Où sont rangées les pièces ?</h3>
+        <div className="nf-rang__choix">
+          {drives.map((d) => (
+            <button key={d.id} type="button" aria-pressed={lieu === d.id} onClick={() => setLieu(d.id)}>
+              <strong>{d.name}</strong>
+              <span className="mail__discret">Drive du club, connecté</span>
+            </button>
+          ))}
+          <button type="button" aria-pressed={lieu === 'docs'} onClick={() => setLieu('docs')}>
+            <strong>Dans l’appli</strong>
+            <span className="mail__discret">Docs, sans drive extérieur</span>
+          </button>
+        </div>
+        {drives.length === 0 && <p className="mail__discret">Pour ranger sur kDrive ou Google Drive, connectez-le dans Admin › École › Connexions › Drives du club.</p>}
+        {drive && (
+          <label className="mail__champ">
+            <span>Dossier de départ dans ce drive (modifiable). L’appli y ajoute la saison, puis FINANCIER.</span>
+            <input type="text" className="nf-emp__nouveau" value={base} placeholder="Ex. Private/ASC LA CIOTAT" onChange={(e) => setBase(e.target.value)} />
+          </label>
+        )}
+
+        <h3 className="nf-rang__titre">2. Comment ?</h3>
+        <div className="nf-rang__choix">
+          {COMMENT.map(([id, titre, detail]) => (
+            <button key={id} type="button" aria-pressed={comment === id} disabled={id === 'decrire'} onClick={() => setComment(id)}>
+              <strong>{titre}</strong>
+              <span className="mail__discret">{detail}</span>
+            </button>
+          ))}
+        </div>
+
+        {comment === 'propose' && drive && (
+          <>
+            <p className="nf-rang__ici">
+              Ces dossiers seront créés ici :<br />
+              <strong>{adresse}</strong>
+            </p>
+            <div className="nf-rang__liste">
+              {DOSSIERS.map(([nom, quoi]) => (
+                <div key={nom}>
+                  <strong>{nom}</strong>
+                  <span className="mail__discret">{quoi}</span>
+                  {nom === 'ACHATS' && (
+                    <label className="nf-emp__case">
+                      <input type="checkbox" checked={parMois} onChange={(e) => setParMois(e.target.checked)} />
+                      <span>Un sous-dossier par mois</span>
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        {comment === 'propose' && !drive && (
+          <p className="mail__discret">Dans l’appli, les dossiers du Financier existent déjà pour chaque saison ({adresse}) : il n’y a rien à créer.</p>
+        )}
+        {comment === 'garder' && <p className="mail__discret">Vous choisissez, pour chaque nature de pièce, le dossier où elle va, dans l’appli ou sur un drive.</p>}
+
+        {erreur && <p className="login-screen__erreur">{erreur}</p>}
+        {fait && <p role="status"><strong>{fait}</strong></p>}
+        {comment === 'propose' && drive && (
+          <button type="button" className="btn btn--primary" disabled={envoi} onClick={creer}>
+            Créer ces dossiers dans {adresse}
+          </button>
+        )}
+        {comment === 'garder' && (
+          <button type="button" className="btn btn--primary" onClick={onGarder}>
+            Choisir mes dossiers
+          </button>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}

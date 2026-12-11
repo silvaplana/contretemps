@@ -616,6 +616,10 @@ général resserré » ; « le plan général doit se choisir au début de la cr
   les comptes 756… et 754… passent sur 706… et 758… (7561 → 7061) avec leurs mots-clés et leurs lignes
   (banque, caisse, écritures à la main et de fin d'année) **des saisons ouvertes** ; une saison clôturée ne
   bouge pas, et le compte qui y sert encore reste, inactif. Les autres comptes ne bougent pas.
+  **`--toutes-saisons`** (Seb, 11 décembre, pour ASC : « mettre toutes les saisons dans ce moule », le
+  logiciel est nouveau et les Balances d'ASC viennent déjà du plan général) : les lignes des saisons
+  clôturées passent aussi ; leur Balance et leur Grand-livre recalculés montrent 706 et 758 au lieu de
+  756 et 754, les totaux et le résultat ne changent pas. Les fichiers déjà déposés ne sont pas refaits.
 - **Fin d'année** (§8.14) : au plan général, les cotisations encaissées en fin de saison se cherchent en 706
   (756 au plan associatif).
 - `PUT /finances/chart/base` ; `GET /finances/chart` rend `base`, `baseToChoose` et, tant que le choix
@@ -1649,6 +1653,53 @@ du club », `core.md` §3). **Codé le 19 novembre 2026** (`notes_frais` : `Stor
   rangée à l'emplacement par défaut dans Docs. Une pièce mise de côté (A TRAITER) reste dans Docs.
 
 **Étape de code**, une PR, sur le « vas-y » de Seb : table, écran et rangement par `_chemin`.
+
+### 8.15 Rangement des pièces (Seb, 11 décembre 2026)
+
+Maquette https://claude.ai/artifact/XxjDuMquRHtSRBw2XPy666 (validée : « Ouais, ok. »). Seb, avec le président
+et le trésorier d'ASC : des associations auront kDrive, d'autres Google Drive ou l'espace de l'appli ;
+certaines ont déjà leur organisation. « Il faut à la fois être rigide, c'est-à-dire proposer des choses, et
+être souple. »
+
+- **Où** : Financier › Pièces › ⋯ › **« Rangement des pièces »** (Accès au Financier), plein écran, croix.
+  Il remplace l'entrée « Emplacement des pièces manuelles » (§8.13), qui s'ouvre maintenant depuis cet écran.
+- **Pour le financier seulement** (Seb) : le rangement de ce qui n'est pas financier (règlement
+  intérieur…) se fera plus tard, ailleurs, sur le même principe : « deux mondes séparés », « qui peuvent se
+  connaître ».
+- **Principe** : l'appli ne lit jamais le nom d'un dossier, seulement sa nature. Le rangement d'une
+  association est une donnée (dossier, nature, par mois ou non), pas du code ; les trois voies ci-dessous
+  produisent cette même donnée.
+- **Par saison** (choix en haut, saison en cours par défaut) : un réglage vaut pour sa saison et les
+  suivantes ; les saisons passées gardent le leur, aucun fichier n'est déplacé. Chercher sur plusieurs
+  années passe par la base (chaque pièce garde sa date, sa nature, où est son fichier), pas par les dossiers.
+  Pour ASC, Seb veut le même moule pour toutes les saisons : « Créer ces dossiers » sert aussi pour une
+  saison passée (dossiers vides, remplis ensuite à la main).
+- **1. Où sont rangées les pièces** : un drive du club (kDrive, Google Drive ; Admin › École › Connexions) ou
+  « Dans l'appli » (Docs). Sur un drive : **dossier de départ**, modifiable ; l'appli y ajoute la saison puis
+  FINANCIER.
+- **2. Comment** :
+  - **« Utiliser le rangement proposé »** : `<départ> › <saison> › FINANCIER ›` A TRAITER, RELEVES BANCAIRES,
+    ACHATS (› FFST), PAIE, VENTES, BILAN (validé pour ASC le 11 décembre). L'adresse complète, saison
+    comprise, est écrite au-dessus de la liste et sur le bouton : **« Créer ces dossiers dans Drive « kDrive »
+    › Private › ASC LA CIOTAT › 2026-2027 › FINANCIER »** (Seb : « le plus clair et explicite possible »).
+    Case « Un sous-dossier par mois » sous ACHATS, décochée par défaut.
+  - **« Garder mon rangement »** : les dossiers existants restent, on dit la nature de chacun.
+  - **« Décrire mon rangement »** : on l'écrit en français, une requête au modèle propose une arborescence,
+    on corrige en lui répondant ; le résultat est enregistré comme une donnée (comme le Prévisionnel).
+- **Étapes de code**, une PR chacune :
+  1. **Codée le 11 décembre** : l'écran, et le rangement proposé **sur un drive**. « Créer ces dossiers »
+     crée les dossiers (vides) et règle l'emplacement (§8.13) des **factures d'achat** et des **ventes**
+     saisies avec « + » sur `<départ>/{saison}/FINANCIER/ACHATS` et `…/VENTES` : « {saison} » dans le chemin
+     d'un emplacement dit où va le dossier de la saison (celle de la date de la pièce), au lieu de
+     l'ajouter au bout. Drive muet : rien n'est réglé. « Dans l'appli » : rien à créer, les dossiers du
+     Financier existent déjà. « Garder mon rangement » ouvre l'écran des emplacements par nature (§8.13).
+     « Décrire mon rangement » est grisé (« Bientôt »). `POST /notes-frais/rangement` ; port
+     `creer_dossiers` ; pas de table nouvelle.
+  2. Garder mon rangement : une nature par dossier existant, y compris relevés, paie et bilan, et les
+     dossiers lus par l'Importation automatique de pièces réglés au même endroit.
+  3. Décrire mon rangement.
+  4. Relevés, paie, honoraires, notes de frais et documents du bilan rangés dans ces dossiers ; case
+     « par mois » pour les autres dossiers.
 
 ### 8.14 Écritures de fin d'année (Seb, 20 novembre 2026)
 
