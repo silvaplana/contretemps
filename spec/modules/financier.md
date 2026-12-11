@@ -620,6 +620,11 @@ général resserré » ; « le plan général doit se choisir au début de la cr
   logiciel est nouveau et les Balances d'ASC viennent déjà du plan général) : les lignes des saisons
   clôturées passent aussi ; leur Balance et leur Grand-livre recalculés montrent 706 et 758 au lieu de
   756 et 754, les totaux et le résultat ne changent pas. Les fichiers déjà déposés ne sont pas refaits.
+  Seb, 11 décembre : seules les lignes **déjà classées** changent de compte ; une transaction « À
+  catégoriser » n'est pas touchée et aucune catégorisation automatique n'est lancée (« on va y aller
+  doucement et manuellement »). Lancement : action GitHub **« Maintenance du VPS »**, tâches « Passer une
+  école au plan comptable général (essai à blanc) » puis « Passer une école au plan comptable général »,
+  avec le numéro de l'école (donné par « Lister les écoles… ») ; toujours toutes les saisons.
 - **Fin d'année** (§8.14) : au plan général, les cotisations encaissées en fin de saison se cherchent en 706
   (756 au plan associatif).
 - `PUT /finances/chart/base` ; `GET /finances/chart` rend `base`, `baseToChoose` et, tant que le choix

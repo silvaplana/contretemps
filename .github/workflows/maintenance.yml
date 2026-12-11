@@ -18,12 +18,14 @@ on:
           - Effacer les notes de frais d'une école
           - Installer le plan comptable de Contretemps (essai à blanc)
           - Installer le plan comptable de Contretemps
+          - Passer une école au plan comptable général (essai à blanc)
+          - Passer une école au plan comptable général
           - Lire un essai du Labo de Fights
           - Lire une séance de Fights
           - Lire le journal de l'appli
           - Mesurer la place sur le disque
       ecole:
-        description: Numéro de l'école (pour effacer ou installer ; donné par « Lister »)
+        description: Numéro de l'école (pour effacer, installer ou passer au plan général ; donné par « Lister »)
         required: false
         default: ""
       nom:
@@ -78,6 +80,14 @@ jobs:
               essai=""
               case "$TACHE" in *"essai à blanc"*) essai=" essai" ;; esac
               echo "commande=plan-comptable-contretemps $ECOLE$essai" >> "$GITHUB_OUTPUT" ;;
+            "Passer une école au plan comptable général (essai à blanc)"|"Passer une école au plan comptable général")
+              if ! [[ "$ECOLE" =~ ^[0-9]+$ ]]; then
+                echo "::error::Donnez le numéro de l'école."
+                exit 1
+              fi
+              essai=""
+              case "$TACHE" in *"essai à blanc"*) essai=" essai" ;; esac
+              echo "commande=plan-comptable-general $ECOLE$essai" >> "$GITHUB_OUTPUT" ;;
             "Lire un essai du Labo de Fights")
               if [ -n "$ESSAI" ] && ! [[ "$ESSAI" =~ ^[0-9]+$ ]]; then
                 echo "::error::Le numéro de l'essai est un nombre (ou vide pour la liste)."
