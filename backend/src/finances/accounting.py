@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .chart import CLASSES, DEFAULT_CHART, Proposal, is_cheque_deposit, label_key, normalize, official_natures, propose
+from .chart import ASSOCIATIVE, BASES, CLASSES, DEFAULT_CHART, GENERAL, STARTING_CHARTS, Proposal, general_number, is_cheque_deposit, label_key, normalize, official_natures, propose
 from .models import (
     FULL,
     LEVELS,
@@ -28,10 +28,12 @@ from .models import (
     FinCashLine,
     FinChartAccount,
     FinClosing,
+    FinManualEntry,
     FinOperation,
     FinOperationAccount,
     FinChartSnapshot,
     FinSettings,
+    FinYearEndEntry,
 )
 from .ports import Member
 
@@ -102,6 +104,122 @@ class Accounting:
         )
         db.commit()
 
+    # ----- plan de départ : associatif ou général (§8.2 quater, Seb 11/12) -----
+
+    def base(self, db: Session, org_id: int) -> str | None:
+        """Le plan de départ choisi ; None tant qu'il ne l'est pas."""
+        settings = db.get(FinSettings, org_id)
+        return settings.chart_base if settings is not None else None
+
+    def choose_base(self, db: Session, member: Member, base: str) -> list[str]:
+        _check(member)
+        return self.apply_base(db, member.org_id, base)
+
+    def apply_base(self, db: Session, org_id: int, base: str, dry_run: bool = False) -> list[str]:
+        """Met le plan de l'organisation sur le plan de départ choisi et rend
+        ce qui change, une ligne par compte. Les comptes du plan choisi qui
+        manquent sont ajoutés ; ceux qui existent gardent leur libellé et leurs
+        transactions (au plan général, un compte de départ jamais renommé
+        prend son libellé du plan général). Au plan général, les comptes propres au plan associatif
+        (756 Cotisations, 754 Dons et leurs sous-comptes) passent sur leur
+        compte du plan général (706, 758) avec leurs mots-clés et leurs lignes
+        des saisons ouvertes ; les saisons clôturées ne bougent pas, le compte
+        qui y sert encore devient inactif. `dry_run` : ne rien écrire."""
+        if base not in BASES:
+            raise AccountingError("Plan inconnu (associatif ou général).")
+        existing = {a.number: a for a in self.accounts(db, org_id)}
+        changes: list[str] = []
+        defaults = {a.number: a.label for a in DEFAULT_CHART}
+        for a in STARTING_CHARTS[base]:
+            account = existing.get(a.number)
+            if account is not None:
+                # Un compte de départ jamais renommé prend le libellé du plan général.
+                if base == GENERAL and account.label == defaults.get(a.number) != a.label:
+                    changes.append(f"~ {a.number} {account.label} → {a.label}")
+                    account.label = a.label
+                continue
+            account = FinChartAccount(org_id=org_id, number=a.number, label=a.label, nature=a.nature, event=a.event, keywords=list(a.keywords))
+            db.add(account)
+            existing[a.number] = account
+            changes.append(f"+ {a.number} {a.label}")
+        db.flush()
+        if base == GENERAL:
+            for number, old in sorted(existing.items()):
+                target_number = general_number(number)
+                if target_number is None:
+                    continue
+                target = existing.get(target_number)
+                if target is None:
+                    target = FinChartAccount(
+                        org_id=org_id, number=target_number, label=old.label, nature=old.nature, nature_label=old.nature_label, event=old.event, keywords=[]
+                    )
+                    db.add(target)
+                    db.flush()
+                    existing[target_number] = target
+                target.keywords = [*(target.keywords or []), *(k for k in old.keywords or [] if k not in (target.keywords or []))]
+                target.active = True
+                old.keywords = []
+                moved = self._move_open_lines(db, org_id, old.id, target.id)
+                left = self._used(db, old.id) + self._entries_on(db, old.id)
+                changes.append(
+                    f"{number} {old.label} → {target_number} {target.label} : {moved} ligne{'s' if moved > 1 else ''} déplacée{'s' if moved > 1 else ''}"
+                    + (f", {left} en saison clôturée (compte gardé, inactif)" if left else "")
+                )
+                if left:
+                    old.active = False
+                else:
+                    db.delete(old)
+        if dry_run:
+            db.rollback()
+            return changes
+        settings = db.get(FinSettings, org_id)
+        if settings is None:
+            db.add(FinSettings(org_id=org_id, chart_base=base))
+        else:
+            settings.chart_base = base
+        db.commit()
+        return changes
+
+    def _entries_on(self, db: Session, account_id: int) -> int:
+        """Écritures à la main et de fin d'année qui portent ce compte."""
+        manual = db.scalar(
+            select(func.count()).select_from(FinManualEntry).where((FinManualEntry.debit_account_id == account_id) | (FinManualEntry.credit_account_id == account_id))
+        )
+        return manual + db.scalar(select(func.count()).select_from(FinYearEndEntry).where(FinYearEndEntry.account_id == account_id))
+
+    def _move_open_lines(self, db: Session, org_id: int, old_id: int, new_id: int) -> int:
+        """Passe d'un compte à l'autre tout ce qui est daté hors saison
+        clôturée : lignes de banque, de caisse, écritures à la main et de fin
+        d'année. Rend le nombre de lignes déplacées."""
+        closings = list(db.scalars(select(FinClosing).where(FinClosing.org_id == org_id, FinClosing.reopened_at.is_(None))))
+
+        def is_open(day: dt.date) -> bool:
+            return not any(c.start_date <= day <= c.end_date for c in closings)
+
+        moved = 0
+        rows = db.execute(select(FinOperationAccount, FinOperation.date).join(FinOperation).where(FinOperationAccount.account_id == old_id)).all()
+        for line, day in rows:
+            if is_open(day):
+                line.account_id = new_id
+                moved += 1
+        for cash in db.scalars(select(FinCashLine).where(FinCashLine.account_id == old_id)):
+            if is_open(cash.date):
+                cash.account_id = new_id
+                moved += 1
+        for entry in db.scalars(select(FinManualEntry).where((FinManualEntry.debit_account_id == old_id) | (FinManualEntry.credit_account_id == old_id))):
+            if is_open(entry.date):
+                if entry.debit_account_id == old_id:
+                    entry.debit_account_id = new_id
+                if entry.credit_account_id == old_id:
+                    entry.credit_account_id = new_id
+                moved += 1
+        for entry in db.scalars(select(FinYearEndEntry).where(FinYearEndEntry.account_id == old_id)):
+            if is_open(entry.date):
+                entry.account_id = new_id
+                moved += 1
+        db.flush()
+        return moved
+
     def accounts(self, db: Session, org_id: int, active_only: bool = False) -> list[FinChartAccount]:
         self.ensure_chart(db, org_id)
         query = select(FinChartAccount).where(FinChartAccount.org_id == org_id)
@@ -128,8 +246,17 @@ class Accounting:
                 .group_by(FinCashLine.account_id)
             ).all()
         )
+        accounts = self.accounts(db, member.org_id)
+        base = self.base(db, member.org_id)
         return {
             "level": self.level(db, member.org_id),
+            "base": base or ASSOCIATIVE,
+            # Le choix du plan de départ se pose une fois, à une nouvelle organisation.
+            "baseToChoose": base is None,
+            "startingCharts": {
+                name: [{"number": a.number, "label": a.label} for a in sorted(accounts_, key=lambda a: a.number)]
+                for name, accounts_ in STARTING_CHARTS.items()
+            } if base is None else None,
             "snapshots": [self._snapshot(s) for s in self._snapshots(db, member.org_id)],
             "snapshotSuggestion": self.suggest_snapshot_comment(db, member.org_id),
             "natures": [{"id": n, "label": NATURE_LABELS[n]} for n in NATURES],
@@ -137,7 +264,7 @@ class Accounting:
             "classes": [{"id": c, "label": label} for c, label in CLASSES],
             "accounts": [
                 {**self._account(a), "used": counts.get(a.id, 0) + cash_counts.get(a.id, 0)}
-                for a in self.accounts(db, member.org_id)
+                for a in accounts
             ],
         }
 

@@ -152,6 +152,7 @@ export const urlTelechargementPrevisionnel = (id, format, seasonIds) =>
 // { level, natures: [{ id, label }], accounts: [{ id, number, label, nature, event, keywords, active, used }] }.
 export const planComptable = () => appel('/chart')
 export const choisirNiveau = (level) => appel('/chart/level', json('PUT', { level }))
+export const choisirPlanDepart = (base) => appel('/chart/base', json('PUT', { base }))
 // Journal des copies du plan (§8.7) : { id, takenAt, comment, accounts }.
 export const memoriserPlan = (comment) => appel('/chart/snapshot', json('POST', { comment }))
 // « Proposer des comptes » (Seb, 20/11) : sous-comptes d'après les transactions, à cocher ; annulable juste après.

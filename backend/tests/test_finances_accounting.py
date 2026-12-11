@@ -391,3 +391,65 @@ def test_accounts_are_proposed_from_recurring_names_then_created_and_undone(acco
     assert db_session.query(FinOperationAccount).filter_by(account_id=chart["613"]["id"]).count() == 4
     with pytest.raises(AccountingError):
         accounting.create_proposed(db_session, TRESORIER, [{"parentId": 0, "key": "RIEN"}])
+
+
+def test_starting_chart_is_chosen_once_general_or_associative(accounting, db_session):
+    """Plan de départ (Seb, 11/12) : la question se pose à une nouvelle
+    organisation ; au plan général, pas de 756 Cotisations ni de 754 Dons."""
+    chart = accounting.chart(db_session, TRESORIER)
+    assert chart["baseToChoose"] is True and chart["base"] == "associatif"
+    accounting.choose_base(db_session, TRESORIER, "general")
+    chart = accounting.chart(db_session, TRESORIER)
+    assert chart["baseToChoose"] is False and chart["base"] == "general"
+    by_number = {a["number"]: a for a in chart["accounts"]}
+    assert "756" not in by_number and "754" not in by_number
+    assert by_number["706"]["label"] == "Prestations de services" and "COTISATION" in by_number["706"]["keywords"]
+    assert by_number["411"]["label"] == "Clients" and {"615", "661", "708"} <= set(by_number)
+    with pytest.raises(AccountingError):
+        accounting.choose_base(db_session, TRESORIER, "autre")
+    with pytest.raises(PermissionError):
+        accounting.choose_base(db_session, Member(person_id=3, org_id=1, name="Léa", is_treasurer=False), "general")
+
+
+def test_associative_choice_keeps_the_default_chart(accounting, db_session):
+    assert accounting.choose_base(db_session, TRESORIER, "associatif") == []
+    chart = accounting.chart(db_session, TRESORIER)
+    assert chart["base"] == "associatif" and chart["baseToChoose"] is False
+    assert {"754", "756"} <= {a["number"] for a in chart["accounts"]}
+
+
+def test_switch_to_general_moves_subscriptions_and_leaves_closed_seasons(accounting, finances, db_session):
+    """Une organisation qui a déjà classé (ASC) : 756 → 706 et 7561 → 7061
+    avec leurs lignes ; un libellé renommé reste ; une saison clôturée ne
+    bouge pas, son compte devient inactif ; l'essai n'écrit rien."""
+    import datetime as dt
+
+    from finances.models import FinClosing
+
+    org = TRESORIER.org_id
+    accounts = {a.number: a for a in accounting.accounts(db_session, org)}
+    accounts["613"].label = "Location du dojo"
+    sub = accounting.create_account(db_session, TRESORIER, {"number": "7561", "label": "Stages", "nature": "recette", "keywords": ["STAGE"]})
+    rows = {r["label"]: r for r in finances.get_ledger(db_session, TRESORIER)["rows"]}
+    hello, mystere, amazon2 = rows["VIR HELLOASSO"], rows["PRLV MYSTERE"], rows["CB 0310 AMAZON 0011 CB*9481"]
+    accounting.set_lines(db_session, TRESORIER, hello["id"], [{"accountId": accounts["756"].id, "amount": 259800}], follow=False)
+    accounting.set_lines(db_session, TRESORIER, mystere["id"], [{"accountId": accounts["754"].id, "amount": -1200}], follow=False)
+    accounting.set_lines(db_session, TRESORIER, amazon2["id"], [{"accountId": sub["id"], "amount": -1500}], follow=False)
+    # Jusqu'au 19/09/2025 c'est clôturé : la ligne HelloAsso (18/09) y reste en 756.
+    db_session.add(FinClosing(org_id=org, season_id=1, start_date=dt.date(2025, 9, 1), end_date=dt.date(2025, 9, 19), result=0, balances=[]))
+    db_session.commit()
+
+    dry = accounting.apply_base(db_session, org, "general", dry_run=True)
+    assert any(line.startswith("756 ") for line in dry)
+    assert accounting.base(db_session, org) is None and "756" in {a.number for a in accounting.accounts(db_session, org, active_only=True)}
+
+    changes = accounting.apply_base(db_session, org, "general")
+    assert changes == dry
+    by_number = {a.number: a for a in accounting.accounts(db_session, org)}
+    assert by_number["756"].active is False and "754" not in by_number and "7561" not in by_number
+    assert by_number["7061"].label == "Stages" and by_number["7061"].keywords == ["STAGE"]
+    assert by_number["613"].label == "Location du dojo" and by_number["616"].label == "Primes d'assurance"
+    rows = {r["label"]: r for r in finances.get_ledger(db_session, TRESORIER)["rows"]}
+    assert rows["VIR HELLOASSO"]["account"]["number"] == "756"
+    assert rows["CB 0310 AMAZON 0011 CB*9481"]["account"]["number"] == "7061"
+    assert accounting.base(db_session, org) == "general"

@@ -132,12 +132,13 @@ def _eur(cents: int) -> str:
     return f"{cents / 100:,.2f}".replace(",", " ").replace(".", ",") + " €"
 
 
-def candidates(operations: list[dict], start: dt.date, end: dt.date, next_name: str) -> list[dict]:
+def candidates(operations: list[dict], start: dt.date, end: dt.date, next_name: str, subscriptions: str = SUBSCRIPTION_PREFIX) -> list[dict]:
     """Ce que l'appli propose pour la saison. `operations` : les transactions
     bancaires classées dans un seul compte de dépenses ou de recettes, toutes
     saisons confondues : {id, date, label, amount (centimes, signé), accountId,
     number, accountLabel, nature}. Rend {key, kind, label, text, reason, date,
-    amount, accountId}."""
+    amount, accountId}. `subscriptions` : le début de numéro des comptes de
+    cotisations (756 au plan associatif, 706 au plan général)."""
     last = month_index(end)
     season_months = list(range(month_index(start), last + 1))
     expenses = [o for o in operations if o["nature"] == EXPENSE and o["amount"] < 0]
@@ -176,7 +177,7 @@ def candidates(operations: list[dict], start: dt.date, end: dt.date, next_name: 
     # Les cotisations encaissées les deux derniers mois de la saison.
     late: dict[int, list[dict]] = {}
     for o in operations:
-        if o["nature"] == INCOME and o["amount"] > 0 and o["number"].startswith(SUBSCRIPTION_PREFIX) and start <= o["date"] <= end and month_index(o["date"]) >= last - 1:
+        if o["nature"] == INCOME and o["amount"] > 0 and o["number"].startswith(subscriptions) and start <= o["date"] <= end and month_index(o["date"]) >= last - 1:
             late.setdefault(o["accountId"], []).append(o)
     for account_id, ops in late.items():
         total = sum(o["amount"] for o in ops)

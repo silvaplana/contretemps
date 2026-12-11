@@ -245,6 +245,9 @@ class FinSettings(Base):
 
     org_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     level: Mapped[str] = mapped_column(String(10), nullable=False, default=SIMPLE)
+    # Plan de départ choisi (« associatif » ou « general », Seb 11/12) ; vide :
+    # pas encore choisi, le plan associatif par défaut.
+    chart_base: Mapped[str | None] = mapped_column(String(12), nullable=True)
 
 
 class FinChartSnapshot(Base):

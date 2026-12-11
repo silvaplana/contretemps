@@ -136,6 +136,12 @@ class LevelRequest(BaseModel):
     level: str
 
 
+class BaseRequest(BaseModel):
+    """Corps de PUT /finances/chart/base : "associatif" ou "general"."""
+
+    base: str
+
+
 class WriteRequest(BaseModel):
     """Corps de POST /finances/reports/{id}/rapport : consignes et modèle."""
 
@@ -483,6 +489,11 @@ class FinancesReceiver:
         @app.put("/finances/chart/level")
         def set_level(data: LevelRequest, db: Session = db_dep, member: Member = member_dep) -> dict:
             return {"level": call(accounting.set_level, db, member, data.level)}
+
+        @app.put("/finances/chart/base")
+        def choose_base(data: BaseRequest, db: Session = db_dep, member: Member = member_dep) -> dict:
+            """Plan de départ : « associatif » ou « general » (§8.2 quater)."""
+            return {"changes": call(accounting.choose_base, db, member, data.base)}
 
         @app.post("/finances/chart/snapshot")
         def memorize_chart(data: SnapshotRequest, db: Session = db_dep, member: Member = member_dep) -> dict:
