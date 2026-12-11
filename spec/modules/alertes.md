@@ -8,8 +8,8 @@ exactement.
 
 Prévenir les administrateurs de l'école quand quelque chose arrive (un impayé, un nouvel adhérent…)
 ou à une date et une heure choisies. Pour chaque **thème** et chaque **administrateur**, on choisit
-**comment** il est prévenu : **Mail**, **Appli** (un bandeau dans l'appli ouverte), **Externe** (la
-notification du téléphone, même appli fermée).
+**comment** il est prévenu : **Mail**, **Bandeau appli** (un bandeau dans l'appli ouverte), **Notification** (la
+notification du téléphone, même appli fermée). « Appli » et « Externe » jusqu'au 12 décembre 2026 (Seb).
 
 **Toujours là**, dans toutes les écoles, sans case dans Fonctionnalités (Seb, 10 décembre 2026 :
 c'est une partie d'Admin, pas un onglet du bas ; module technique, `technical=True`). Il ne dépend
@@ -20,15 +20,15 @@ d'aucun autre module ; ses thèmes viennent des modules allumés (§3).
 Une section de plus dans Admin › École, **juste sous Administrateurs**, dépliable et fermée par défaut
 comme les autres. Visible de tous les administrateurs de l'école.
 
-- Une ligne « Touchez une case pour choisir : mail, appli, externe. »
+- Une ligne « Touchez une case pour choisir : mail, bandeau appli, notification. »
 - Un **tableau** : un thème par ligne, un administrateur par colonne. Colonne = prénom ; quand deux
   administrateurs ont le même prénom : « Prénom N. » (initiale du nom).
-- Chaque case montre une pastille grise par alerte allumée (« Mail », « Appli », « Externe »), ou
+- Chaque case montre une pastille grise par alerte allumée (« Mail », « Bandeau appli », « Notification »), ou
   « Choisir… » quand rien n'est allumé : les mêmes pastilles que la colonne Groupes d'Administrateurs
   (Seb, 10 décembre 2026 : pas de cases encadrées). La toucher ouvre en bas de l'écran « Thème · Prénom Nom », la phrase du thème,
-  et trois grosses touches **Mail / Appli / Externe** qui s'allument et s'éteignent. Toucher à côté
+  et trois grosses touches **Mail / Bandeau appli / Notification** qui s'allument et s'éteignent. Toucher à côté
   referme. Chaque changement est enregistré tout de suite, avec **Annuler** pendant 10 s.
-- **Externe** est en pointillés et ne s'allume pas quand la personne n'a activé les notifications sur
+- **Notification** est en pointillés et ne s'allume pas quand la personne n'a activé les notifications sur
   aucun de ses appareils (« Prénom n'a pas activé les notifications sur son téléphone. »).
 - Qui règle quoi : chaque administrateur règle **sa colonne** ; l'**administrateur principal** (et le
   Super User) règle **toutes les colonnes**. Les autres cases s'ouvrent en lecture seule.
@@ -38,7 +38,7 @@ comme les autres. Visible de tous les administrateurs de l'école.
 
 Sous le tableau. Feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
 comment être prévenu. » ; **Quoi** (texte), **Jour**, **Heure** (heure de Paris, 9 h 00 par défaut,
-jour = demain), les trois touches (Appli et Externe allumées par défaut), bouton **Ajouter**.
+jour = demain), les trois touches (Bandeau appli et Notification allumées par défaut), bouton **Ajouter**.
 
 L'alerte devient une **ligne du tableau**, publique pour tous les administrateurs (Seb, 8 décembre),
 avec « 15 déc. 9 h » sous son nom. Celui qui l'ajoute a ses alertes choisies ; les autres partent de
@@ -78,11 +78,11 @@ branche les mêmes thèmes sur sa synchronisation.
 ## 4. Envoi
 
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
-- **Appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
+- **Bandeau appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
   relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
   concerné, et ferme le bandeau) : Impayé et Suivi d'impayé → Admin › À encaisser ; Nouvel adhérent →
   Admin › Élèves ; pas de « Voir » pour un versement ni pour une alerte ajoutée.
-- **Externe** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
+- **Notification** : la notification push (spec/SPEC.md §8), sur tous ses appareils abonnés.
 - Une alerte ajoutée (§2.1) part à son jour et son heure, une seule fois (le worker de relance
   regarde chaque minute), à chaque administrateur actuel qui a allumé sa case. Un canal en échec
   n'empêche pas les autres ; l'alerte n'est pas renvoyée.
@@ -92,12 +92,12 @@ branche les mêmes thèmes sur sa synchronisation.
 - `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
   rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
 - `alert_reminders` : organisation, texte, échéance (UTC), auteur, envoyée le.
-- `alert_notices` : les bandeaux du canal Appli (organisation, compte, texte, écran de « Voir »
+- `alert_notices` : les bandeaux du canal Bandeau appli (organisation, compte, texte, écran de « Voir »
   `onglet:sous-onglet`, fermé le).
 
 ## 6. Étapes
 
-1. **Écran et réglages** (#506, en ligne le 10 décembre) : tableau, feuille Mail / Appli / Externe,
+1. **Écran et réglages** (#506, en ligne le 10 décembre) : tableau, feuille Mail / Appli / Notification,
    droits, « + Ajouter une alerte », supprimer.
 2. **Envoi des alertes ajoutées** à leur jour et leur heure (mail, bandeau, push) ; module toujours là
    (#507, en ligne le 10 décembre).
