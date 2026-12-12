@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from db import get_db
 
-from . import alerts, delivery
+from . import alerts, delivery, described
 
 
 class ChoiceIn(BaseModel):
@@ -26,6 +26,25 @@ class ChoiceIn(BaseModel):
 class ReminderIn(BaseModel):
     title: str = Field(max_length=200)
     due_at: datetime  # heure de Paris, sans fuseau
+    channels: list[str] = []
+    urgent: bool = False  # « Alerte » (rouge) ; sinon « Info » (jaune)
+
+
+class Turn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    text: str = Field(max_length=2000)
+
+
+class UnderstandIn(BaseModel):
+    conversation: list[Turn] = Field(max_length=30)
+
+
+class RuleIn(BaseModel):
+    title: str = Field(max_length=200)
+    description: str = Field(max_length=4000)
+    understood: str = Field(max_length=1000)
+    code: str = Field(max_length=20000)
+    urgent: bool = False
     channels: list[str] = []
 
 
@@ -41,6 +60,10 @@ class AlertsReceiver:
         app.put("/ecoles/{ecole_id}/alerts/choices")(self.choose)
         app.post("/ecoles/{ecole_id}/alerts/reminders", status_code=201)(self.add)
         app.delete("/ecoles/{ecole_id}/alerts/reminders/{reminder_id}", status_code=204)(self.remove)
+        # Alertes décrites avec ses mots (§2.2) : comprendre (payant), puis valider.
+        app.post("/ecoles/{ecole_id}/alerts/understand")(self.understand)
+        app.post("/ecoles/{ecole_id}/alerts/rules", status_code=201)(self.add_rule)
+        app.delete("/ecoles/{ecole_id}/alerts/rules/{rule_id}", status_code=204)(self.remove_rule)
         # Canal « Appli » (§4) : les bandeaux de l'appelant, jusqu'à ce qu'il les ferme.
         app.get("/ecoles/{ecole_id}/alerts/notices")(self.my_notices)
         app.post("/ecoles/{ecole_id}/alerts/notices/{notice_id}/seen", status_code=204)(self.seen)
@@ -82,7 +105,7 @@ class AlertsReceiver:
         rbac.require_admin(caller, ecole_id)
         try:
             r = alerts.add_reminder(db, ecole_id, data.title, data.due_at.replace(tzinfo=None),
-                                    caller.id if caller is not None else None, data.channels)
+                                    caller.id if caller is not None else None, data.channels, data.urgent)
         except alerts.AlertError as err:
             raise HTTPException(status_code=422, detail=str(err)) from err
         return {"key": f"{alerts.REMINDER}{r.id}", "id": r.id}
@@ -100,10 +123,47 @@ class AlertsReceiver:
         rbac.require_admin(caller, ecole_id)
         if caller is None:
             return []
-        return [{"id": n.id, "text": n.text, "link": n.link} for n in delivery.notices(db, ecole_id, caller.id)]
+        return [{"id": n.id, "text": n.text, "link": n.link, "urgent": n.urgent} for n in delivery.notices(db, ecole_id, caller.id)]
 
     def seen(self, ecole_id: int, notice_id: int, db: Session = Depends(get_db),
              caller: Compte = Depends(rbac.compte_appelant)):
         rbac.require_admin(caller, ecole_id)
         if caller is None or not delivery.mark_seen(db, ecole_id, caller.id, notice_id):
             raise HTTPException(status_code=404, detail="Alerte introuvable")
+
+    def _postal_code(self, db: Session, ecole_id: int) -> str | None:
+        from ecoles.models import Ecole
+
+        ecole = db.get(Ecole, ecole_id)
+        return ecole.code_postal if ecole is not None else None
+
+    def understand(self, ecole_id: int, data: UnderstandIn, db: Session = Depends(get_db),
+                   caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        try:
+            return self.core.alert_understander.understand(
+                db, ecole_id, self._postal_code(db, ecole_id), [t.model_dump() for t in data.conversation]
+            )
+        except alerts.AlertError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
+
+    def add_rule(self, ecole_id: int, data: RuleIn, db: Session = Depends(get_db),
+                 caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        try:
+            r = described.add_rule(
+                db, ecole_id, self._postal_code(db, ecole_id), title=data.title, description=data.description,
+                understood=data.understood, code=data.code, urgent=data.urgent,
+                author_id=caller.id if caller is not None else None, channels=data.channels,
+            )
+        except alerts.AlertError as err:
+            raise HTTPException(status_code=422, detail=str(err)) from err
+        return {"key": f"{described.RULE}{r.id}", "id": r.id}
+
+    def remove_rule(self, ecole_id: int, rule_id: int, db: Session = Depends(get_db),
+                    caller: Compte = Depends(rbac.compte_appelant)):
+        rbac.require_admin(caller, ecole_id)
+        rule = described.get_rule(db, rule_id)
+        if rule is None or rule.org_id != ecole_id:
+            raise HTTPException(status_code=404, detail="Alerte introuvable")
+        described.delete_rule(db, rule)

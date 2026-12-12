@@ -33,11 +33,12 @@ CATEGORIES_IA = {
     "previsionnel": "Financier : prévisionnels",
     "liste_presents": "Assemblée générale : lecture de la liste des présents",
     "regle_tarif": "Tarifs : règles en français",
+    "alerte_decrite": "Alertes décrites",
 }
 
 # Postes comptés dans le plafond mensuel de l'assistant (la lecture des
 # tickets aussi : spec/modules/notes-de-frais.md §12).
-POSTES_PLAFOND = ("chat_documents", "lecture_ticket", "regle_tarif")
+POSTES_PLAFOND = ("chat_documents", "lecture_ticket", "regle_tarif", "alerte_decrite")
 
 
 def _taille(dossier: Path) -> int:

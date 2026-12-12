@@ -161,3 +161,135 @@ def test_un_canal_en_echec_n_empeche_pas_les_autres(db_session, ecole):
     assert delivery.send_due(db_session, lambda *a: None, panne, now=datetime(2026, 12, 16)) == 1
     assert [n.text for n in delivery.notices(db_session, org, ecole["owner"].id)] == ["AG · 15 déc. 18 h 30"]
     assert alerts.get_reminder(db_session, r.id).sent_at is not None
+
+
+def test_niveau_alerte_ou_info(client, db_session, ecole):
+    """Deux niveaux (Seb, 12 décembre) : « Alerte » = bandeau rouge, « Info » =
+    jaune ; choisi à l'ajout, Info par défaut (spec/modules/alertes.md §2.1, §4)."""
+    from datetime import datetime
+    from alerts import delivery
+
+    h = entetes_session(ecole["owner"])
+    for titre, urgent in (("Payer l'URSSAF", True), ("Photos du gala", None)):
+        corps = {"title": titre, "due_at": "2026-12-15T09:00", "channels": ["app"]}
+        if urgent is not None:
+            corps["urgent"] = urgent
+        assert client.post(_url(ecole, "/reminders"), headers=h, json=corps).status_code == 201
+    lignes = {t["label"]: t["urgent"] for t in client.get(_url(ecole), headers=h).json()["topics"]}
+    assert lignes["Payer l'URSSAF"] is True and lignes["Photos du gala"] is False
+
+    delivery.send_due(db_session, lambda *a: None, lambda *a: None, now=datetime(2026, 12, 16))
+    bandeaux = client.get(_url(ecole, "/notices"), headers=h).json()
+    assert [(b["text"].split(" · ")[0], b["urgent"]) for b in bandeaux] == [("Payer l'URSSAF", True), ("Photos du gala", False)]
+
+
+FORMULE_VACANCES = '''
+import datetime
+
+def alertes(donnees, p):
+    # 14 jours avant chaque vacances de la zone de l'école, à 9 h.
+    debut = datetime.date.fromisoformat(donnees["debut"])
+    fin = datetime.date.fromisoformat(donnees["fin"])
+    zone = donnees["ecole"]["zone"]
+    sortie = []
+    for v in donnees["vacances"]:
+        if v["zone"] != zone:
+            continue
+        jour = datetime.date.fromisoformat(v["debut"]) - datetime.timedelta(days=14)
+        if debut <= jour <= fin:
+            sortie.append({"date": jour.isoformat(), "heure": "09:00", "texte": f"Dans 2 semaines : {v['nom']}"})
+    return sortie
+'''
+
+
+class _Assistant:
+    """Le client Anthropic des alertes décrites, sans réseau : rend les formules données."""
+
+    def __init__(self, *formules):
+        self.formules = list(formules)
+        self.beta = self
+        self.messages = self
+        self.appels = []
+
+    def parse(self, **params):
+        from types import SimpleNamespace
+
+        from alerts.described import RuleJson
+
+        self.appels.append(params["messages"])
+        return SimpleNamespace(
+            model="claude-opus-5-5", stop_reason="end_turn",
+            usage=SimpleNamespace(input_tokens=1000, output_tokens=100),
+            parsed_output=RuleJson(compris="14 jours avant chaque vacances de la zone B, à 9 h.",
+                                   titre="Vacances scolaires", formule=self.formules.pop(0)),
+        )
+
+
+def test_alerte_decrite_comprise_corrigee_validee_puis_rejouee(client, db_session, ecole, monkeypatch):
+    """Spec alertes.md §2.2 : l'assistant redit ce qu'il a compris et écrit une
+    formule (refusée une fois ici, il la corrige) ; le coût de chaque demande va
+    aux Ressources ; validée, la formule est rejouée chaque jour sans lui."""
+    from datetime import date, datetime
+
+    from alerts import delivery, described
+    from app import main
+
+    assistant = _Assistant("import os", FORMULE_VACANCES)
+    notes = []
+    monkeypatch.setattr(main.core, "alert_understander", described.Understander(
+        note_cost=lambda db, org, cout, detail: notes.append((org, cout)), client=assistant))
+    monkeypatch.setattr(described, "today_paris", lambda now=None: date(2027, 1, 10) if now is None else
+                        described.to_paris(now).date())
+    h = entetes_session(ecole["owner"])
+    org = ecole["ecole"].id  # code postal 13600 : Aix-Marseille, zone B
+
+    r = client.post(_url(ecole, "/understand"), headers=h, json={"conversation": [
+        {"role": "user", "text": "Avertis-moi 2 semaines avant les vacances scolaires"}]})
+    assert r.status_code == 200, r.text
+    compris = r.json()
+    assert len(assistant.appels) == 2  # la 1re formule (import os) est refusée
+    assert [n[0] for n in notes] == [org, org] and compris["cost_usd"] == round(2 * notes[0][1], 5)
+    assert compris["title"] == "Vacances scolaires"
+    assert compris["next"] == [
+        {"date": "2027-02-06", "heure": "09:00", "texte": "Dans 2 semaines : Vacances d'hiver"},
+        {"date": "2027-04-03", "heure": "09:00", "texte": "Dans 2 semaines : Vacances de printemps"},
+        {"date": "2027-06-19", "heure": "09:00", "texte": "Dans 2 semaines : Vacances d'été"},
+    ]
+    assert client.get(_url(ecole), headers=entetes_session(ecole["prof"])).status_code == 403
+
+    # Valider : une ligne du tableau, publique ; une formule qui échoue est refusée.
+    corps = {"title": compris["title"], "description": "Avertis-moi 2 semaines avant les vacances scolaires",
+             "understood": compris["understood"], "code": compris["code"], "urgent": False, "channels": ["app"]}
+    assert client.post(_url(ecole, "/rules"), headers=h, json={**corps, "code": "def alertes(d, p):\n    return 1/0"}).status_code == 422
+    regle = client.post(_url(ecole, "/rules"), headers=h, json=corps)
+    assert regle.status_code == 201, regle.text
+    ligne = next(t for t in client.get(_url(ecole), headers=h).json()["topics"] if t["key"] == regle.json()["key"])
+    assert (ligne["label"], ligne["when"], ligne["urgent"]) == ("Vacances scolaires", compris["understood"], False)
+
+    # Rejouée chaque jour par le worker, sans l'assistant : rien le 5 février, l'alerte le 6 à 9 h.
+    envoyees = []
+    envoyer = lambda db, o, topic, title, body, urgent: (  # noqa: E731
+        envoyees.append((topic, title, body)),
+        delivery.deliver(db, o, topic, title, body, lambda *a: None, lambda *a: None, urgent=urgent))
+    zone = lambda db, o: "13600"  # noqa: E731
+    assert described.send_rules(db_session, envoyer, zone, now=datetime(2027, 2, 5, 9, 0)) == 0
+    assert described.send_rules(db_session, envoyer, zone, now=datetime(2027, 2, 6, 7, 59)) == 0
+    assert described.send_rules(db_session, envoyer, zone, now=datetime(2027, 2, 6, 8, 0)) == 1
+    assert described.send_rules(db_session, envoyer, zone, now=datetime(2027, 2, 6, 9, 0)) == 0
+    assert envoyees == [(regle.json()["key"], "Vacances scolaires", "Dans 2 semaines : Vacances d'hiver")]
+    assert len(assistant.appels) == 2
+    assert [b["text"] for b in client.get(_url(ecole, "/notices"), headers=h).json()] == [
+        "Vacances scolaires · Dans 2 semaines : Vacances d'hiver"]
+
+    assert client.delete(_url(ecole, f"/rules/{regle.json()['id']}"), headers=h).status_code == 204
+    assert all(t["key"] != regle.json()["key"] for t in client.get(_url(ecole), headers=h).json()["topics"])
+
+
+def test_zone_d_une_ecole_par_son_code_postal():
+    from alerts import calendar_fr
+
+    assert calendar_fr.academy("13600") == ("Aix-Marseille", "B")
+    assert calendar_fr.academy("83330") == ("Nice", "B")
+    assert calendar_fr.academy("75011") == ("Paris", "C")
+    assert calendar_fr.academy("69003") == ("Lyon", "A")
+    assert calendar_fr.academy("20000") is None

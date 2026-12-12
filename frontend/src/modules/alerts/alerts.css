@@ -99,47 +99,42 @@
   font-size: 17px;
 }
 
-.alertes__touches {
+/* Coches (Seb, 12 décembre) : une ligne par canal, touche ≥ 48 px. */
+.alertes__coches {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  margin-top: 6px;
 }
 
-.alertes__touche {
+.alertes__coches--ligne {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.alertes__coche {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 76px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
+  gap: 12px;
+  min-height: 48px;
   font-size: 17px;
   cursor: pointer;
 }
 
-.alertes__touche svg {
-  width: 26px;
-  height: 26px;
+.alertes__coche input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
-.alertes__touche.is-on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 700;
+.alertes__coche input:disabled + span {
+  color: var(--text-muted);
 }
 
-.alertes__touche:disabled {
-  cursor: default;
-}
-
-.alertes__touche.is-sans-push {
-  border-style: dashed;
-  opacity: 0.4;
+.alertes__coche small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 15px;
 }
 
 .alertes__note {
@@ -213,11 +208,17 @@
    haut, au-dessus de l'en-tête (Seb, 12 décembre 2026 : qu'on ne le rate pas). */
 .alertes__bandeaux {
   padding-top: env(safe-area-inset-top, 0px);
-  background: #e5372b;
+}
+
+/* Niveau « Info » (Seb, 12 décembre) : jaune, texte noir. */
+.alertes__bandeau.alertes__bandeau--info {
+  background: #f2dd2e;
+  color: #111;
 }
 
 .alertes__bandeau {
   display: flex;
+  background: #e5372b;
   align-items: center;
   gap: 10px;
   padding: 4px 6px 4px 16px;
@@ -228,7 +229,7 @@
 }
 
 .alertes__bandeau + .alertes__bandeau {
-  border-top: 1px solid rgb(255 255 255 / 25%);
+  border-top: 1px solid rgb(0 0 0 / 20%);
 }
 
 .alertes__bandeau svg {
@@ -251,7 +252,7 @@
   min-height: 48px;
   border: 0;
   background: none;
-  color: #fff;
+  color: inherit;
   font: inherit;
   font-size: 20px;
   cursor: pointer;
@@ -266,4 +267,99 @@
   color: #e5372b;
   font-size: 17px;
   font-weight: 800;
+}
+
+.alertes__bandeau--info button.alertes__voir.alertes__voir {
+  background: #111;
+  color: #f2dd2e;
+}
+
+.alertes__niveau-rouge {
+  color: #e5372b !important;
+  font-weight: 700 !important;
+}
+
+/* Alerte décrite avec ses mots (§2.2) : la conversation à la place du tableau. */
+.alertes__decrire h3 {
+  margin: 4px 0 8px;
+  font-size: 20px;
+}
+
+.alertes__bulle {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.alertes__bulle--moi {
+  margin-left: 28px;
+  border-bottom-right-radius: 4px;
+  background: var(--surface-2);
+}
+
+.alertes__bulle--appli {
+  margin-right: 12px;
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  background: var(--surface);
+}
+
+.alertes__bulle--appli p {
+  margin: 4px 0;
+}
+
+.alertes__bulle--appli ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.alertes__bulle--appli small {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.alertes__lien {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alertes__formule {
+  overflow-x: auto;
+  margin: 4px 0 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: #111;
+  color: #e6f2ee;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.alertes__texte {
+  width: 100%;
+  font-size: 17px;
+}
+
+.alertes__second {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
 }

@@ -5,7 +5,7 @@ import { ouvrirOnglet } from '../../app/connexions.js'
 import './alerts.css'
 
 // Canal « Bandeau appli » des Alertes (spec/modules/alertes.md §4) : un bandeau
-// rouge tout en haut de l'appli ouverte, au-dessus de l'en-tête, relu chaque minute ; ✕ le ferme pour de bon,
+// tout en haut de l'appli ouverte (rouge = « Alerte », jaune = « Info »), au-dessus de l'en-tête, relu chaque minute ; ✕ le ferme pour de bon,
 // « Voir » ouvre l'écran du thème (`link` : « onglet:sous-onglet ») et le ferme.
 const RELIRE_MS = 60000
 
@@ -50,7 +50,7 @@ export default function BandeauAlertes({ ecoleId }) {
   return (
     <div className="alertes__bandeaux" role="status">
       {bandeaux.map((b) => (
-        <div key={b.id} className="alertes__bandeau">
+        <div key={b.id} className={`alertes__bandeau${b.urgent ? '' : ' alertes__bandeau--info'}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
             <path d="M10 20a2 2 0 0 0 4 0" />

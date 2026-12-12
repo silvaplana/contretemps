@@ -40,6 +40,7 @@ Usage :
 import time
 
 from alerts.delivery import deliver, school_mail, send_due as envoyer_alertes
+from alerts.described import send_rules
 
 from comptes import Comptes
 from cours import CoursService
@@ -47,13 +48,14 @@ from db import SessionLocal
 from documents import assembly
 from documents_contretemps import AnnuaireContretemps, AssociationContretemps, MessagerieContretemps
 from ecoles import mail_ecole
+from ecoles.models import Ecole
 from eleves import Eleves
 from finances import Finances
 from finances.bank import Bank
 from finances_contretemps.adapter import prevenir_tresoriers
 from finances_contretemps.module import _client_bancaire
 from helloasso import alert_events
-from helloasso.module import add_member
+from helloasso.module import MODULE as HELLOASSO, add_member
 from helloasso.sync import Sync, sync_all
 from helloasso.verification import Checker
 from messagerie import Conversations, Messages
@@ -88,8 +90,11 @@ def run() -> None:
     # nouvel adhérent, versement, aux admins qui les ont allumées.
     pousser = Notifications().envoyer_a_compte
 
+    # Niveau déclaré par le module : Alerte (rouge) ou Info (jaune).
+    urgents = {t.key for t in HELLOASSO.alert_topics if t.urgent}
+
     def alerte(db, org_id, topic, title, body, link=None):
-        deliver(db, org_id, topic, title, body, school_mail, pousser, link=link)
+        deliver(db, org_id, topic, title, body, school_mail, pousser, link=link, urgent=topic in urgents)
 
     helloasso.on_new.append(lambda db, org_id, new: alert_events.send(alerte, db, org_id, alert_events.new_member_events(new)))
     helloasso.on_payments.append(
@@ -126,6 +131,14 @@ def run() -> None:
                 print(f"Relance AG en échec : {erreur}")
             try:
                 alertes = envoyer_alertes(db, school_mail, notifications.envoyer_a_compte)
+                # Alertes décrites (spec/modules/alertes.md §2.2) : formule rejouée une fois par jour.
+                alertes += send_rules(
+                    db,
+                    lambda d, org, topic, title, body, urgent: deliver(
+                        d, org, topic, title, body, school_mail, notifications.envoyer_a_compte, urgent=urgent
+                    ),
+                    lambda d, org: getattr(d.get(Ecole, org), "code_postal", None),
+                )
                 if alertes:
                     print(f"Alertes : {alertes} alerte(s) envoyée(s).")
             except Exception as erreur:  # noqa: BLE001 (la boucle continue)
