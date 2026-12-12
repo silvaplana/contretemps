@@ -7,7 +7,7 @@ sont pas en base : ils sont déclarés dans le code (`Module.alert_topics`)."""
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from db import Base
@@ -38,6 +38,8 @@ class AlertReminder(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    # « Alerte » (rouge) ou « Info » (jaune), choisi à l'ajout (§2.1).
+    urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # UTC, sans fuseau
     created_by: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -56,5 +58,7 @@ class AlertNotice(Base):
     text: Mapped[str] = mapped_column(String(300), nullable=False)
     # L'écran que « Voir » ouvre, ex. « admin:helloasso-impayes » (onglet:sous-onglet).
     link: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # Bandeau rouge (« Alerte ») ou jaune (« Info »).
+    urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

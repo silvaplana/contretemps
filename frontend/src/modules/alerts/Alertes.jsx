@@ -119,7 +119,13 @@ export default function Alertes({ ecoleId }) {
   async function ajouter(nouvelle) {
     setErreur(null)
     try {
-      const { id } = await api.ajouter(ecoleId, nouvelle.title, `${nouvelle.date}T${nouvelle.heure}`, nouvelle.channels)
+      const { id } = await api.ajouter(
+        ecoleId,
+        nouvelle.title,
+        `${nouvelle.date}T${nouvelle.heure}`,
+        nouvelle.channels,
+        nouvelle.urgent,
+      )
       setFeuille(null)
       await recharger()
       montrerToast(`Alerte ajoutée : ${nouvelle.title.trim()}`, async () => {
@@ -182,6 +188,7 @@ export default function Alertes({ ecoleId }) {
                       <td>
                         {t.label}
                         {t.reminder && <small>{quand(t.reminder.due_at)}</small>}
+                        {t.urgent && <small className="alertes__niveau-rouge">Alerte</small>}
                       </td>
                       {admins.map((a) => {
                         const liste = canaux(t.key, a.id)
@@ -213,7 +220,7 @@ export default function Alertes({ ecoleId }) {
           <button
             type="button"
             className="alertes__plus"
-            onClick={() => setFeuille({ nouvelle: { title: '', date: demain(), heure: '09:00', channels: ['app', 'push'] } })}
+            onClick={() => setFeuille({ nouvelle: { title: '', date: demain(), heure: '09:00', channels: ['app', 'push'], urgent: false } })}
           >
             + Ajouter une alerte
           </button>
@@ -346,6 +353,23 @@ function NouvelleAlerte({ valeur, moi, onChange, onAjouter }) {
             <input type="time" value={valeur.heure} onChange={changer('heure')} />
           </label>
         </div>
+      </div>
+      {/* Deux niveaux (Seb, 12 décembre) : Info = bandeau jaune, Alerte = rouge. */}
+      <div className="alertes__niveaux" role="group" aria-label="Niveau">
+        {[
+          [false, 'Info'],
+          [true, 'Alerte'],
+        ].map(([urgent, libelle]) => (
+          <button
+            key={libelle}
+            type="button"
+            aria-pressed={valeur.urgent === urgent}
+            className={`alertes__niveau${urgent ? ' alertes__niveau--rouge' : ''}`}
+            onClick={() => onChange({ ...valeur, urgent })}
+          >
+            {libelle}
+          </button>
+        ))}
       </div>
       <Touches allumees={valeur.channels} sansPush={moi ? !moi.push : false} onToucher={basculer} />
       <button type="button" className="alertes__ajouter" disabled={!pret} onClick={onAjouter}>

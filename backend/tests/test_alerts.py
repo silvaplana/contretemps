@@ -161,3 +161,23 @@ def test_un_canal_en_echec_n_empeche_pas_les_autres(db_session, ecole):
     assert delivery.send_due(db_session, lambda *a: None, panne, now=datetime(2026, 12, 16)) == 1
     assert [n.text for n in delivery.notices(db_session, org, ecole["owner"].id)] == ["AG · 15 déc. 18 h 30"]
     assert alerts.get_reminder(db_session, r.id).sent_at is not None
+
+
+def test_niveau_alerte_ou_info(client, db_session, ecole):
+    """Deux niveaux (Seb, 12 décembre) : « Alerte » = bandeau rouge, « Info » =
+    jaune ; choisi à l'ajout, Info par défaut (spec/modules/alertes.md §2.1, §4)."""
+    from datetime import datetime
+    from alerts import delivery
+
+    h = entetes_session(ecole["owner"])
+    for titre, urgent in (("Payer l'URSSAF", True), ("Photos du gala", None)):
+        corps = {"title": titre, "due_at": "2026-12-15T09:00", "channels": ["app"]}
+        if urgent is not None:
+            corps["urgent"] = urgent
+        assert client.post(_url(ecole, "/reminders"), headers=h, json=corps).status_code == 201
+    lignes = {t["label"]: t["urgent"] for t in client.get(_url(ecole), headers=h).json()["topics"]}
+    assert lignes["Payer l'URSSAF"] is True and lignes["Photos du gala"] is False
+
+    delivery.send_due(db_session, lambda *a: None, lambda *a: None, now=datetime(2026, 12, 16))
+    bandeaux = client.get(_url(ecole, "/notices"), headers=h).json()
+    assert [(b["text"].split(" · ")[0], b["urgent"]) for b in bandeaux] == [("Payer l'URSSAF", True), ("Photos du gala", False)]

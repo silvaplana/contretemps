@@ -1562,6 +1562,8 @@ def test_alertes_nouvel_adherent_impaye_regularise_versement(client, db_session,
     assert synchroniser("Authorized", "CashedOut")[3:] == [
         "Suivi d’impayé : Léa Martin · a régularisé sur HelloAsso (45,00 €)"
     ]
+    # Impayé et Suivi d'impayé sont des « Alerte » (bandeau rouge), les autres des « Info ».
+    assert [n.urgent for n in delivery.notices(db_session, ecole.id, admin.id)] == [False, True, False, True]
 
 
 def test_alerte_suivi_d_impaye_quand_l_adherent_repond(client, db_session, ecole, campagnes, monkeypatch):

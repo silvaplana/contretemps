@@ -86,8 +86,9 @@ MODULE = Module(
     ],
     # Admin › École › Alertes (spec/modules/alertes.md §3).
     alert_topics=(
-        AlertTopic("helloasso.unpaid", "Impayé", "Un versement HelloAsso est refusé."),
-        AlertTopic("helloasso.unpaid_follow_up", "Suivi d’impayé", "L’adhérent répond à la relance ou régularise."),
+        AlertTopic("helloasso.unpaid", "Impayé", "Un versement HelloAsso est refusé.", urgent=True),
+        AlertTopic("helloasso.unpaid_follow_up", "Suivi d’impayé", "L’adhérent répond à la relance ou régularise.",
+                   urgent=True),
         AlertTopic("helloasso.new_member", "Nouvel adhérent", "Une inscription arrive par HelloAsso."),
         AlertTopic("helloasso.payout", "Versement HelloAsso vers le compte",
                    "HelloAsso verse l’argent des adhésions sur le compte."),

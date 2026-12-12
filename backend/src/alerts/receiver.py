@@ -27,6 +27,7 @@ class ReminderIn(BaseModel):
     title: str = Field(max_length=200)
     due_at: datetime  # heure de Paris, sans fuseau
     channels: list[str] = []
+    urgent: bool = False  # « Alerte » (rouge) ; sinon « Info » (jaune)
 
 
 def _manages_all(caller: Compte | None) -> bool:
@@ -82,7 +83,7 @@ class AlertsReceiver:
         rbac.require_admin(caller, ecole_id)
         try:
             r = alerts.add_reminder(db, ecole_id, data.title, data.due_at.replace(tzinfo=None),
-                                    caller.id if caller is not None else None, data.channels)
+                                    caller.id if caller is not None else None, data.channels, data.urgent)
         except alerts.AlertError as err:
             raise HTTPException(status_code=422, detail=str(err)) from err
         return {"key": f"{alerts.REMINDER}{r.id}", "id": r.id}
@@ -100,7 +101,7 @@ class AlertsReceiver:
         rbac.require_admin(caller, ecole_id)
         if caller is None:
             return []
-        return [{"id": n.id, "text": n.text, "link": n.link} for n in delivery.notices(db, ecole_id, caller.id)]
+        return [{"id": n.id, "text": n.text, "link": n.link, "urgent": n.urgent} for n in delivery.notices(db, ecole_id, caller.id)]
 
     def seen(self, ecole_id: int, notice_id: int, db: Session = Depends(get_db),
              caller: Compte = Depends(rbac.compte_appelant)):

@@ -213,11 +213,17 @@
    haut, au-dessus de l'en-tête (Seb, 12 décembre 2026 : qu'on ne le rate pas). */
 .alertes__bandeaux {
   padding-top: env(safe-area-inset-top, 0px);
-  background: #e5372b;
+}
+
+/* Niveau « Info » (Seb, 12 décembre) : jaune, texte noir. */
+.alertes__bandeau.alertes__bandeau--info {
+  background: #f2dd2e;
+  color: #111;
 }
 
 .alertes__bandeau {
   display: flex;
+  background: #e5372b;
   align-items: center;
   gap: 10px;
   padding: 4px 6px 4px 16px;
@@ -228,7 +234,7 @@
 }
 
 .alertes__bandeau + .alertes__bandeau {
-  border-top: 1px solid rgb(255 255 255 / 25%);
+  border-top: 1px solid rgb(0 0 0 / 20%);
 }
 
 .alertes__bandeau svg {
@@ -251,7 +257,7 @@
   min-height: 48px;
   border: 0;
   background: none;
-  color: #fff;
+  color: inherit;
   font: inherit;
   font-size: 20px;
   cursor: pointer;
@@ -266,4 +272,45 @@
   color: #e5372b;
   font-size: 17px;
   font-weight: 800;
+}
+
+.alertes__bandeau--info button.alertes__voir.alertes__voir {
+  background: #111;
+  color: #f2dd2e;
+}
+
+.alertes__niveau-rouge {
+  color: #e5372b !important;
+  font-weight: 700 !important;
+}
+
+.alertes__niveaux {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.alertes__niveau {
+  min-height: 48px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alertes__niveau[aria-pressed='true'] {
+  border-color: #f2dd2e;
+  background: #f2dd2e;
+  color: #111;
+}
+
+.alertes__niveau--rouge[aria-pressed='true'] {
+  border-color: #e5372b;
+  background: #e5372b;
+  color: #fff;
 }
