@@ -20,8 +20,8 @@ export const tableau = (ecoleId) => requete(base(ecoleId))
 export const choisir = (ecoleId, topic, accountId, channels) =>
   requete(`${base(ecoleId)}/choices`, json('PUT', { topic, account_id: accountId, channels }))
 // `dueAt` : « 2026-12-15T09:00 », heure de Paris.
-export const ajouter = (ecoleId, title, dueAt, channels) =>
-  requete(`${base(ecoleId)}/reminders`, json('POST', { title, due_at: dueAt, channels }))
+export const ajouter = (ecoleId, title, dueAt, channels, urgent) =>
+  requete(`${base(ecoleId)}/reminders`, json('POST', { title, due_at: dueAt, channels, urgent }))
 export const supprimer = (ecoleId, id) => requete(`${base(ecoleId)}/reminders/${id}`, { method: 'DELETE' })
 // Canal « Appli » (§4) : mes bandeaux, jusqu'à ce que je les ferme.
 export const bandeaux = (ecoleId) => requete(`${base(ecoleId)}/notices`)

@@ -38,7 +38,8 @@ comme les autres. Visible de tous les administrateurs de l'école.
 
 Sous le tableau. Feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
 comment être prévenu. » ; **Quoi** (texte), **Jour**, **Heure** (heure de Paris, 9 h 00 par défaut,
-jour = demain), les trois touches (Bandeau appli et Notification allumées par défaut), bouton **Ajouter**.
+jour = demain), le **niveau** **Info** (jaune, par défaut) ou **Alerte** (rouge), les trois touches
+(Bandeau appli et Notification allumées par défaut), bouton **Ajouter**.
 
 L'alerte devient une **ligne du tableau**, publique pour tous les administrateurs (Seb, 8 décembre),
 avec « 15 déc. 9 h » sous son nom. Celui qui l'ajoute a ses alertes choisies ; les autres partent de
@@ -48,17 +49,19 @@ l'alerte** (Annuler 10 s). Une alerte passée reste dans le tableau jusqu'à ce 
 ## 3. Thèmes
 
 Un module déclare ses thèmes (`alert_topics` de son `Module`, spec/core.md §9 bis) : une clé, un nom,
-une phrase « quand ». Le tableau montre les thèmes des modules allumés, dans l'ordre des modules,
+une phrase « quand », et son **niveau** : **Alerte** (bandeau rouge, « Alerte » en rouge sous le nom
+dans le tableau) ou **Info** (bandeau jaune) ; Seb, 12 décembre 2026 : deux niveaux bien distincts.
+Le tableau montre les thèmes des modules allumés, dans l'ordre des modules,
 puis les alertes ajoutées (§2.1) par date.
 
 HelloAsso (spec/modules/helloasso.md) :
 
-| Clé | Thème | Quand |
-| --- | --- | --- |
-| `helloasso.unpaid` | Impayé | Un versement HelloAsso est refusé. |
-| `helloasso.unpaid_follow_up` | Suivi d'impayé | L'adhérent répond à la relance ou régularise. |
-| `helloasso.new_member` | Nouvel adhérent | Une inscription arrive par HelloAsso. |
-| `helloasso.payout` | Versement HelloAsso vers le compte | HelloAsso verse l'argent des adhésions sur le compte. |
+| Clé | Thème | Quand | Niveau |
+| --- | --- | --- | --- |
+| `helloasso.unpaid` | Impayé | Un versement HelloAsso est refusé. | Alerte |
+| `helloasso.unpaid_follow_up` | Suivi d'impayé | L'adhérent répond à la relance ou régularise. | Alerte |
+| `helloasso.new_member` | Nouvel adhérent | Une inscription arrive par HelloAsso. | Info |
+| `helloasso.payout` | Versement HelloAsso vers le compte | HelloAsso verse l'argent des adhésions sur le compte. | Info |
 
 Branchés le 10 décembre 2026 (étape 3), vus par la synchronisation HelloAsso (toutes les 5 minutes,
 saison en cours ; jamais à la première lecture d'une adhésion, pour ne pas tout annoncer d'un coup) :
@@ -78,7 +81,7 @@ branche les mêmes thèmes sur sa synchronisation.
 ## 4. Envoi
 
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
-- **Bandeau appli** : un bandeau **rouge, tout en haut de l'appli ouverte, au-dessus de l'en-tête** (cloche,
+- **Bandeau appli** : un bandeau **rouge (Alerte) ou jaune (Info), tout en haut de l'appli ouverte, au-dessus de l'en-tête** (cloche,
   texte blanc ; Seb, 12 décembre 2026, maquette https://claude.ai/artifact/6A5UVEysB2psPGpCHcoosC),
   quel que soit l'onglet (« Texte · 15 déc. 9 h »), plusieurs empilés,
   relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
@@ -93,8 +96,8 @@ branche les mêmes thèmes sur sa synchronisation.
 
 - `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
   rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
-- `alert_reminders` : organisation, texte, échéance (UTC), auteur, envoyée le.
-- `alert_notices` : les bandeaux du canal Bandeau appli (organisation, compte, texte, écran de « Voir »
+- `alert_reminders` : organisation, texte, niveau (`urgent`), échéance (UTC), auteur, envoyée le.
+- `alert_notices` : les bandeaux du canal Bandeau appli (organisation, compte, texte, niveau (`urgent`), écran de « Voir »
   `onglet:sous-onglet`, fermé le).
 
 ## 6. Étapes
@@ -105,3 +108,5 @@ branche les mêmes thèmes sur sa synchronisation.
    (#507, en ligne le 10 décembre).
 3. **Les quatre thèmes HelloAsso** branchés sur leurs événements (§3) (#508, en ligne le 10 décembre).
 4. **« Voir »** sur le bandeau (§4).
+5. **Bandeau rouge tout en haut**, au-dessus de l'en-tête (#510, en ligne le 12 décembre), puis **deux
+   niveaux** Alerte (rouge) / Info (jaune).

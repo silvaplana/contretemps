@@ -44,6 +44,8 @@ class AlertTopic:
     key: str
     label: str
     when: str
+    # Niveau : True = « Alerte » (bandeau rouge), False = « Info » (jaune) ; Seb, 12 décembre 2026.
+    urgent: bool = False
 
 
 @dataclass(frozen=True)

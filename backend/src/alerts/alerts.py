@@ -43,10 +43,10 @@ def reminders(db: Session, org_id: int) -> list[AlertReminder]:
 
 def topics(db: Session, org_id: int, declared: list[AlertTopic]) -> list[dict]:
     """Les lignes du tableau : thèmes des modules allumés, puis alertes ajoutées par date."""
-    rows = [{"key": t.key, "label": t.label, "when": t.when} for t in declared]
+    rows = [{"key": t.key, "label": t.label, "when": t.when, "urgent": t.urgent} for t in declared]
     for r in reminders(db, org_id):
         rows.append({
-            "key": f"{REMINDER}{r.id}", "label": r.title, "when": "",
+            "key": f"{REMINDER}{r.id}", "label": r.title, "when": "", "urgent": r.urgent,
             "reminder": {"id": r.id, "due_at": to_paris(r.due_at).isoformat(timespec="minutes"), "created_by": r.created_by},
         })
     return rows
@@ -78,12 +78,14 @@ def set_channels(db: Session, org_id: int, account_id: int, topic: str, channels
 
 
 def add_reminder(
-    db: Session, org_id: int, title: str, due_local: datetime, author_id: int | None, channels: list[str]
+    db: Session, org_id: int, title: str, due_local: datetime, author_id: int | None, channels: list[str],
+    urgent: bool = False,
 ) -> AlertReminder:
     title = title.strip()
     if not title:
         raise AlertError("Écrivez de quoi prévenir.")
-    reminder = AlertReminder(org_id=org_id, title=title[:200], due_at=to_utc(due_local), created_by=author_id)
+    reminder = AlertReminder(org_id=org_id, title=title[:200], due_at=to_utc(due_local), created_by=author_id,
+                             urgent=urgent)
     db.add(reminder)
     db.flush()
     if author_id is not None:

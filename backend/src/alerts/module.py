@@ -14,9 +14,13 @@ def mount(app, core) -> None:
     # thème, titre, détail, link=écran de « Voir ») prévient les administrateurs
     # qui l'ont allumé.
     push = core.notifications_client.envoyer_a_compte
-    core.alert = lambda db, org_id, topic, title, body, link=None: deliver(
-        db, org_id, topic, title, body, school_mail, push, link=link
-    )
+
+    def alert(db, org_id, topic, title, body, link=None):
+        # Le niveau (Alerte / Info) est celui que le module a déclaré pour ce thème.
+        urgent = any(t.urgent for m in core.modules for t in m.alert_topics if t.key == topic)
+        return deliver(db, org_id, topic, title, body, school_mail, push, link=link, urgent=urgent)
+
+    core.alert = alert
 
 
 MODULE = Module(key="alerts", label="Alertes", mount=mount, guide=guide_file(__file__), technical=True)
