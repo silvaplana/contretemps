@@ -5,9 +5,9 @@ import './alerts.css'
 
 // Admin › École › Alertes (spec/modules/alertes.md §2, maquette
 // https://claude.ai/artifact/DYCRiLH4qrjN1NrzNPEDaV) : un thème par ligne,
-// un administrateur par colonne ; la case ouvre Mail / Appli / Externe.
+// un administrateur par colonne ; la case ouvre Mail / Bandeau appli / Notification.
 const CANAUX = ['mail', 'app', 'push']
-const LIBELLE = { mail: 'Mail', app: 'Appli', push: 'Externe' }
+const LIBELLE = { mail: 'Mail', app: 'Bandeau appli', push: 'Notification' }
 const ANNULER_MS = 10000
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -164,7 +164,7 @@ export default function Alertes({ ecoleId }) {
       {ouvert && (
         <>
           {erreur && <p className="admin-panel__erreur">{erreur}</p>}
-          <p className="alertes__aide">Touchez une case pour choisir : mail, appli, externe.</p>
+          <p className="alertes__aide">Touchez une case pour choisir : mail, bandeau appli, notification.</p>
           {donnees && (
             <div className="alertes__grille">
               <table>
@@ -187,19 +187,19 @@ export default function Alertes({ ecoleId }) {
                         const liste = canaux(t.key, a.id)
                         return (
                           <td key={a.id}>
+                            {/* Les mêmes pastilles que la colonne Groupes d'Administrateurs (Seb, 10/12). */}
                             <button
                               type="button"
-                              className={`alertes__case${liste.length ? '' : ' alertes__case--vide'}`}
+                              className="admin-groupes__case alertes__case"
                               aria-label={`${t.label}, ${a.first_name} ${a.last_name}`}
                               onClick={() => setFeuille({ topic: t.key, adminId: a.id })}
                             >
-                              {liste.length
-                                ? CANAUX.map((c) => (
-                                    <span key={c} className={liste.includes(c) ? 'is-on' : ''}>
-                                      <Dessin canal={c} />
-                                    </span>
-                                  ))
-                                : '—'}
+                              {CANAUX.filter((c) => liste.includes(c)).map((c) => (
+                                <span key={c} className="admin-groupes__pastille">
+                                  {LIBELLE[c]}
+                                </span>
+                              ))}
+                              {!liste.length && <span className="admin-groupes__choisir">Choisir…</span>}
                             </button>
                           </td>
                         )
