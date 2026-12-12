@@ -99,47 +99,42 @@
   font-size: 17px;
 }
 
-.alertes__touches {
+/* Coches (Seb, 12 décembre) : une ligne par canal, touche ≥ 48 px. */
+.alertes__coches {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  margin-top: 6px;
 }
 
-.alertes__touche {
+.alertes__coches--ligne {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.alertes__coche {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 76px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
+  gap: 12px;
+  min-height: 48px;
   font-size: 17px;
   cursor: pointer;
 }
 
-.alertes__touche svg {
-  width: 26px;
-  height: 26px;
+.alertes__coche input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
-.alertes__touche.is-on {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 700;
+.alertes__coche input:disabled + span {
+  color: var(--text-muted);
 }
 
-.alertes__touche:disabled {
-  cursor: default;
-}
-
-.alertes__touche.is-sans-push {
-  border-style: dashed;
-  opacity: 0.4;
+.alertes__coche small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 15px;
 }
 
 .alertes__note {
@@ -282,35 +277,4 @@
 .alertes__niveau-rouge {
   color: #e5372b !important;
   font-weight: 700 !important;
-}
-
-.alertes__niveaux {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.alertes__niveau {
-  min-height: 48px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.alertes__niveau[aria-pressed='true'] {
-  border-color: #f2dd2e;
-  background: #f2dd2e;
-  color: #111;
-}
-
-.alertes__niveau--rouge[aria-pressed='true'] {
-  border-color: #e5372b;
-  background: #e5372b;
-  color: #fff;
 }

@@ -1,7 +1,7 @@
 # Alertes
 
 - Admin › École › Alertes (section sous Administrateurs) : tableau, un thème par ligne, un administrateur par colonne (prénom).
-- Une case : pastilles Mail / Bandeau appli / Notification allumées, sinon « Choisir… » ; touchée, elle ouvre Mail / Bandeau appli / Notification ; chaque touche allume ou éteint. Annuler 10 s.
+- Une case : pastilles Mail / Bandeau appli / Notification allumées, sinon « Choisir… » ; touchée, elle ouvre trois coches Mail / Bandeau appli / Notification ; chaque coche allume ou éteint. Annuler 10 s.
 - Mail = mail de la fiche ; Bandeau appli = bandeau jaune dans l'appli ouverte ; Notification = notification du téléphone, même appli fermée (ex-« Appli » et ex-« Externe », Seb 12/12).
 - Notification impossible tant que la personne n'a pas activé les notifications (Profil).
 - Chacun règle sa colonne ; l'administrateur principal règle toutes les colonnes.

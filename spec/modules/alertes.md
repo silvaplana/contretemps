@@ -26,10 +26,11 @@ comme les autres. Visible de tous les administrateurs de l'école.
 - Chaque case montre une pastille grise par alerte allumée (« Mail », « Bandeau appli », « Notification »), ou
   « Choisir… » quand rien n'est allumé : les mêmes pastilles que la colonne Groupes d'Administrateurs
   (Seb, 10 décembre 2026 : pas de cases encadrées). La toucher ouvre en bas de l'écran « Thème · Prénom Nom », la phrase du thème,
-  et trois grosses touches **Mail / Bandeau appli / Notification** qui s'allument et s'éteignent. Toucher à côté
+  et trois **coches** **Mail / Bandeau appli / Notification** (Seb, 12 décembre : de simples coches, pas
+  de grosses touches ; pas de SMS, qui serait payant). Toucher à côté
   referme. Chaque changement est enregistré tout de suite, avec **Annuler** pendant 10 s.
-- **Notification** est en pointillés et ne s'allume pas quand la personne n'a activé les notifications sur
-  aucun de ses appareils (« Prénom n'a pas activé les notifications sur son téléphone. »).
+- La coche **Notification** est grisée, avec « pas activée sur son téléphone » dessous, quand la personne
+  n'a activé les notifications sur aucun de ses appareils.
 - Qui règle quoi : chaque administrateur règle **sa colonne** ; l'**administrateur principal** (et le
   Super User) règle **toutes les colonnes**. Les autres cases s'ouvrent en lecture seule.
 - Un nouvel administrateur n'a rien d'allumé.
@@ -38,7 +39,7 @@ comme les autres. Visible de tous les administrateurs de l'école.
 
 Sous le tableau. Feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
 comment être prévenu. » ; **Quoi** (texte), **Jour**, **Heure** (heure de Paris, 9 h 00 par défaut,
-jour = demain), le **niveau** **Info** (jaune, par défaut) ou **Alerte** (rouge), les trois touches
+jour = demain), le **niveau** **Info** (jaune, par défaut) ou **Alerte** (rouge) en deux ronds à cocher, les trois coches
 (Bandeau appli et Notification allumées par défaut), bouton **Ajouter**.
 
 L'alerte devient une **ligne du tableau**, publique pour tous les administrateurs (Seb, 8 décembre),

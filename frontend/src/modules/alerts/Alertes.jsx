@@ -11,30 +11,6 @@ const LIBELLE = { mail: 'Mail', app: 'Bandeau appli', push: 'Notification' }
 const ANNULER_MS = 10000
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
-function Dessin({ canal }) {
-  const props = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, 'aria-hidden': true }
-  if (canal === 'mail')
-    return (
-      <svg {...props}>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="M3 7l9 6 9-6" />
-      </svg>
-    )
-  if (canal === 'app')
-    return (
-      <svg {...props}>
-        <path d="M6 16V11a6 6 0 0112 0v5l2 2H4z" />
-        <path d="M10 21h4" />
-      </svg>
-    )
-  return (
-    <svg {...props}>
-      <rect x="7" y="2" width="10" height="20" rx="2" />
-      <path d="M11 18h2" />
-    </svg>
-  )
-}
-
 // Prénom seul ; « Prénom N. » quand deux administrateurs ont le même prénom.
 function nomCourt(admin, admins) {
   const memes = admins.filter((a) => a.first_name === admin.first_name).length > 1
@@ -238,9 +214,7 @@ export default function Alertes({ ecoleId }) {
                 onToucher={(c) => basculer(caseOuverte.theme.key, caseOuverte.admin, c)}
               />
               <p className="alertes__note">
-                {!caseOuverte.admin.push
-                  ? `${caseOuverte.admin.first_name} n’a pas activé les notifications sur son téléphone.`
-                  : !peutRegler(caseOuverte.admin.id)
+                {!peutRegler(caseOuverte.admin.id)
                     ? `Seul ${caseOuverte.admin.first_name} ou l’administrateur principal règle cette case.`
                     : ''}
               </p>
@@ -303,23 +277,25 @@ function Feuille({ onClose, children }) {
   )
 }
 
+// De simples coches (Seb, 12 décembre : pas de grosses touches).
 function Touches({ allumees, sansPush, lectureSeule, onToucher }) {
   return (
-    <div className="alertes__touches">
+    <div className="alertes__coches">
       {CANAUX.map((c) => {
-        const bloquee = lectureSeule || (c === 'push' && sansPush)
+        const sansNotif = c === 'push' && sansPush
         return (
-          <button
-            key={c}
-            type="button"
-            className={`alertes__touche${allumees.includes(c) ? ' is-on' : ''}${c === 'push' && sansPush ? ' is-sans-push' : ''}`}
-            aria-pressed={allumees.includes(c)}
-            disabled={bloquee}
-            onClick={() => onToucher(c)}
-          >
-            <Dessin canal={c} />
-            {LIBELLE[c]}
-          </button>
+          <label key={c} className="alertes__coche">
+            <input
+              type="checkbox"
+              checked={allumees.includes(c)}
+              disabled={lectureSeule || sansNotif}
+              onChange={() => onToucher(c)}
+            />
+            <span>
+              {LIBELLE[c]}
+              {sansNotif && <small>pas activée sur son téléphone</small>}
+            </span>
+          </label>
         )
       })}
     </div>
@@ -355,20 +331,20 @@ function NouvelleAlerte({ valeur, moi, onChange, onAjouter }) {
         </div>
       </div>
       {/* Deux niveaux (Seb, 12 décembre) : Info = bandeau jaune, Alerte = rouge. */}
-      <div className="alertes__niveaux" role="group" aria-label="Niveau">
+      <div className="alertes__coches alertes__coches--ligne" role="radiogroup" aria-label="Niveau">
         {[
-          [false, 'Info'],
-          [true, 'Alerte'],
+          [false, 'Info (jaune)'],
+          [true, 'Alerte (rouge)'],
         ].map(([urgent, libelle]) => (
-          <button
-            key={libelle}
-            type="button"
-            aria-pressed={valeur.urgent === urgent}
-            className={`alertes__niveau${urgent ? ' alertes__niveau--rouge' : ''}`}
-            onClick={() => onChange({ ...valeur, urgent })}
-          >
-            {libelle}
-          </button>
+          <label key={libelle} className="alertes__coche">
+            <input
+              type="radio"
+              name="niveau"
+              checked={valeur.urgent === urgent}
+              onChange={() => onChange({ ...valeur, urgent })}
+            />
+            <span>{libelle}</span>
+          </label>
         ))}
       </div>
       <Touches allumees={valeur.channels} sansPush={moi ? !moi.push : false} onToucher={basculer} />
