@@ -4,8 +4,8 @@ import * as sessionApi from '../../api/session.js'
 import { ouvrirOnglet } from '../../app/connexions.js'
 import './alerts.css'
 
-// Canal « Appli » des Alertes (spec/modules/alertes.md §4) : un bandeau en
-// haut de l'appli ouverte, relu chaque minute ; ✕ le ferme pour de bon,
+// Canal « Bandeau appli » des Alertes (spec/modules/alertes.md §4) : un bandeau
+// rouge tout en haut de l'appli ouverte, au-dessus de l'en-tête, relu chaque minute ; ✕ le ferme pour de bon,
 // « Voir » ouvre l'écran du thème (`link` : « onglet:sous-onglet ») et le ferme.
 const RELIRE_MS = 60000
 
@@ -51,6 +51,10 @@ export default function BandeauAlertes({ ecoleId }) {
     <div className="alertes__bandeaux" role="status">
       {bandeaux.map((b) => (
         <div key={b.id} className="alertes__bandeau">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+            <path d="M10 20a2 2 0 0 0 4 0" />
+          </svg>
           <span>{b.text}</span>
           {b.link && (
             <button type="button" className="alertes__voir" onClick={() => voir(b)}>

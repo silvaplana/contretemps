@@ -209,22 +209,36 @@
   opacity: 0.4;
 }
 
-/* Bandeaux du canal « Appli » (BandeauAlertes.jsx), en haut de l'appli. */
+/* Bandeaux du canal « Bandeau appli » (BandeauAlertes.jsx) : rouge, tout en
+   haut, au-dessus de l'en-tête (Seb, 12 décembre 2026 : qu'on ne le rate pas). */
 .alertes__bandeaux {
-  display: grid;
-  gap: 8px;
-  margin: 8px 16px 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #e5372b;
 }
 
 .alertes__bandeau {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 14px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--text);
+  gap: 10px;
+  padding: 4px 6px 4px 16px;
+  color: #fff;
   font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.alertes__bandeau + .alertes__bandeau {
+  border-top: 1px solid rgb(255 255 255 / 25%);
+}
+
+.alertes__bandeau svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .alertes__bandeau span {
@@ -232,20 +246,24 @@
 }
 
 .alertes__bandeau button {
+  flex: none;
   min-width: 48px;
   min-height: 48px;
   border: 0;
   background: none;
-  color: var(--text-muted);
+  color: #fff;
   font: inherit;
+  font-size: 20px;
   cursor: pointer;
 }
 
 .alertes__bandeau button.alertes__voir {
   min-width: 0;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 700;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #e5372b;
+  font-size: 17px;
+  font-weight: 800;
 }

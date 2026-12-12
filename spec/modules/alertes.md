@@ -78,7 +78,9 @@ branche les mêmes thèmes sur sa synchronisation.
 ## 4. Envoi
 
 - **Mail** : au mail de la fiche de l'administrateur, au nom de l'école ; objet = « Thème : détail ».
-- **Bandeau appli** : un bandeau en haut de l'appli ouverte, quel que soit l'onglet (« Texte · 15 déc. 9 h »),
+- **Bandeau appli** : un bandeau **rouge, tout en haut de l'appli ouverte, au-dessus de l'en-tête** (cloche,
+  texte blanc ; Seb, 12 décembre 2026, maquette https://claude.ai/artifact/6A5UVEysB2psPGpCHcoosC),
+  quel que soit l'onglet (« Texte · 15 déc. 9 h »), plusieurs empilés,
   relu chaque minute et au retour dans l'appli ; ✕ le ferme pour de bon. **Voir** (ouvre l'écran
   concerné, et ferme le bandeau) : Impayé et Suivi d'impayé → Admin › À encaisser ; Nouvel adhérent →
   Admin › Élèves ; pas de « Voir » pour un versement ni pour une alerte ajoutée.

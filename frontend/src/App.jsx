@@ -1249,6 +1249,12 @@ function App() {
   return (
     <div className={lectureSeule ? 'app app--lecture-seule' : 'app'}>
       <BandeauMiseAJour />
+      {/* Bandeaux des modules allumés, pour les admins, tout en haut, au-dessus
+          de l'en-tête (Alertes, spec/modules/alertes.md §4 ; Seb, 12 décembre). */}
+      {isAdmin(activeUser) &&
+        MODULES.filter((m) => m.banner && !modules.some((x) => x.key === m.key && !x.enabled)).map(
+          ({ key, banner: Bandeau }) => <Bandeau key={`${key}-${activeUser.id}`} ecoleId={ecole.id} />,
+        )}
       <Header
         mode={headerMode}
         title={headerTitle}
@@ -1314,12 +1320,6 @@ function App() {
       {/* Notifications jamais encore acceptées ni refusées sur cet appareil :
           bandeau "Activer" (voir BandeauNotifications.jsx). */}
       <BandeauNotifications key={activeUser.id} compteId={activeUser.id} />
-
-      {/* Bandeaux des modules allumés, pour les admins (Alertes, spec/modules/alertes.md §4). */}
-      {isAdmin(activeUser) &&
-        MODULES.filter((m) => m.banner && !modules.some((x) => x.key === m.key && !x.enabled)).map(
-          ({ key, banner: Bandeau }) => <Bandeau key={`${key}-${activeUser.id}`} ecoleId={ecole.id} />,
-        )}
 
       <main className="app__content">
         {activeTab === 'admin' && isAdmin(activeUser) && (
