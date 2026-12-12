@@ -35,9 +35,10 @@ comme les autres. Visible de tous les administrateurs de l'école.
   Super User) règle **toutes les colonnes**. Les autres cases s'ouvrent en lecture seule.
 - Un nouvel administrateur n'a rien d'allumé.
 
-### 2.1 « + Ajouter une alerte »
+### 2.1 Une seule fois, à un jour et une heure
 
-Sous le tableau. Feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
+« + Ajouter une alerte » ouvre d'abord la description (§2.2) ; le lien **« Ou une seule fois, à un jour
+et une heure »** ouvre la feuille « Nouvelle alerte » : « Tous les administrateurs la voient ; chacun choisit
 comment être prévenu. » ; **Quoi** (texte), **Jour**, **Heure** (heure de Paris, 9 h 00 par défaut,
 jour = demain), le **niveau** **Info** (jaune, par défaut) ou **Alerte** (rouge) en deux ronds à cocher, les trois coches
 (Bandeau appli et Notification allumées par défaut), bouton **Ajouter**.
@@ -46,6 +47,34 @@ L'alerte devient une **ligne du tableau**, publique pour tous les administrateur
 avec « 15 déc. 9 h » sous son nom. Celui qui l'ajoute a ses alertes choisies ; les autres partent de
 rien et allument leur case comme pour un thème. Une case de cette ligne ouvre aussi **Supprimer
 l'alerte** (Annuler 10 s). Une alerte passée reste dans le tableau jusqu'à ce qu'on la supprime.
+
+### 2.2 Alerte décrite avec ses mots
+
+Seb, 12 décembre 2026, maquette validée https://claude.ai/artifact/MNVVDq25b34SBzkz44yHS6, sur le
+modèle des consignes du Prévisionnel. **« + Ajouter une alerte »** remplace le tableau par « Nouvelle
+alerte » (← Alertes pour revenir) :
+
+1. Un champ « Décrivez quand prévenir, et de quoi. » (exemples dessous), bouton **Envoyer**.
+2. L'appli répond **« J'ai compris : … »** (jour, heure de Paris, zone…), les deux prochaines dates
+   (« Prochaine : samedi 6 février 2027, 9 h · Dans 2 semaines : Vacances d'hiver »), et **« Coût de
+   cette demande : 0,011 € »**. « Voir la formule » montre le Python (pour les curieux).
+3. Pas tout à fait ? On répond dessous, **Corriger** : l'appli redit ce qu'elle a compris, avec le
+   coût de cette nouvelle demande. Sinon, niveau **Info / Alerte** et **Valider**.
+4. Validée, l'alerte devient une ligne du tableau (sous son nom : ce qu'elle a compris), publique comme
+   au §2.1 ; Supprimer l'alerte depuis une de ses cases.
+
+Fonctionnement : l'assistant (Opus 5.5, effort bas) écrit une fonction `alertes(donnees, p)` qui rend
+les alertes d'une période `[{date, heure, texte}]`. Elle tourne dans le bac à sable des prévisionnels
+(`finances/sandbox.py`). Validée, elle est gardée en base et **rejouée chaque jour par l'appli, sans
+rappeler l'assistant** : seules la description et chaque correction coûtent. Ce coût est noté au
+poste **« Alertes décrites »** d'Admin › École › Usage des ressources (et compte dans le plafond
+mensuel de l'assistant). Si la demande a besoin d'une donnée que l'appli ne donne pas, « J'ai compris »
+dit laquelle et il n'y a rien à valider.
+
+Données données à la formule : la période, l'académie et la zone de l'école (d'après son code postal),
+les **vacances scolaires** des zones A, B et C (calendriers officiels 2026-2027 et 2027-2028, dans
+`alerts/calendar_fr.py`, à compléter chaque année). D'autres données (impayés, soldes…) viendront à
+la demande.
 
 ## 3. Thèmes
 
@@ -98,6 +127,9 @@ branche les mêmes thèmes sur sa synchronisation.
 - `alert_choices` : (organisation, compte, thème) → canaux (`mail`, `app`, `push`). Pas de ligne =
   rien d'allumé. Thème d'une alerte ajoutée : `reminder:<id>`.
 - `alert_reminders` : organisation, texte, niveau (`urgent`), échéance (UTC), auteur, envoyée le.
+- `alert_rules` : les alertes décrites (§2.2) : organisation, nom, description, « J'ai compris »,
+  formule, niveau, auteur ; jour de la dernière lecture de la formule et alertes du jour encore à
+  envoyer. Thème : `rule:<id>`.
 - `alert_notices` : les bandeaux du canal Bandeau appli (organisation, compte, texte, niveau (`urgent`), écran de « Voir »
   `onglet:sous-onglet`, fermé le).
 
@@ -110,4 +142,5 @@ branche les mêmes thèmes sur sa synchronisation.
 3. **Les quatre thèmes HelloAsso** branchés sur leurs événements (§3) (#508, en ligne le 10 décembre).
 4. **« Voir »** sur le bandeau (§4).
 5. **Bandeau rouge tout en haut**, au-dessus de l'en-tête (#510, en ligne le 12 décembre), puis **deux
-   niveaux** Alerte (rouge) / Info (jaune).
+   niveaux** Alerte (rouge) / Info (jaune), coches au lieu des grosses touches.
+6. **Alertes décrites avec ses mots** (§2.2).

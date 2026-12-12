@@ -5,9 +5,9 @@ sans ligne quand rien n'est allumé ; et les alertes ajoutées à la main, dont
 le thème est `reminder:<id>` dans `alert_choices`. Les thèmes des modules ne
 sont pas en base : ils sont déclarés dans le code (`Module.alert_topics`)."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from db import Base
@@ -62,3 +62,25 @@ class AlertNotice(Base):
     urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class AlertRule(Base):
+    """Une alerte décrite avec ses mots (§2.2) : ce que l'assistant a compris
+    et sa formule, rejouée chaque jour sans le rappeler. Publique pour tous
+    les administrateurs ; son thème est `rule:<id>` dans `alert_choices`."""
+
+    __tablename__ = "alert_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    org_id: Mapped[int] = mapped_column(ForeignKey("ecoles.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")  # les mots de la personne
+    understood: Mapped[str] = mapped_column(String(1000), nullable=False, default="")  # « J'ai compris : … »
+    code: Mapped[str] = mapped_column(Text, nullable=False)  # fonction alertes(donnees, p)
+    urgent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("comptes.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    # Jour (Paris) où la formule a donné les alertes du jour, et celles qui restent à envoyer :
+    # [{"due_at": UTC ISO, "text"}].
+    checked_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    pending: Mapped[list] = mapped_column(JSON, nullable=False, default=list)

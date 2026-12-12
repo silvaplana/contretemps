@@ -26,3 +26,9 @@ export const supprimer = (ecoleId, id) => requete(`${base(ecoleId)}/reminders/${
 // Canal « Appli » (§4) : mes bandeaux, jusqu'à ce que je les ferme.
 export const bandeaux = (ecoleId) => requete(`${base(ecoleId)}/notices`)
 export const fermerBandeau = (ecoleId, id) => requete(`${base(ecoleId)}/notices/${id}/seen`, { method: 'POST' })
+// Alertes décrites (§2.2) : conversation [{ role: 'user'|'assistant', text }] →
+// { understood, title, code, next: [{ date, heure, texte }], cost_usd }.
+export const comprendre = (ecoleId, conversation) =>
+  requete(`${base(ecoleId)}/understand`, json('POST', { conversation }))
+export const ajouterRegle = (ecoleId, regle) => requete(`${base(ecoleId)}/rules`, json('POST', regle))
+export const supprimerRegle = (ecoleId, id) => requete(`${base(ecoleId)}/rules/${id}`, { method: 'DELETE' })

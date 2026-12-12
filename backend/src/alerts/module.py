@@ -5,10 +5,18 @@ d'Admin, pas un onglet du bas)."""
 from registry import Module, guide_file
 
 from .delivery import deliver, school_mail
+from .described import Understander
 from .receiver import AlertsReceiver
 
 
 def mount(app, core) -> None:
+    # Alertes décrites (§2.2) : coût noté au poste « alerte_decrite » des
+    # Ressources, compté dans le plafond mensuel de l'assistant.
+    ressources = core.ressources_client
+    core.alert_understander = Understander(
+        note_cost=lambda db, org_id, cost, detail: ressources.noter_ia(db, org_id, "alerte_decrite", cost, detail),
+        cap_reached=ressources.plafond_assistant_atteint,
+    )
     core.alerts_receiver = AlertsReceiver(core=core, app=app)
     # Pour les modules (spec/modules/alertes.md §3) : core.alert(db, org_id,
     # thème, titre, détail, link=écran de « Voir ») prévient les administrateurs

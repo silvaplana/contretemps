@@ -98,7 +98,7 @@ def audit(event, args):
 sys.addaudithook(audit)
 try:
     exec(compile(request["code"], "formule", "exec"), scope)
-    points = scope["prevoir"](request["donnees"], request["params"])
+    points = scope[request.get("fonction", "prevoir")](request["donnees"], request["params"])
     out = {"ok": True, "points": points}
 except BaseException as exc:
     out = {"ok": False, "error": type(exc).__name__ + " : " + str(exc)[:300]}
@@ -115,8 +115,10 @@ class FormulaError(ValueError):
     """Formule refusee ou en echec (message affichable tel quel)."""
 
 
-def check(code: str) -> None:
-    """Verifie le code avant toute execution ; FormulaError si refuse."""
+def check(code: str, function: str = "prevoir") -> None:
+    """Verifie le code avant toute execution ; FormulaError si refuse.
+    `function` : la fonction que la formule doit definir (« alertes » pour
+    les alertes decrites, spec/modules/alertes.md §2.2)."""
     try:
         tree = ast.parse(code)
     except SyntaxError as exc:
@@ -139,8 +141,8 @@ def check(code: str) -> None:
             raise FormulaError(f"Attribut interdit dans la formule : {node.attr}")
         elif isinstance(node, (ast.Global, ast.Nonlocal, ast.AsyncFunctionDef, ast.Await, ast.ClassDef)):
             raise FormulaError("Construction interdite dans la formule (global, classe, async)")
-    if not any(isinstance(n, ast.FunctionDef) and n.name == "prevoir" for n in tree.body):
-        raise FormulaError("La formule doit définir une fonction prevoir(donnees, p)")
+    if not any(isinstance(n, ast.FunctionDef) and n.name == function for n in tree.body):
+        raise FormulaError(f"La formule doit définir une fonction {function}(donnees, p)")
 
 
 def run(code: str, donnees: dict, params: dict) -> list[float]:
@@ -150,11 +152,11 @@ def run(code: str, donnees: dict, params: dict) -> list[float]:
     return _balances(execute(code, donnees, params), len(donnees["semaines"]))
 
 
-def execute(code: str, donnees: dict, params: dict):
+def execute(code: str, donnees: dict, params: dict, function: str = "prevoir"):
     """Execute prevoir(donnees, params) dans un processus separe et retourne
     ce qu'elle rend, tel quel (verifie ensuite par l'appelant)."""
-    check(code)
-    request = json.dumps({"code": code, "donnees": donnees, "params": params}, ensure_ascii=False)
+    check(code, function)
+    request = json.dumps({"code": code, "donnees": donnees, "params": params, "fonction": function}, ensure_ascii=False)
     try:
         completed = subprocess.run(
             [sys.executable, "-I", "-c", _RUNNER],

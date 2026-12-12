@@ -278,3 +278,88 @@
   color: #e5372b !important;
   font-weight: 700 !important;
 }
+
+/* Alerte décrite avec ses mots (§2.2) : la conversation à la place du tableau. */
+.alertes__decrire h3 {
+  margin: 4px 0 8px;
+  font-size: 20px;
+}
+
+.alertes__bulle {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.alertes__bulle--moi {
+  margin-left: 28px;
+  border-bottom-right-radius: 4px;
+  background: var(--surface-2);
+}
+
+.alertes__bulle--appli {
+  margin-right: 12px;
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  background: var(--surface);
+}
+
+.alertes__bulle--appli p {
+  margin: 4px 0;
+}
+
+.alertes__bulle--appli ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.alertes__bulle--appli small {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.alertes__lien {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alertes__formule {
+  overflow-x: auto;
+  margin: 4px 0 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: #111;
+  color: #e6f2ee;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.alertes__texte {
+  width: 100%;
+  font-size: 17px;
+}
+
+.alertes__second {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}

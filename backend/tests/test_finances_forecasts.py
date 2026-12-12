@@ -165,7 +165,7 @@ def prevoir(donnees, p):
 def test_escaped_formula_can_do_nothing(monkeypatch, action):
     """Même si la vérification du code était contournée, le processus de
     calcul refuse fichiers, programmes, réseau et imports."""
-    monkeypatch.setattr("finances.sandbox.check", lambda code: None)
+    monkeypatch.setattr("finances.sandbox.check", lambda code, function="prevoir": None)
     data = {"soldeDepart": 0.0, "semaines": [{"date": "2026-10-13", "mois_commences": []}]}
     with pytest.raises(FormulaError, match="Opération interdite dans la formule"):
         run(ESCAPE.replace("ACTION", action), data, {})

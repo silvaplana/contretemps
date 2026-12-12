@@ -40,6 +40,7 @@ Usage :
 import time
 
 from alerts.delivery import deliver, school_mail, send_due as envoyer_alertes
+from alerts.described import send_rules
 
 from comptes import Comptes
 from cours import CoursService
@@ -47,6 +48,7 @@ from db import SessionLocal
 from documents import assembly
 from documents_contretemps import AnnuaireContretemps, AssociationContretemps, MessagerieContretemps
 from ecoles import mail_ecole
+from ecoles.models import Ecole
 from eleves import Eleves
 from finances import Finances
 from finances.bank import Bank
@@ -129,6 +131,14 @@ def run() -> None:
                 print(f"Relance AG en échec : {erreur}")
             try:
                 alertes = envoyer_alertes(db, school_mail, notifications.envoyer_a_compte)
+                # Alertes décrites (spec/modules/alertes.md §2.2) : formule rejouée une fois par jour.
+                alertes += send_rules(
+                    db,
+                    lambda d, org, topic, title, body, urgent: deliver(
+                        d, org, topic, title, body, school_mail, notifications.envoyer_a_compte, urgent=urgent
+                    ),
+                    lambda d, org: getattr(d.get(Ecole, org), "code_postal", None),
+                )
                 if alertes:
                     print(f"Alertes : {alertes} alerte(s) envoyée(s).")
             except Exception as erreur:  # noqa: BLE001 (la boucle continue)

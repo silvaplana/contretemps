@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from registry import AlertTopic
 from sqlalchemy.orm import Session
 
-from .models import AlertChoice, AlertReminder
+from .models import AlertChoice, AlertReminder, AlertRule
 
 CHANNELS = ("mail", "app", "push")
 PARIS = ZoneInfo("Europe/Paris")
@@ -42,12 +42,18 @@ def reminders(db: Session, org_id: int) -> list[AlertReminder]:
 
 
 def topics(db: Session, org_id: int, declared: list[AlertTopic]) -> list[dict]:
-    """Les lignes du tableau : thèmes des modules allumés, puis alertes ajoutées par date."""
+    """Les lignes du tableau : thèmes des modules allumés, puis alertes ajoutées
+    par date, puis alertes décrites (§2.2)."""
     rows = [{"key": t.key, "label": t.label, "when": t.when, "urgent": t.urgent} for t in declared]
     for r in reminders(db, org_id):
         rows.append({
             "key": f"{REMINDER}{r.id}", "label": r.title, "when": "", "urgent": r.urgent,
             "reminder": {"id": r.id, "due_at": to_paris(r.due_at).isoformat(timespec="minutes"), "created_by": r.created_by},
+        })
+    for r in db.scalars(select(AlertRule).where(AlertRule.org_id == org_id).order_by(AlertRule.id)):
+        rows.append({
+            "key": f"rule:{r.id}", "label": r.title, "when": r.understood, "urgent": r.urgent,
+            "rule": {"id": r.id, "description": r.description, "created_by": r.created_by},
         })
     return rows
 
