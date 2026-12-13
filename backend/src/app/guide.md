@@ -52,6 +52,8 @@ Admin › École
 
 Admin › Élèves
 - Recherche par nom. Toucher un nom, une cellule ou le paiement : la fiche de l'élève.
+- Barre au bord droit de l'en-tête « Élève » : la glisser élargit ou rétrécit la colonne des
+  noms (retenu sur l'appareil) ; double appui : largeur par défaut.
 - Bandeau « X a deux fiches » (même prénom et nom qu'une autre fiche, élève, prof ou admin) :
   bouton Fusionner, l'autre fiche est déjà choisie, puis « Quel mail garder ? » (cocher le bon).
 - Appui long sur une cellule : la voir en entier, « Copier dans le presse-papier », marquer la

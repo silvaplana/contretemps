@@ -266,6 +266,11 @@ Les colonnes d'aujourd'hui (Paiement, Âge, Inviter, Statut de connexion…) son
 `frontend/src/data/colonnesEleves.js` ; leur déclaration par les modules dans `module.py` (§11.1)
 viendra avec les modules Paiement et Licences.
 
+**Largeur de la colonne Élève (Seb, 13 décembre 2026)** : la 1re colonne du tableau (Élève, qui
+reste à gauche au défilement) se règle au doigt en glissant la barre au bord droit de son en-tête ;
+le nom se coupe avec « … » s'il ne tient pas. Ainsi chacun choisit ce qu'il voit à gauche et à
+droite. Retenue par appareil (pas en base) ; double appui sur la barre = largeur par défaut.
+
 **Fait (27 octobre 2026, étape 4c)** : la reprise des champs d'`eleves`. Date de naissance,
 Adresse, Allergies, Traitement médical et Informations importantes sont des champs de la fiche
 comme les autres (en tête, Facultatif ; Date ou Texte long) : l'école les renomme, les range, les
