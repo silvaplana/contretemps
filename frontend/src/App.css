@@ -4287,6 +4287,46 @@ a.btn {
   font-style: normal;
 }
 
+/* Largeur de la colonne Élève réglée au doigt (AdminEleves.jsx,
+   PoigneeLargeur) : la poignée couvre le bord droit de l'en-tête, assez large
+   pour le doigt ; le trait la rend visible. Une fois réglée, le nom se coupe
+   avec « … » plutôt que d'élargir la colonne. */
+.data-table__poignee {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+
+.data-table__poignee::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+
+.data-table--eleves th:first-child {
+  padding-right: 32px;
+}
+
+.data-table--eleves.is-largeur-reglee th:first-child {
+  width: var(--largeur-eleve);
+  min-width: var(--largeur-eleve);
+  max-width: var(--largeur-eleve);
+}
+
+.data-table--eleves.is-largeur-reglee td:first-child .cell-comment {
+  max-width: calc(var(--largeur-eleve) - 24px);
+}
+
 /* Voir AdminEleves.jsx (boiteTableauRef) : la hauteur du tableau est
    calculée pour remplir l'écran ; la place laissée aux boutons flottants
    (+ et import) passe DANS le tableau, sous sa dernière ligne, au lieu

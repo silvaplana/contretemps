@@ -26,6 +26,70 @@ const PAIEMENT_TONE = { en_cours: 'warning', paye: 'success' }
 
 const DUREE_APPUI_LONG = 500 // ms
 
+// Largeur de la 1re colonne (Élève), réglée au doigt en glissant le bord de
+// son en-tête (Seb, 13 décembre) : retenue par appareil, comme les photos.
+const CLE_LARGEUR_ELEVE = 'eleves-largeur-colonne'
+function largeurRetenue() {
+  try {
+    return Number(localStorage.getItem(CLE_LARGEUR_ELEVE)) || null
+  } catch {
+    return null
+  }
+}
+function retenirLargeur(largeur) {
+  try {
+    if (largeur) localStorage.setItem(CLE_LARGEUR_ELEVE, String(largeur))
+    else localStorage.removeItem(CLE_LARGEUR_ELEVE)
+  } catch {
+    // Stockage indisponible : la largeur n'est pas retenue, sans gravité.
+  }
+}
+
+// Poignée au bord droit de l'en-tête : glisser change la largeur, double appui
+// la remet par défaut (`onLargeur(null)`). `fin` dit quand la retenir.
+function PoigneeLargeur({ onLargeur }) {
+  const glisse = useRef(null)
+  const dernierAppui = useRef(0)
+  function appui(e) {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const depart = e.currentTarget.parentElement.getBoundingClientRect().width
+    glisse.current = { x: e.clientX, depart, bouge: false }
+  }
+  function deplacement(e) {
+    const g = glisse.current
+    if (!g) return
+    if (Math.abs(e.clientX - g.x) > 4) g.bouge = true
+    if (g.bouge) onLargeur(g.depart + e.clientX - g.x, false)
+  }
+  function relache(e) {
+    const g = glisse.current
+    glisse.current = null
+    if (!g) return
+    if (g.bouge) {
+      onLargeur(g.depart + e.clientX - g.x, true)
+    } else if (e.timeStamp - dernierAppui.current < 400) {
+      dernierAppui.current = 0
+      onLargeur(null, true)
+    } else {
+      dernierAppui.current = e.timeStamp
+    }
+  }
+  return (
+    <span
+      className="data-table__poignee"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Largeur de la colonne"
+      onPointerDown={appui}
+      onPointerMove={deplacement}
+      onPointerUp={relache}
+      onPointerCancel={() => {
+        glisse.current = null
+      }}
+    />
+  )
+}
+
 // Filtres par âge d'une saison imposée par HelloAsso, repris de Sambo Admin
 // (spec/modules/helloasso.md §7.2) : un seul à la fois ; sans date de
 // naissance, la fiche n'apparaît que dans « Tous ».
@@ -356,6 +420,14 @@ export default function AdminEleves({ eleves, setEleves, cours, ecoleId, onCompt
     observateur.observe(page)
     return () => observateur.disconnect()
   }, [])
+  const [largeurEleve, setLargeurEleve] = useState(largeurRetenue)
+  function reglerLargeur(largeur, fin) {
+    // Toujours un bout de la colonne suivante visible à droite.
+    const max = (boiteTableauRef.current?.clientWidth || 360) - 48
+    const nette = largeur == null ? null : Math.round(Math.min(Math.max(largeur, 72), max))
+    setLargeurEleve(nette)
+    if (fin) retenirLargeur(nette)
+  }
   const eleveAppuye = pressed ? eleves.find((el) => el.id === pressed.eleveId) : null
   // Une colonne d'un champ de la fiche : son intitulé et la réponse en clair.
   const champAppuye = pressed ? toutesColonnes.find((c) => c.key === pressed.champ && c.champ)?.champ : null
@@ -443,11 +515,15 @@ export default function AdminEleves({ eleves, setEleves, cours, ecoleId, onCompt
       <DeuxFiches ecoleId={ecoleId} eleves={eleves} onFusionnee={relireEleves} />
 
       <div className="table-scroll table-scroll--eleves" ref={boiteTableauRef}>
-        <table className="data-table data-table--eleves">
+        <table
+          className={`data-table data-table--eleves${largeurEleve ? ' is-largeur-reglee' : ''}`}
+          style={largeurEleve ? { '--largeur-eleve': `${largeurEleve}px` } : undefined}
+        >
           <thead>
             <tr>
-              {affichees.map((c) => (
+              {affichees.map((c, i) => (
                 <th key={c.key}>
+                  {i === 0 && <PoigneeLargeur onLargeur={reglerLargeur} />}
                   {c.key === 'inviter' ? (
                     <InviterTous acces={acces} compteIds={filtered.map((el) => el.id)} />
                   ) : c.key === 'statut' ? (
