@@ -285,9 +285,9 @@ def _photo(client, qui, depense_id, contenu=b"jpeg", nom="IMG_001.jpg", mime="im
 
 
 def test_tickets_sur_le_disque_puis_dans_docs(client, ecole, tmp_path):
-    """Seb, 29 octobre : un seul endroit, Docs. Un ticket pas encore envoyé
-    attend sur le disque ; à l'envoi il passe dans Docs et quitte le disque ;
-    une note reprise le ramène avec ses dépenses."""
+    """Seb, 29 octobre : un seul endroit, Docs. Un ticket attend sur le disque
+    jusqu'à la validation (Seb, 16/12) ; une note reprise le garde avec ses
+    dépenses."""
     eleve = ecole["eleve"]
     d = _depense(client, eleve)
     _photo(client, eleve, d["id"])
@@ -297,14 +297,14 @@ def test_tickets_sur_le_disque_puis_dans_docs(client, ecole, tmp_path):
     assert [f.name for f in (personne / "depenses").iterdir()] == [f"2026-10-12 Tissu costumes {d['id']}-1.jpg"]
 
     note = _envoyer(client, eleve, [d["id"]]).json()
-    assert not list((personne / "depenses").iterdir())
-    assert not (personne / "notes").exists()
+    # À valider : le ticket attend sur le disque, rangé à la validation (Seb, 16/12).
+    assert list((personne / "depenses").iterdir())
     piece_id = note["depenses"][0]["pieces"][0]["id"]
     assert client.get(f"/notes-frais/pieces/{piece_id}", headers=entetes_session(eleve)).content == b"jpeg"
     assert client.get(f"/notes-frais/pieces/{piece_id}", headers=entetes_session(ecole["tresorier"])).content == b"jpeg"
 
     assert client.post(f"/notes-frais/notes/{note['id']}/reprendre", headers=entetes_session(eleve)).status_code == 204
-    assert [f.name for f in (personne / "depenses").iterdir()] == ["2026-10-12 Ticket Margot Perrin 48,90.jpg"]  # revenu avec son nom de Docs
+    assert [f.name for f in (personne / "depenses").iterdir()] == [f"2026-10-12 Tissu costumes {d['id']}-1.jpg"]
     assert client.get(f"/notes-frais/pieces/{piece_id}", headers=entetes_session(eleve)).content == b"jpeg"
 
 
@@ -344,19 +344,20 @@ def test_note_rangee_dans_financier_reserve_aux_tresoriers(client, db_session, e
     d = _depense(client, eleve)
     _photo(client, eleve, d["id"], b"\x89PNG faux", "ticket.png", "image/png")
     note = _envoyer(client, eleve, [d["id"]]).json()
+    # Rangée à la validation (Seb, 16/12).
+    assert client.post(f"/notes-frais/notes/{note['id']}/valider", headers=entetes_session(tresorier)).status_code == 200
 
     saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
     financier = _enfant(client, org, tresorier, saison["id"], "Financier")
     assert financier["system_kind"] == "reserved"
     notes = _enfant(client, org, tresorier, financier["id"], "Notes de frais")
-    # Rangée dès l'envoi, sans badge : l'état ne se lit que dans l'appli.
+    # Rangée, sans badge : l'état ne se lit que dans l'appli.
     [personne] = _parcourir(client, org, tresorier, notes["id"]).json()["items"]
     assert "Perrin" in personne["name"] and personne["name"].split()[0].isdigit()
     dossier_note = _enfant(client, org, tresorier, personne["id"], "2026")
     assert "Costumes gala" in dossier_note["name"] and dossier_note["status"] is None
     [ticket] = _parcourir(client, org, tresorier, dossier_note["id"]).json()["items"]
     assert ticket["name"] == "2026-10-12 Ticket Margot Perrin 48,90.png"
-    assert client.post(f"/notes-frais/notes/{note['id']}/valider", headers=entetes_session(tresorier)).status_code == 200
     # Payé : rien ne bouge, et l'appli n'invente aucun fichier (Seb, 10/11 : pas de « Note de frais.pdf »).
     assert client.post("/notes-frais/remboursements", json={"note_ids": [note["id"]]}, headers=entetes_session(tresorier)).status_code == 200
     [apres] = _parcourir(client, org, tresorier, personne["id"]).json()["items"]
@@ -413,7 +414,8 @@ def test_vider_les_notes_de_frais_d_une_ecole(client, db_session, ecole, tmp_pat
     d = _depense(client, eleve)
     fichiers = {"fichier": ("ticket.png", io.BytesIO(b"\x89PNG faux"), "image/png")}
     client.post(f"/notes-frais/depenses/{d['id']}/pieces", files=fichiers, headers=entetes_session(eleve))
-    _envoyer(client, eleve, [d["id"]])
+    note = _envoyer(client, eleve, [d["id"]]).json()
+    client.post(f"/notes-frais/notes/{note['id']}/valider", headers=entetes_session(tresorier))
     _depense(client, eleve, montant=100)
     assert _compter(db_session, org) == (1, 2, 1)
     assert _dossiers_docs(db_session, org)
@@ -486,12 +488,10 @@ def test_rafale_d_achats_lue_rangee_dans_achats(client, ecole, monkeypatch):
     )
     assert page.status_code == 200 and len(page.json()["depenses"][0]["pieces"]) == 2
 
+    # À valider : rien dans Docs, le nom et le dossier sont proposés (Seb, 16/12).
     saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
     financier = _enfant(client, org, tresorier, saison["id"], "Financier")
-    achats = _enfant(client, org, tresorier, financier["id"], "ACHATS")
-    mois = _enfant(client, org, tresorier, achats["id"], "02.2025")
-    noms = sorted(i["name"] for i in _parcourir(client, org, tresorier, mois["id"]).json()["items"])
-    assert noms == ["2025-02-09 Facture Amazon 39,90 (2).jpg", "2025-02-09 Facture Amazon 39,90.jpg"]
+    assert _enfant(client, org, tresorier, financier["id"], "ACHATS") is None
 
     puce = client.get("/notes-frais/tresorerie?filtre=achat", headers=entetes_session(tresorier)).json()
     assert [n["id"] for n in puce["notes"]] == [note["id"]]
@@ -507,6 +507,17 @@ def test_rafale_d_achats_lue_rangee_dans_achats(client, ecole, monkeypatch):
     assert corrige.json()["titre"] == "Amazon EU"
     valide = client.post(f"/notes-frais/notes/{note['id']}/valider", headers=entetes_session(tresorier))
     assert valide.status_code == 200 and valide.json()["statut"] == "validee"
+    achats = _enfant(client, org, tresorier, financier["id"], "ACHATS")
+    mois = _enfant(client, org, tresorier, achats["id"], "02.2025")
+    noms = sorted(i["name"] for i in _parcourir(client, org, tresorier, mois["id"]).json()["items"])
+    assert noms == ["2025-02-09 Facture Amazon EU 39,99 (2).jpg", "2025-02-09 Facture Amazon EU 39,99.jpg"]
+
+
+def _valider(client, qui, note):
+    """Le fichier d'une pièce n'est rangé qu'à la validation (Seb, 16/12)."""
+    reponse = client.post(f"/notes-frais/notes/{note['id']}/valider", headers=entetes_session(qui))
+    assert reponse.status_code == 200, reponse.text
+    return reponse.json()
 
 
 def _achats_de_la_saison(client, org, qui, saison):
@@ -539,7 +550,7 @@ def test_un_dossier_deja_la_est_reutilise_quelle_que_soit_sa_casse(client, ecole
     )
     assert cree.status_code in (200, 201), cree.text
 
-    _etablir(client, tresorier, "achat")
+    _valider(client, tresorier, _etablir(client, tresorier, "achat"))
     dossiers = sorted(i["name"] for i in _parcourir(client, org, tresorier, financier["id"]).json()["items"] if not i["system_kind"])
     assert dossiers == ["Achats"]
     mois = _enfant(client, org, tresorier, cree.json()["id"], "10.2026")
@@ -563,6 +574,7 @@ def test_vieille_piece_rangee_dans_la_saison_de_sa_date(client, db_session, ecol
     monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", lecteur)
     # Saison terminée mais pas clôturée : dans sa saison, sans la rouvrir.
     note = _etablir(client, tresorier, "achat")
+    _valider(client, tresorier, note)
     courante = next(
         i["name"].removeprefix("Saison ") for i in _parcourir(client, org, tresorier).json()["items"]
         if i["system_kind"] == "period" and i["name"] != "Saison 2025-2026"
@@ -577,6 +589,7 @@ def test_vieille_piece_rangee_dans_la_saison_de_sa_date(client, db_session, ecol
     db_session.add(cloture)
     db_session.commit()
     fermee = _etablir(client, tresorier, "achat")
+    _valider(client, tresorier, fermee)
     assert _achats_de_la_saison(client, org, tresorier, "2025-2026") == []
     assert _achats_de_la_saison(client, org, tresorier, courante) == ["2026-03-10 Facture Leroy Merlin 25,00.jpg"]
     assert fermee["saison_cloturee"] is True
@@ -585,6 +598,7 @@ def test_vieille_piece_rangee_dans_la_saison_de_sa_date(client, db_session, ecol
     db_session.commit()
 
     note = _etablir(client, tresorier, "achat")
+    _valider(client, tresorier, note)
     assert _achats_de_la_saison(client, org, tresorier, "2025-2026") == ["2026-03-10 Facture Leroy Merlin 25,00.jpg"]
     corrige = client.patch(
         f"/notes-frais/notes/{note['id']}", json={"date": "2026-10-02"}, headers=entetes_session(tresorier)
@@ -667,13 +681,6 @@ def test_rafale_d_honoraires_reconnait_le_prof(client, db_session, ecole, monkey
     assert note["personne"]["nom"] == "Élodie Revelles"
     assert note["titre"] == "Honoraires octobre 2026"
     assert note["rib"]["iban"] == IBAN
-    # Dans Docs › HONORAIRES › ELODIE REVELLES › la note : « date Facture Prénom Nom ».
-    org = ecole["ecole"].id
-    saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
-    honoraires = _enfant(client, org, tresorier, _enfant(client, org, tresorier, saison["id"], "Financier")["id"], "HONORAIRES")
-    dossier_prof = _enfant(client, org, tresorier, honoraires["id"], "ELODIE REVELLES")
-    [dossier_note] = _parcourir(client, org, tresorier, dossier_prof["id"]).json()["items"]
-    assert [i["name"] for i in _parcourir(client, org, tresorier, dossier_note["id"]).json()["items"]] == ["2026-10-15 Facture Hono Élodie Revelles.jpg"]
 
     # Nom illisible : « Pour qui ? », pas de validation avant d'avoir choisi.
     lecteur.lu = {"montant_centimes": 30000}
@@ -687,6 +694,15 @@ def test_rafale_d_honoraires_reconnait_le_prof(client, db_session, ecole, monkey
     assert client.post(f"/notes-frais/notes/{inconnu['id']}/valider", headers=entetes_session(tresorier)).status_code == 200
     # La première attend toujours d'être validée (compteur du Profil).
     assert client.get("/notes-frais/compteurs", headers=entetes_session(tresorier)).json()["a_valider"] == 1
+    _valider(client, tresorier, note)
+    # Dans Docs › HONORAIRES › ELODIE REVELLES › la note : « date Facture Prénom Nom ».
+    org = ecole["ecole"].id
+    saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
+    honoraires = _enfant(client, org, tresorier, _enfant(client, org, tresorier, saison["id"], "Financier")["id"], "HONORAIRES")
+    dossier_prof = _enfant(client, org, tresorier, honoraires["id"], "ELODIE REVELLES")
+    dossier_note = next(i for i in _parcourir(client, org, tresorier, dossier_prof["id"]).json()["items"] if "octobre" in i["name"])
+    noms = [i["name"] for i in _parcourir(client, org, tresorier, dossier_note["id"]).json()["items"]]
+    assert noms == ["2026-10-15 Facture Hono Élodie Revelles.jpg"]
 
 
 def test_saisir_une_depense_propose_la_nature(client, db_session, ecole, espion, monkeypatch):
@@ -714,7 +730,9 @@ def test_saisir_une_depense_propose_la_nature(client, db_session, ecole, espion,
     lecteur.lu = {"date": "2026-10-12", "montant_centimes": 3990, "commercant": "Amazon", "description": "Câbles"}
     achat = _etablir(client, tresorier, None)
     assert achat["nature"] == "achat" and achat["fournisseur"] == "Amazon"
-    assert _achats_de_la_saison(client, org, tresorier, "2026-2027") == ["2026-10-12 Facture Amazon 39,90.jpg"]
+    # À valider : rien dans Docs, le nom proposé (Seb, 16/12).
+    assert _achats_de_la_saison(client, org, tresorier, "2026-2027") == []
+    assert achat["nom_propose"] == "2026-10-12 Facture Amazon 39,90.jpg"
 
     # La proposition était fausse : c'est un ticket de Margot ; le fichier va dans son dossier.
     corrige = client.patch(
@@ -723,15 +741,9 @@ def test_saisir_une_depense_propose_la_nature(client, db_session, ecole, espion,
     assert corrige.status_code == 200, corrige.text
     assert corrige.json()["nature"] == "frais" and corrige.json()["personne"]["nom"] == "Margot Perrin"
     assert corrige.json()["titre"] == "Frais octobre 2026" and corrige.json()["fournisseur"] is None
-    assert _achats_de_la_saison(client, org, tresorier, "2026-2027") == []
-    saison = _enfant(client, org, tresorier, None, "Saison 2026-2027")
-    financier = _enfant(client, org, tresorier, saison["id"], "Financier")
-    notes = _enfant(client, org, tresorier, financier["id"], "Notes de frais")
-    personne = next(i for i in _parcourir(client, org, tresorier, notes["id"]).json()["items"] if "Perrin" in i["name"])
-    dossiers = _parcourir(client, org, tresorier, personne["id"]).json()["items"]
-    dossier_note = next(d for d in dossiers if d["name"].endswith(f"({achat['id']})"))
-    assert "Frais octobre 2026" in dossier_note["name"]
-    assert [i["name"] for i in _parcourir(client, org, tresorier, dossier_note["id"]).json()["items"]] == ["2026-10-12 Ticket Margot Perrin 39,90.jpg"]
+    # Le nom et le dossier proposés suivent.
+    assert corrige.json()["nom_propose"] == "2026-10-12 Ticket Margot Perrin 39,90.jpg"
+    assert "Notes de frais" in corrige.json()["rangement"] and f"Frais octobre 2026 ({achat['id']})" in corrige.json()["rangement"]
     # Pas de nature sans personne : « Pour qui ? » avant de valider.
     sans = client.patch(f"/notes-frais/notes/{achat['id']}", json={"nature": "honoraires"}, headers=entetes_session(tresorier))
     assert sans.json()["personne"] is None
@@ -1280,11 +1292,6 @@ def test_vente_a_plusieurs_lignes_rangee_dans_ventes_au_nom_du_compte(client, db
     assert vente["total_centimes"] == 124000 and [d["montant_centimes"] for d in vente["depenses"]] == [96000, 28000]
     assert vente["paiement_propose"] is None and vente["paiements_possibles"] == []
 
-    saison = _enfant(client, org, tresorier, None, "Saison 2026-2027")
-    financier = _enfant(client, org, tresorier, saison["id"], "Financier")
-    dossier = _enfant(client, org, tresorier, _enfant(client, org, tresorier, financier["id"], "VENTES")["id"], "COTISATIONS")
-    noms = [i["name"] for i in _parcourir(client, org, tresorier, dossier["id"]).json()["items"]]
-    assert noms == ["2026-10-16 Vente Gala du 14 juin 1240,00.jpg"]
 
     puce = client.get("/notes-frais/tresorerie?filtre=vente", headers=t).json()
     assert [n["id"] for n in puce["notes"]] == [vente["id"]] and puce["compteurs"]["vente"] == 1
@@ -1297,6 +1304,11 @@ def test_vente_a_plusieurs_lignes_rangee_dans_ventes_au_nom_du_compte(client, db
     valide = client.post(f"/notes-frais/notes/{vente['id']}/valider", headers=t)
     assert valide.status_code == 200 and valide.json()["statut"] == "validee"
     assert valide.json()["numero_piece"] == "VE-2026-001"
+    saison = _enfant(client, org, tresorier, None, "Saison 2026-2027")
+    financier = _enfant(client, org, tresorier, saison["id"], "Financier")
+    dossier = _enfant(client, org, tresorier, _enfant(client, org, tresorier, financier["id"], "VENTES")["id"], "COTISATIONS")
+    noms = [i["name"] for i in _parcourir(client, org, tresorier, dossier["id"]).json()["items"]]
+    assert noms == ["2026-10-16 Vente Gala du 14 juin 1240,00.jpg"]
     assert client.get("/notes-frais/virements", headers=t).json()["virements"] == []
     assert client.get("/notes-frais/tresorerie/compteurs", headers=t).json()["virements"] == 0
     # Pas un fournisseur à payer, et pas dans « Mes notes de frais » du trésorier.
@@ -1831,10 +1843,11 @@ def test_le_dossier_du_tresorier_porte_son_nom_meme_apres_un_achat(client, ecole
     org = ecole["ecole"].id
     lecteur = LecteurFacture(date="2026-10-12", montant_centimes=3990, commercant="Amazon", description="Câbles")
     monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", lecteur)
-    _etablir(client, tresorier, "achat")
+    _valider(client, tresorier, _etablir(client, tresorier, "achat"))
     lecteur.lu = {"date": "2026-10-13", "montant_centimes": 3056, "commercant": "Onlineprinters", "emetteur_personne": False, "client": "Julia Dho", "description": "Flyers"}
     frais = _etablir(client, tresorier, None)
     assert frais["nature"] == "frais" and frais["personne"]["nom"] == "Julia Dho"
+    _valider(client, tresorier, frais)
     saison = _enfant(client, org, tresorier, None, "Saison 2026-2027")
     financier = _enfant(client, org, tresorier, saison["id"], "Financier")
     notes = _enfant(client, org, tresorier, financier["id"], "Notes de frais")
@@ -1892,7 +1905,8 @@ def test_l_avis_de_virement_devient_la_page_virement_de_la_facture(client, db_se
     troisieme = _etablir(client, tresorier, None, contenu=b"%PDF avis 3")
     assert troisieme["id"] is None  # les deux factures ont déjà leur preuve
 
-    # Dans Docs, la preuve porte le nom de la facture + « - Virement ».
+    # Validée : dans Docs, la preuve porte le nom de la facture + « - Virement ».
+    _valider(client, tresorier, novembre)
     saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
     honoraires = _enfant(client, org, tresorier, _enfant(client, org, tresorier, saison["id"], "Financier")["id"], "HONORAIRES")
     dossier_prof = _enfant(client, org, tresorier, honoraires["id"], "DELPHINE DE LUCA")
@@ -2156,7 +2170,7 @@ def test_achats_dans_un_autre_dossier_sans_sous_dossier_par_mois(client, ecole, 
         headers=entetes_session(tresorier),
     )
     assert reglage.status_code == 200 and reglage.json()["default"] is False
-    note = _etablir(client, tresorier, "achat")
+    note = _valider(client, tresorier, _etablir(client, tresorier, "achat"))
     assert note["rangement"] == "Financier › FACTURES"
 
     saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
@@ -2196,7 +2210,7 @@ def test_honoraires_sur_le_drive_du_club(client, ecole, monkeypatch):
         headers=entetes_session(tresorier),
     )
     assert reglage.status_code == 200, reglage.text
-    note = _etablir(client, tresorier, "achat")
+    note = _valider(client, tresorier, _etablir(client, tresorier, "achat"))
     assert deposes == [(7, "COMPTA/ACHATS", ["02.2025"], "2025-02-09 Facture Amazon 39,90.jpg", b"jpeg")]
     assert note["rangement"] == "Drive › COMPTA › ACHATS › 2025-2026 › 02.2025"
 
@@ -2216,7 +2230,7 @@ def test_drive_injoignable_rangee_dans_docs(client, ecole, monkeypatch):
         "/notes-frais/emplacements/achat", json={"kind": "drive", "drive_id": 7, "path": "COMPTA"},
         headers=entetes_session(tresorier),
     )
-    note = _etablir(client, tresorier, "achat")
+    note = _valider(client, tresorier, _etablir(client, tresorier, "achat"))
     assert note["rangement"] == "Financier › ACHATS › 02.2025"
     saison = next(i for i in _parcourir(client, org, tresorier).json()["items"] if i["system_kind"] == "period")
     financier = _enfant(client, org, tresorier, saison["id"], "Financier")
@@ -2458,7 +2472,9 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
     assert crees == [(7, [f"{racine}/{d}" for d in ("A TRAITER", "RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")])]
     achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
     assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
-    _etablir(client, tresorier, "achat")
+    note = _etablir(client, tresorier, "achat")
+    assert deposes == []  # À valider : rien n'est déposé (Seb, 16/12)
+    _valider(client, tresorier, note)
     assert deposes == [("Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", [])]
     assert dossier_drive("A/{saison}/FINANCIER/ACHATS", "2025-2026", ["x"]) == "A/2025-2026/FINANCIER/ACHATS/x"
     assert dossier_drive("COMPTA/ACHATS", "2025-2026", ["02.2025"]) == "COMPTA/ACHATS/2025-2026/02.2025"

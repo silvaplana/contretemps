@@ -26,8 +26,11 @@ logger = logging.getLogger(__name__)
 PARIS = ZoneInfo("Europe/Paris")
 ACCEPTES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "application/pdf"}
 NATURES = {"achat": "achat", "frais": "frais", "honoraires": "honoraires", "vente": "vente", "salaire": "salaire"}
-# Sources dossier (Seb, 21/11) : le fichier reste où il est, renommé au nom de Pièces ; pas de copie.
+# Sources dossier (A TRAITER) : la pièce est proposée À valider, le fichier reste dans
+# le dossier ; à la validation il est rangé, puis retiré de la source (déplacé, Seb 16/12).
+# Les sous-dossiers sont lus aussi.
 FOLDER_SOURCES = ("docs", "drive")
+MAX_DEPTH = 5  # sous-dossiers lus dans une source dossier
 MAX_PAR_PASSAGE = 50  # le reste au passage suivant (lecture des pièces payante)
 
 
@@ -184,9 +187,21 @@ class AutoImport:
         if folder is None or folder.org_id != rule.organization_id or folder.deleted_at is not None:
             raise SkipRule("Le dossier source n'existe plus dans Docs.")
         member = self._docs_member(rule)
+        files, folders = [], [folder.id]
+        while folders:
+            parent = folders.pop(0)
+            folders += db.scalars(select(DocNode.id).where(
+                DocNode.parent_id == parent, DocNode.kind != KIND_FILE, DocNode.deleted_at.is_(None),
+            ).order_by(DocNode.name))
+            files += self._docs_folder_files(db, member, parent)
+        return files
+
+    def _docs_folder_files(self, db: Session, member, parent: int) -> list[SourceFile]:
+        from documents.models import KIND_FILE, DocNode
+
         files = []
         for node in db.scalars(select(DocNode).where(
-            DocNode.parent_id == folder.id, DocNode.kind == KIND_FILE, DocNode.deleted_at.is_(None),
+            DocNode.parent_id == parent, DocNode.kind == KIND_FILE, DocNode.deleted_at.is_(None),
         ).order_by(DocNode.id)):
             def read(node_id=node.id):
                 chemin, _, _ = self.documents.content(db, member, node_id)
@@ -202,14 +217,18 @@ class AutoImport:
         if self.drives is None or rule.source_ref is None:
             raise SkipRule("Le drive n'est pas connecté.")
         drive_id, org_id = rule.source_ref, rule.organization_id
+
+        def walk(c, path: str, depth: int = 0) -> list:
+            entries = c.list(path)
+            return [e for e in entries if not e.is_dir] + [
+                f for e in entries if e.is_dir and depth < MAX_DEPTH for f in walk(c, e.path, depth + 1)]
+
         try:
-            entries = self.drives.call(db, org_id, drive_id, lambda c: c.list(rule.source_path))
+            entries = self.drives.call(db, org_id, drive_id, lambda c: walk(c, rule.source_path))
         except Exception as erreur:
             raise SkipRule(f"Le drive ne répond pas : {erreur}") from erreur
         files = []
         for e in entries:
-            if e.is_dir:
-                continue
 
             def read(path=e.path):
                 return self.drives.call(db, org_id, drive_id, lambda c: c.read(path))
@@ -325,8 +344,8 @@ class AutoImport:
                 hashes.add(sha)
                 created += 1
                 continue
-            folder = rule.source_kind in FOLDER_SOURCES
-            link = f.link if folder else self._deposit(db, rule, f, content)
+            # Source dossier : une copie de travail, le fichier attend dans la source jusqu'à la validation.
+            link = None if rule.source_kind in FOLDER_SOURCES else self._deposit(db, rule, f, content)
             note = self.notes.etablir(
                 db, self._membre(rule), nature=f.nature or NATURES.get(rule.nature) or "achat",
                 fichier=(content, f.name, mime), jour=f.day, lien=link,
@@ -334,13 +353,62 @@ class AutoImport:
             self._seen(db, rule, f.key, sha, getattr(note, "id", None))
             hashes.add(sha)
             created += 1
-            if folder and hasattr(note, "depenses"):
-                # Renommé sur place : le nouveau nom montre que le fichier est traité (Seb, 21/11).
-                self.notes.renommer_sur_place(db, note)
-                moved = next((p.drive_path for d in note.depenses for p in d.pieces if p.linked and p.drive_path), None)
-                if rule.source_kind == "drive" and moved and f"drive:{rule.source_ref}:{moved}" != f.key:
-                    self._seen(db, rule, f"drive:{rule.source_ref}:{moved}", sha, note.id)
         return created
+
+    # --- Après la validation --------------------------------------------------
+
+    def filed(self, db: Session, note) -> None:
+        """Port `on_filed` de Pièces : la pièce vient d'être rangée ; ses
+        fichiers venus d'une source dossier en sont retirés (corbeille de Docs
+        ou du drive) : le fichier est déplacé, pas copié (Seb, 16/12)."""
+        rows = db.execute(select(AutoImportSeen.source_key, AutoImportRule).join(
+            AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
+        ).where(AutoImportSeen.note_id == note.id, AutoImportRule.organization_id == note.org_id,
+                AutoImportRule.source_kind.in_(FOLDER_SOURCES))).all()
+        for key, rule in rows:
+            kind, _, rest = key.partition(":")
+            try:
+                if kind == "docs":
+                    self.documents.delete(db, self._docs_member(rule), int(rest))
+                elif kind == "drive" and self.drives is not None:
+                    drive_id, _, path = rest.partition(":")
+                    self.drives.call(db, note.org_id, int(drive_id), lambda c, path=path: c.trash(path))
+            except Exception:
+                db.rollback()
+                logger.exception("Import auto %s : %s non retiré de la source", rule.id, key)
+
+    # --- Nouveaux fichiers ------------------------------------------------------
+
+    def pending(self, db: Session, org_id: int) -> list[dict]:
+        """Les nouveaux fichiers des sources dossier (Seb, 16/12) : listés sans
+        rien lire ni créer, pour la ligne « N nouveaux fichiers dans … ›
+        Importer » en haut de Pièces. Une source injoignable est passée."""
+        result = []
+        for rule in self.rules(db, org_id):
+            if not rule.active or rule.source_kind not in FOLDER_SOURCES:
+                continue
+            try:
+                files = self._files(db, rule)
+            except SkipRule:
+                continue
+            seen = set(db.scalars(select(AutoImportSeen.source_key).where(AutoImportSeen.rule_id == rule.id)))
+            count = sum(1 for f in files if f.key not in seen and (f.mime or mime_of(f.name)) in ACCEPTES)
+            if count:
+                result.append({"rule_id": rule.id, "name": rule.name, "place": self._place(db, rule), "count": count})
+        return result
+
+    def _place(self, db: Session, rule: AutoImportRule) -> str:
+        """« kDrive › A TRAITER » : où sont les nouveaux fichiers."""
+        if rule.source_kind == "docs":
+            from documents.models import DocNode
+
+            names, node = [], db.get(DocNode, rule.source_ref or 0)
+            while node is not None:
+                names.insert(0, node.name)
+                node = db.get(DocNode, node.parent_id) if node.parent_id else None
+            return " › ".join(["Docs", *names])
+        account = self.drives.account(db, rule.organization_id, rule.source_ref) if self.drives is not None else None
+        return " › ".join([account.name if account else "Drive", *[p for p in rule.source_path.split("/") if p]])
 
     def _sale(self, db: Session, rule: AutoImportRule, f: SourceFile, content: bytes, mime: str):
         """Une vente reconstituée : le PDF n'est déposé que s'il y a une

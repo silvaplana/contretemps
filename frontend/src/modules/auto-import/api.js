@@ -35,3 +35,7 @@ export const dossiersDocs = (parent) => requete(`/auto-import-docs-folders${pare
 export const helloasso = (saison) => requete(`/auto-import-helloasso${saison ? `?season_id=${saison}` : ''}`)
 // « Ajouter au plan » le compte des licences à reverser → { id, code, libelle }
 export const ajouterCompteLicences = () => requete('/auto-import-helloasso/licence-account', { method: 'POST' })
+// Nouveaux fichiers des sources dossier (Seb, 16/12) → [{ rule_id, name, place, count }]
+export const nouveaux = () => requete('/auto-import-pending')
+// « Importer » → { created }
+export const importerNouveaux = () => requete('/auto-import-pending/import', { method: 'POST' })

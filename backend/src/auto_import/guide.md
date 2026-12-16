@@ -10,9 +10,12 @@
   pour une boîte mail), Regarder s'il y a de
   nouvelles pièces (chaque heure, jour, semaine ou mois, à quelle heure) avec « Regarder
   maintenant », Statut de la pièce créée (À valider).
-- Les pièces créées arrivent dans Pièces, À valider, comme une pièce du « + ». Leur fichier reste dans
-  le dossier du club : l'appli ne le déplace ni ne l'efface, elle le renomme sur place au nom de la
-  pièce (un fichier renommé est traité ; une correction dans Pièces le renomme encore).
+- Les pièces créées arrivent dans Pièces, À valider, comme une pièce du « + ». Source dossier (A
+  TRAITER, sous-dossiers compris) : le fichier y attend ; à la validation il est renommé, rangé selon
+  « Rangement des pièces » et quitte A TRAITER (déplacé, à la corbeille du dossier source). Ce qui
+  reste dans A TRAITER n'est pas encore validé.
+- En haut de Pièces, « N nouveaux fichiers dans … » avec « Importer » : des fichiers attendent dans
+  un dossier source ; Importer les passe tout de suite.
 - Source HelloAsso : la fiche montre les formules de la campagne de la saison, chacune avec son compte
   de produits à choisir une fois (« À choisir »). Chaque versement HelloAsso devient une vente À
   valider, une ligne par compte ; avec une destination, le détail du versement y est déposé en PDF

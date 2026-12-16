@@ -168,6 +168,8 @@ def mount(app, core) -> None:
     )
     # Pièces renomme sur place, après une correction, le fichier d'une pièce reliée (§4).
     core.notes_frais_client.ports.renommer = core.auto_import.rename
+    # Rangée à la validation, la pièce quitte son dossier source (A TRAITER, Seb 16/12).
+    core.notes_frais_client.ports.on_filed = core.auto_import.filed
     AutoImportReceiver(client=core.auto_import, app=app, membre_courant=membre_appelant, places=_places(core),
                        formulas=_helloasso_formulas, licence_account=_licence_account)
 

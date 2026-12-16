@@ -803,7 +803,10 @@ suivantes, même maquette : 2. la pièce À valider propose compte, transaction 
 (selon « Rangement des pièces ») ; le fichier n'est renommé et rangé qu'à la validation : copié s'il
 vient de l'extérieur (ordinateur, mail, HelloAsso), déplacé s'il vient d'un dossier d'un drive du club
 (A TRAITER, source d'une importation automatique) ; 3. « + › Choisir sur un drive » (cocher des
-fichiers d'un drive ou de Docs, un fichier déjà traité est grisé).
+fichiers d'un drive ou de Docs, un fichier déjà traité est grisé). **Étape 2 faite** : rien n'est
+rangé tant que la pièce est À valider (notes de frais des membres comprises) ; la revue montre d'abord,
+en jaune, Compte et Transaction bancaire, puis Nature, Qui, Nom (`nom_propose`) et Dossier ; la fiche
+dit « À la validation : « nom », rangée dans … ». Importation automatique : `import-auto-pieces.md` §4.
 
 **Rangement dans Docs** (Seb, 29 octobre, revient sur `notes-de-frais.md` §7 bis et « Rangement sur le
 disque » du 16-17 octobre) : **un seul endroit**, Docs, dans les dossiers de la trésorière ; la
