@@ -796,7 +796,14 @@ nom du prof et le rapproche d'une fiche ; en cas de doute la ligne demande « Po
 avec « Choisir un fichier » et « Choisir dans Docs » quand on sélectionne plusieurs fichiers, et, sur
 ordinateur, en **glissant des fichiers** depuis le bureau sur la liste de la puce (Achats, Honoraires
 ou Notes de frais) : chaque fichier déposé = une dépense de cette nature, comme un import. Pas sur
-téléphone.
+téléphone. **Zone de dépôt visible** (Seb, 16 décembre, maquette https://claude.ai/artifact/CUk9m2uTsJVpX3dXC9hsTR,
+étape 1) : sur ordinateur, un cadre en pointillés « Déposez vos pièces ici » en haut de la liste
+(jaunit au survol, lien « ou choisir des fichiers ») montre que l'écran reçoit les fichiers. Étapes
+suivantes, même maquette : 2. la pièce À valider propose compte, transaction bancaire, nom et dossier
+(selon « Rangement des pièces ») ; le fichier n'est renommé et rangé qu'à la validation : copié s'il
+vient de l'extérieur (ordinateur, mail, HelloAsso), déplacé s'il vient d'un dossier d'un drive du club
+(A TRAITER, source d'une importation automatique) ; 3. « + › Choisir sur un drive » (cocher des
+fichiers d'un drive ou de Docs, un fichier déjà traité est grisé).
 
 **Rangement dans Docs** (Seb, 29 octobre, revient sur `notes-de-frais.md` §7 bis et « Rangement sur le
 disque » du 16-17 octobre) : **un seul endroit**, Docs, dans les dossiers de la trésorière ; la

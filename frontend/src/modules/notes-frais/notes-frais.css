@@ -300,6 +300,29 @@
   outline-offset: 6px;
 }
 
+.nf-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.nf-zone strong {
+  color: var(--text);
+  font-size: 18px;
+}
+
+.nf-zone--survol {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
 .nf-choix {
   display: flex;
   flex-direction: column;

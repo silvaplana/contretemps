@@ -53,6 +53,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
   const [fiche, setFiche] = useState(null) // { note, apres } : « Autre… » dans la revue
   const [version, setVersion] = useState(0) // relire la puce après une saisie
   const [survol, setSurvol] = useState(false)
+  const parcourir = useRef(null)
 
   const glisser = SUR_ORDINATEUR
   const salaries = useSalaries()
@@ -113,7 +114,26 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
         ))}
       </div>
       {glisser && puce !== 'virements' && puce !== 'rapprocher' && (
-        <p className="muted">Glissez ici des factures depuis l’ordinateur : une par fichier.</p>
+        // Zone de dépôt visible sur ordinateur (Seb, 16/12 ; maquette CUk9m2uTsJVpX3dXC9hsTR) :
+        // tout l'écran reçoit les fichiers, le cadre le montre et jaunit au survol.
+        <div className={survol ? 'nf-zone nf-zone--survol' : 'nf-zone'}>
+          <strong>Déposez vos pièces ici</strong>
+          <span>PDF ou photos, plusieurs à la fois : chacune est lue et devient une pièce À valider.</span>
+          <button type="button" className="btn btn--link" onClick={() => parcourir.current?.click()}>
+            ou choisir des fichiers
+          </button>
+          <input
+            ref={parcourir}
+            type="file"
+            multiple
+            accept="application/pdf,image/*"
+            hidden
+            onChange={(e) => {
+              if (e.target.files.length) setDeposes([...e.target.files])
+              e.target.value = ''
+            }}
+          />
+        </div>
       )}
       {puce === 'virements' ? (
         <Virements key={version} onChange={onChange} />

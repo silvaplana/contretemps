@@ -71,6 +71,7 @@ Pièces
   Après un compte posé dans la fiche d'une transaction, un bandeau en haut de Comptes propose « Mettre aussi les N autres
   « Libellé » dans ce compte ? » avec Oui / Non, puis « Annuler » pendant 10 secondes ; à partir de la deuxième fois, l'appli
   catégorise seule les autres transactions au même libellé et le dit dans le bandeau.
+- Sur ordinateur, en haut des puces de pièces (pas Virements ni Rapprocher) : le cadre en pointillés « Déposez vos pièces ici » (jaunit au survol) ; y glisser des PDF ou photos, plusieurs à la fois, ou « ou choisir des fichiers ». Chaque fichier est lu comme avec « + ». Pas sur téléphone.
 - « + » : Saisir une dépense. Prendre en photo (enchaîner : Pièce suivante, Encore une page de celle-ci), Choisir des
   fichiers (ou un zip), ou Saisir à la main (fiche vide ; « Prendre une photo » ou « Joindre un fichier » y ajoute quand même le justificatif). Chaque pièce est lue ; l'appli propose la nature (facture d'un prof de
   l'école = Honoraires, d'une ou pour une autre personne = sa Note de frais, société = Achat) et la transaction bancaire qui la
