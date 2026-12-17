@@ -309,7 +309,7 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
     <div className="nf-depot">
       {erreur && <p className="login-screen__erreur">{erreur}</p>}
       {!notes && !erreur && <p className="muted">Chargement…</p>}
-      {aTrancher && <p className="muted">Les pièces mises « plus tard » et les pièces refusées, avec la question de l’appli ; leurs fichiers attendent dans Docs › Financier › A TRAITER.</p>}
+      {aTrancher && <p className="muted">Les pièces mises « plus tard » et les pièces refusées, avec la question de l’appli ; leurs fichiers attendent dans A TRAITER. Une pièce d’essai : ouvrez-la, puis « Annuler cette pièce ».</p>}
       {notes && visibles.length === 0 && <p className="muted">Rien pour l’instant.</p>}
 
       {visibles.length > 0 && (
