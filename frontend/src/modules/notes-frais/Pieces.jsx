@@ -6,7 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
 import PlanComptable from '../finances/compta/PlanComptable.jsx'
 import { telechargerFichier } from '../../utils/telechargement.js'
-import { BadgeEtat, ChampsRib, Compte, naturesProposees, ProposerCompte, PaiementVu, Pieces as Vignettes, PreuveVirement, qui, raisonProposee, ribVide, useSalaries } from './commun.jsx'
+import { BadgeEtat, ChampsRib, Compte, naturesProposees, premierFichier, ProposerCompte, PaiementVu, Pieces as Vignettes, PreuveVirement, qui, raisonProposee, ribVide, SignePiece, TransactionLiee, Trombone, useSalaries } from './commun.jsx'
 import { DetailDepenses } from './MesNotesDeFrais.jsx'
 import { masquerIban } from './EnvoiModal.jsx'
 import Virements from './Virements.jsx'
@@ -268,6 +268,22 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
   const [ouverte, setOuverte] = useState(null) // note | 'nouvelle'
   const [periode, setPeriode] = useState({ debut: '', fin: '' })
   const [erreur, setErreur] = useState('')
+  // « Transactions liées » (Seb, 17/12) : la transaction sous chaque pièce, au choix, retenu sur l'appareil.
+  const [liees, setLiees] = useState(() => {
+    try {
+      return localStorage.getItem('nf-transactions-liees') !== '0'
+    } catch {
+      return true
+    }
+  })
+  function montrerLiees(oui) {
+    setLiees(oui)
+    try {
+      localStorage.setItem('nf-transactions-liees', oui ? '1' : '0')
+    } catch {
+      // sans stockage, le choix vaut pour cette visite
+    }
+  }
 
   const charger = useCallback(() => {
     api
@@ -300,25 +316,37 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
       {aTrancher && <p className="muted">Les pièces mises « plus tard » et les pièces refusées, avec la question de l’appli ; leurs fichiers attendent dans Docs › Financier › A TRAITER.</p>}
       {notes && visibles.length === 0 && <p className="muted">Rien pour l’instant.</p>}
 
+      {visibles.length > 0 && (
+        <label className="nf-case-discrete">
+          <input type="checkbox" checked={liees} onChange={(e) => montrerLiees(e.target.checked)} /> Transactions liées
+        </label>
+      )}
       <div className="nf-liste">
         {visibles.map((n) => (
-          <button key={n.id} type="button" className="nf-ligne" onClick={() => setOuverte(n)}>
-            <span className="nf-ligne__corps">
-              <span className="nf-ligne__titre">{qui(n)}</span>
-              <span className="muted">
-                {['achat', 'vente', 'salaire'].includes(n.nature) ? '' : `${n.titre} · `}
-                {api.dateCourte(n.depenses[0]?.date ?? n.envoyee_le)}
-                {n.depenses.length > 1 && n.nature !== 'salaire' ? ` · ${n.depenses.length} ${n.nature === 'vente' ? 'lignes' : 'dépenses'}` : ''}
-                {n.depenses[0]?.date_approximative ? ' · date à vérifier' : ''}
-                {n.doublon_de ? ` · même fichier que la pièce n° ${n.doublon_de}` : ''}
-                {n.paiement_propose ? ' · vu sur le compte' : n.paiements_possibles?.length ? ' · paiement possible' : ''}
-              </span>
-            </span>
-            <span className="nf-ligne__droite">
-              <span className="nf-ligne__montant">{n.total_centimes ? api.euros(n.total_centimes) : 'Montant ?'}</span>
-              <BadgeEtat note={n} proposition />
-            </span>
-          </button>
+          <div key={n.id} className="nf-piece">
+            <div className="nf-piece__ligne">
+              <button type="button" className="nf-ligne" onClick={() => setOuverte(n)}>
+                <SignePiece />
+                <span className="nf-ligne__corps">
+                  <span className="nf-ligne__titre">{qui(n)}</span>
+                  <span className="muted">
+                    {['achat', 'vente', 'salaire'].includes(n.nature) ? '' : `${n.titre} · `}
+                    {api.dateCourte(n.depenses[0]?.date ?? n.envoyee_le)}
+                    {n.depenses.length > 1 && n.nature !== 'salaire' ? ` · ${n.depenses.length} ${n.nature === 'vente' ? 'lignes' : 'dépenses'}` : ''}
+                    {n.depenses[0]?.date_approximative ? ' · date à vérifier' : ''}
+                    {n.doublon_de ? ` · même fichier que la pièce n° ${n.doublon_de}` : ''}
+                    {n.paiement_propose ? ' · vu sur le compte' : n.paiements_possibles?.length ? ' · paiement possible' : ''}
+                  </span>
+                </span>
+                <span className="nf-ligne__droite">
+                  <span className="nf-ligne__montant">{n.total_centimes ? api.euros(n.total_centimes) : 'Montant ?'}</span>
+                  <BadgeEtat note={n} proposition />
+                </span>
+              </button>
+              <Trombone pieceId={premierFichier(n)} />
+            </div>
+            {liees && <TransactionLiee operation={n.operation ?? n.paiement_propose} proposee={!n.operation} />}
+          </div>
         ))}
       </div>
 

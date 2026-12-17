@@ -26,6 +26,7 @@ import "./compta/compta.css";
 import { CurveChart } from "./CurveChart.jsx";
 import Icon from "../../components/Icon.jsx";
 import "./finances.css";
+import { SigneBanque, SignePiece, Trombone } from "../notes-frais/commun.jsx";
 import { mots } from '../../api/mots.js'
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -1083,6 +1084,7 @@ export default function Comptes({ onChange }) {
                               <Icon name="lock" size={14} />
                             </span>
                           )}
+                          {!row.transfer && <SigneBanque petit />}
                           {rowLabel(row)}
                           <span className="history-details">
                             {subline.filter(Boolean).join(" · ")}
@@ -1117,6 +1119,18 @@ export default function Comptes({ onChange }) {
                                   Justifiée
                                 </span>
                               )}
+                            </span>
+                          )}
+                          {/* Sa pièce dessous, en jaune, avec son trombone (Seb 17/12). */}
+                          {!row.transfer && row.piece && (
+                            <span className="nf-piece-liee">
+                              <SignePiece petit />
+                              <span className="nf-transaction-liee__corps">
+                                Pièce
+                                {row.piece.number ? ` ${row.piece.number}` : ""} ·{" "}
+                                {row.piece.title}
+                              </span>
+                              <Trombone pieceId={row.piece.fileId} />
                             </span>
                           )}
                         </td>

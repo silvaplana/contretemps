@@ -2825,6 +2825,8 @@ class NotesDeFrais:
             piece = {
                 "id": note.id, "date": jour(note), "nature": natures.get(note.nature, note.nature), "qui": qui(note),
                 "montant_centimes": self.total(note), "titre": note.titre, "statut": note.statut, "nature_code": note.nature,
+                # Le fichier qu'ouvre le trombone (repères pièce / transaction, Seb 17/12).
+                "fichier_id": next((p.id for d in note.depenses for p in d.pieces if not p.is_proof), None),
             }
             if ligne is not None:
                 piece["ligne"] = {"id": ligne.id, "date": ligne.date, "libelle": ligne.libelle, "montant_centimes": ligne.montant_centimes, "compte": ligne.compte}

@@ -691,6 +691,14 @@ ligne, jamais à écrire un chiffre dans les comptes : le montant comptable est 
 Une pièce « pas encore payée » reste dans son dossier et compte dans « Fournisseurs à payer » de
 la Synthèse (Simple) ou dans 401 (Complet).
 
+**Repères pièce / transaction (Seb, 17 décembre 2026 ; maquette « Pièce ou transaction »).** Une
+pièce = icône document jaune ; une transaction bancaire = icône banque bleue (liseré bleu dans
+Rapprocher). Chaque pièce a un trombone qui ouvre son fichier, sans afficher son nom. Listes de
+pièces : case discrète « Transactions liées », cochée par défaut, retenue sur l'appareil, qui montre
+sous chaque pièce sa transaction en bleu (rattachée ou proposée). Rapprocher : la pièce, puis la
+transaction proposée dessous. Comptes › Transactions : la pièce de la transaction dessous, en jaune,
+avec son trombone.
+
 ### 8.3 bis Virements (puce de Pièces, 29 octobre 2026)
 
 Étude et maquette retenues par Seb le 29 octobre 2026 (fil « Module : Virements depuis l'appli »,

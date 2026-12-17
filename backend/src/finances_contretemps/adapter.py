@@ -118,6 +118,8 @@ def pieces_des_operations(db: Session, ecole_id: int) -> dict[int, dict]:
             "number": n.piece_number,
             # « Reste dû » : solde de cette pièce-là, un paiement de plus sur le tiers (§8.7).
             "settles": n.parent_note_id,
+            # Le fichier qu'ouvre le trombone sous la transaction (Seb 17/12).
+            "fileId": next((p.id for d in n.depenses for p in d.pieces if not p.is_proof), None),
         }
         for n in notes
     }
