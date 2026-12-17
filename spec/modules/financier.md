@@ -1509,7 +1509,11 @@ salarié, la date, le brut, les cotisations du salarié (= brut − net à payer
 compris) et celles de l'employeur pré-remplis, À valider : la trésorière relit et valide. Dans la fiche,
 joindre le bulletin remplit les montants encore vides (« Montants lus sur le bulletin : vérifiez-les. »).
 Montants incohérents (net plus grand que le brut) ou paie éteinte : rien n'est pré-rempli, la pièce suit
-le chemin habituel.
+le chemin habituel. **Certificat Urssaf (Seb, 17/12, « oui »)** : le certificat d'enregistrement du
+Chèque emploi associatif (période, brut, salarié, rien à payer) est reconnu (`sorte` « attestation_paie »)
+et joint comme justificatif (comme un avis de virement, `is_proof`) au bulletin du même mois, de
+préférence au nom du salarié ; aucun montant ni écriture, rangé avec le bulletin. Sans bulletin ce
+mois-là (ou plusieurs sans nom qui départage) : pas de pièce, le fichier reste dans À traiter.
 **Éteint par défaut, rien ne change pour Contretemps** : « L'association a des salariés » (non par
 défaut) sur la ligne Financier de Fonctionnalités ; « Oui » ajoute au plan 641, 645 et 431 (le mot
 URSSAF passe de 645 à 431), et Pièces montre la puce Paie et la nature Paie ;

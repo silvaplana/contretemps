@@ -2527,3 +2527,30 @@ def test_rangement_propose_drive_muet_ne_regle_rien(client, ecole, monkeypatch):
     assert reponse.status_code == 400
     places = client.get("/notes-frais/emplacements", headers=entetes_session(ecole["tresorier"])).json()["places"]
     assert all(p["default"] for p in places)
+
+
+def test_certificat_urssaf_joint_au_bulletin_du_mois(client, ecole, monkeypatch):
+    """Seb, 17/12 : le certificat d'enregistrement Urssaf (Chèque emploi
+    associatif) accompagne le bulletin sans rien payer. Lu, il est joint au
+    bulletin du même mois comme justificatif, sans montant compté ; sans
+    bulletin ce mois-là, il n'est pas une pièce."""
+    t = entetes_session(ecole["tresorier"])
+    client.get("/finances/chart", headers=t)
+    client.put("/notes-frais/paie", json={"active": True}, headers=t)
+    certificat = dict(sorte="attestation_paie", date="2026-11-30", salarie="Christophe Cucchi", commercant="Urssaf")
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(**certificat))
+    seul = _etablir(client, ecole["tresorier"], None)
+    assert seul["id"] is None and seul["sorte"] == "attestation"
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(
+        sorte="salaire", date="2026-11-30", montant_centimes=57946, commercant="ASC La Ciotat", emetteur_personne=False,
+        salarie="Christophe Cucchi", brut_centimes=69566, net_centimes=57946, employeur_centimes=10000))
+    bulletin = _etablir(client, ecole["tresorier"], None)
+    assert bulletin["nature"] == "salaire"
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(**certificat))
+    joint = _etablir(client, ecole["tresorier"], None)
+    assert joint["sorte"] == "attestation" and joint["id"] == bulletin["id"]
+    assert joint["total_centimes"] == bulletin["total_centimes"] == 57946
+    pieces = [p for d in joint["depenses"] for p in d["pieces"]]
+    assert [p["preuve"] for p in pieces] == [False, True]

@@ -507,3 +507,18 @@ def test_le_rangement_propose_donne_le_dossier_a_traiter(client, db_session, asc
     client.put("/auto-import-inbox", headers=h, json={"folder_id": asc["dossier"], "path": "FACTURES"})
     client.post("/notes-frais/rangement", headers=h, json={"drive_id": drive.id, "base": "ASC La Ciotat"})
     assert client.get("/auto-import-inbox", headers=h).json()["place"] == "Docs › FACTURES"
+
+
+def test_une_piece_annulee_revient_dans_a_traiter(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : un bulletin traité puis « Annuler cette pièce » doit
+    revenir dans À traiter pour être traité de nouveau."""
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Bulletin.pdf": b"%PDF-1.4 paie"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    [fichier] = client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]
+    [note] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]
+    assert client.get("/auto-import-inbox", headers=h).json()["files"] == []
+    assert client.delete(f"/notes-frais/notes/{note['id']}", headers=h).status_code in (200, 204)
+    assert [f["name"] for f in client.get("/auto-import-inbox", headers=h).json()["files"]] == ["Bulletin.pdf"]
+    assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]) == 1

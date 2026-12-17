@@ -424,10 +424,13 @@ class AutoImport:
     def _seen_keys(db: Session, org_id: int, keys: list[str]) -> set[str]:
         if not keys:
             return set()
+        from notes_frais.models import NoteFrais
+
+        # Une pièce annulée ne compte plus : son fichier peut être traité de nouveau (Seb, 17/12).
         return set(db.scalars(select(AutoImportSeen.source_key).join(
             AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
-        ).where(AutoImportRule.organization_id == org_id, AutoImportSeen.source_key.in_(keys),
-                AutoImportSeen.note_id.is_not(None))))
+        ).join(NoteFrais, NoteFrais.id == AutoImportSeen.note_id).where(
+            AutoImportRule.organization_id == org_id, AutoImportSeen.source_key.in_(keys))))
 
     def _picked_rule(self, db: Session, membre) -> AutoImportRule:
         rule = db.scalar(select(AutoImportRule).where(
@@ -594,7 +597,11 @@ class AutoImport:
 
     @staticmethod
     def _seen(db: Session, rule: AutoImportRule, key: str, sha: str | None, note_id: int | None) -> None:
-        db.add(AutoImportSeen(rule_id=rule.id, source_key=key[:500], sha256=sha, note_id=note_id))
+        seen = db.scalar(select(AutoImportSeen).where(AutoImportSeen.rule_id == rule.id, AutoImportSeen.source_key == key[:500]))
+        if seen is None:
+            db.add(AutoImportSeen(rule_id=rule.id, source_key=key[:500], sha256=sha, note_id=note_id))
+        else:  # traité de nouveau après une pièce annulée
+            seen.sha256, seen.note_id, seen.seen_at = sha, note_id, datetime.now(timezone.utc)
         db.commit()
 
     def run_due(self, db: Session, now: datetime | None = None) -> int:
