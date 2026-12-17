@@ -489,7 +489,8 @@
   padding: 0 4px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  /* Chiffre noir sur un jaune clair (Assofight), blanc sinon (Seb, 17/12). */
+  color: var(--accent-contrast);
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
@@ -501,11 +502,12 @@
 /* Virements et À rattacher : la banque, pas une pièce à valider. */
 .nf-compte--banque {
   background: #2a6fd8;
+  color: #fff;
 }
 
 /* Sur le sous-onglet actif (fond orange), la pastille s'inverse. */
 .segmented__option.is-active .nf-compte {
-  background: #fff;
+  background: var(--accent-contrast);
   color: var(--accent);
 }
 
