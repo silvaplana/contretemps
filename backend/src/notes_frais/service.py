@@ -80,7 +80,8 @@ NATURES_RANGEES = (ACHAT, HONORAIRES, FRAIS, VENTE, SALAIRE)
 # Rangement des pièces (financier.md §8.15) : les dossiers du rangement proposé,
 # sous <dossier de départ> › <saison> › FINANCIER. « {saison} » dans le chemin
 # d'un emplacement sur un drive dit où va le dossier de la saison.
-PROPOSED_FOLDERS = ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "HONORAIRES", "NOTES DE FRAIS", "BILAN")
+PROPOSED_FOLDERS = ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "NOTES DE FRAIS", "BILAN")
+# HONORAIRES is optional (Seb 17/12): not created up front, it appears with the first fee note.
 # The folder of each nature in the proposed rangement (Seb 17/12: every nature follows it).
 PROPOSED_PLACES = {ACHAT: "ACHATS", VENTE: "VENTES", SALAIRE: "PAIE", HONORAIRES: "HONORAIRES", FRAIS: "NOTES DE FRAIS"}
 FINANCIER_FOLDER = "FINANCIER"

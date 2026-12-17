@@ -2505,7 +2505,8 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
     racine = reponse.json()["root"]
     assert racine.startswith("Private/ASC LA CIOTAT/") and racine.endswith("/FINANCIER")
     # Un seul A TRAITER, au-dessus des saisons (Seb, 17/12).
-    dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "HONORAIRES", "NOTES DE FRAIS", "BILAN"))]
+    dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "NOTES DE FRAIS", "BILAN"))]
+    # HONORAIRES n'est pas créé d'avance (Seb, 17/12 : optionnel), mais les honoraires y iront.
     assert crees == [(7, dossiers)]
     achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
     assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
