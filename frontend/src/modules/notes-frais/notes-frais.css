@@ -994,18 +994,6 @@
 .nf-rang__liste > div { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--border); }
 
 /* Nouveaux fichiers dans A TRAITER (Seb, 16/12) : une ligne jaune en haut de Pièces. */
-.nf-nouveaux {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 12px;
-  background: var(--accent-bg);
-  font-size: 17px;
-}
 
 /* « + › Choisir sur un drive » (Seb, 16/12). */
 .nf-drive__choix {
@@ -1140,4 +1128,14 @@
 td > .nf-signe {
   margin-right: 6px;
   vertical-align: middle;
+}
+
+/* Puce À traiter (Seb, 17/12) : « Traiter les N pièces » au-dessus des fichiers. */
+.nf-a-traiter {
+  display: grid;
+  gap: 10px;
+}
+
+.nf-a-traiter__tous {
+  width: 100%;
 }

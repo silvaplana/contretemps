@@ -47,6 +47,12 @@ class RuleOut(RuleIn):
     last_message: str
 
 
+class InboxIn(BaseModel):
+    drive_id: int | None = None  # nul : Docs
+    folder_id: int | None = None  # dossier de Docs
+    path: str = Field("", max_length=1000)
+
+
 class PickIn(BaseModel):
     keys: list[str] = Field(min_length=1, max_length=50)
 
@@ -147,6 +153,21 @@ class AutoImportReceiver:
                 created += client.run(db, self._rule(db, m, item["rule_id"]))
             return {"created": created}
 
+        @app.get("/auto-import-inbox")
+        def inbox(db: Session = db_dep, m=membre):
+            """La puce À traiter (Seb, 17/12) : les fichiers qui attendent d'être lus."""
+            places = self.places(db, m.org_id)
+            return {**client.to_treat(db, m.org_id), "org_id": m.org_id, "drives": places["drives"]}
+
+        @app.put("/auto-import-inbox")
+        def set_inbox(data: InboxIn, db: Session = db_dep, m=membre):
+            """⋮ › Dossier « À traiter » : un seul, pour toutes les saisons."""
+            try:
+                client.set_inbox(db, m, data.drive_id, data.folder_id, data.path)
+            except LookupError as erreur:
+                raise HTTPException(status_code=404, detail=str(erreur)) from None
+            return inbox(db, m)
+
         @app.get("/auto-import-browse")
         def browse(drive_id: int | None = None, folder: str = "", db: Session = db_dep, m=membre):
             """« + › Choisir sur un drive » : un dossier de Docs ou d'un drive."""
@@ -169,6 +190,19 @@ class AutoImportReceiver:
             notes = list(db.scalars(select(NoteFrais).where(NoteFrais.id.in_(ids), NoteFrais.org_id == m.org_id)))
             notes.sort(key=lambda n: ids.index(n.id))
             return {"notes": client.notes.notes_dicts(db, m, notes)}
+
+        @app.get("/auto-import-browse/file")
+        def file(key: str, db: Session = db_dep, m=membre):
+            """Le trombone d'un fichier À traiter : l'ouvrir sans en faire une pièce."""
+            from fastapi.responses import Response
+
+            from .service import mime_of
+
+            try:
+                name, content = client.read_key(db, m, key)
+            except LookupError as erreur:
+                raise HTTPException(status_code=404, detail=str(erreur)) from None
+            return Response(content, media_type=mime_of(name))
 
         @app.get(f"{base}/{{rule_id}}/pieces")
         def pieces(rule_id: int, db: Session = db_dep, m=membre):

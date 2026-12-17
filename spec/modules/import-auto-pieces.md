@@ -79,6 +79,20 @@ Flèche ← en haut à gauche, retour au tableau. Enregistré au fil de la saisi
   liste les dossiers sources des imports actifs à l'ouverture de Pièces, sans rien lire ni créer
   (`GET /auto-import-pending`) ; « Importer » passe tout de suite ces imports
   (`POST /auto-import-pending/import`), leur fréquence ne change pas. Rien de nouveau : pas de ligne.
+  **Remplacée le 17 décembre par la puce À traiter** (ci-dessous) ; les deux routes restent.
+- **Puces À traiter et À valider** (Seb, 17 décembre, maquette https://claude.ai/artifact/F38Wy391i8ko5c8JMJv7FL,
+  « ok c'est bon ») : en tête de Pièces, au niveau de Rapprocher. **Dossier d'entrée** : un seul par
+  école, **pour toutes les saisons**, hors des dossiers de saison (ex. « ASC LA CIOTAT › A TRAITER ») ;
+  l'appli range chaque pièce dans sa saison d'après sa date. Réglé dans À traiter › « Changer » : Docs ou
+  un drive, puis le dossier. **À traiter** (badge = nombre de fichiers) : les fichiers du dossier
+  d'entrée et des sources dossier des imports actifs qui ne sont pas encore une pièce, sans rien lire ;
+  « Traiter les N pièces » au-dessus de la liste, « Traiter » par ligne, trombone pour ouvrir le fichier.
+  Traiter = une pièce À valider par fichier (comme « Choisir sur un drive ») ; le fichier quitte le
+  dossier à la validation. **À valider** : toutes les pièces À valider (hors « plus tard »), toutes
+  natures et saisons, dans la revue (compte, transaction et son montant, nom, dossier proposés ;
+  « Valider les pièces sûres ») ; les puces de nature ne comptent plus leurs À valider. Une transaction
+  pour plusieurs pièces (« paie aussi ») et une pièce payée en plusieurs fois (écart, « Reste dû »)
+  restent à vérifier, jamais dans les pièces sûres.
 - **Destination** (sources HelloAsso et boîte mail seulement) : Docs ou un des drives, puis le dossier. **N'importe quel dossier**
   (Seb, 19 novembre) : les dossiers imposés du Financier ne servent qu'au rangement des pièces
   saisies avec « + », à « Reprendre les soldes » et au dépôt du bilan ; la compta ne dépend pas
@@ -260,6 +274,12 @@ Tables préfixées `autoimport_`, liées par `organization_id` (écoles étanche
    nature proposée par la lecture, au nom de qui choisit). Les fichiers choisis sont notés vus par un
    import caché de l'école (`source_kind = "picked"`, inactif, jamais listé ni passé) : à la validation,
    `filed` les retire de leur dossier comme pour A TRAITER. Pas de migration.
+9. **Puces À traiter et À valider** (Seb, 17 décembre). **Fait** : le dossier d'entrée est un import
+   caché de l'école (`source_kind` `inbox_docs` ou `inbox_drive`, inactif, jamais listé ni passé ;
+   `source_ref` = dossier de Docs ou drive, `source_path` = chemin), pas de migration ;
+   `GET`/`PUT /auto-import-inbox` (fichiers à traiter, régler le dossier), `GET /auto-import-browse/file`
+   (le trombone) ; traiter = `POST /auto-import-browse/pick`. Un fichier déjà devenu une pièce n'est
+   repris par aucun import dossier. Pièces : compteur `a_valider` (sans les « plus tard ») ; l'écran écarte les « plus tard » du filtre `a_valider`.
 
 ## 10. Reste à décider
 

@@ -35,10 +35,6 @@ export const dossiersDocs = (parent) => requete(`/auto-import-docs-folders${pare
 export const helloasso = (saison) => requete(`/auto-import-helloasso${saison ? `?season_id=${saison}` : ''}`)
 // « Ajouter au plan » le compte des licences à reverser → { id, code, libelle }
 export const ajouterCompteLicences = () => requete('/auto-import-helloasso/licence-account', { method: 'POST' })
-// Nouveaux fichiers des sources dossier (Seb, 16/12) → [{ rule_id, name, place, count }]
-export const nouveaux = () => requete('/auto-import-pending')
-// « Importer » → { created }
-export const importerNouveaux = () => requete('/auto-import-pending/import', { method: 'POST' })
 // « + › Choisir sur un drive » : un dossier de Docs (sans drive) ou d'un drive
 // → { folders: [{ ref, name }], files: [{ key, name, done }] }
 export const parcourir = (driveId, dossier) => {
@@ -49,3 +45,13 @@ export const parcourir = (driveId, dossier) => {
 }
 // « Créer N pièces » → { notes } pour la revue
 export const choisir = (cles) => requete('/auto-import-browse/pick', { method: 'POST', body: JSON.stringify({ keys: cles }) })
+// Puce À traiter (Seb, 17/12) → { place, drive_id, files: [{ key, name, place, modified }], errors, org_id, drives }
+export const aTraiter = () => requete('/auto-import-inbox')
+// Le dossier d'entrée, un seul pour toutes les saisons : { drive_id } ou { folder_id }, et `path`.
+export const dossierEntree = (lieu) => requete('/auto-import-inbox', { method: 'PUT', body: JSON.stringify(lieu) })
+// Le trombone d'un fichier À traiter : son adresse dans le navigateur.
+export async function urlFichier(cle) {
+  const reponse = await fetch(`${BASE_URL}/auto-import-browse/file?${new URLSearchParams({ key: cle })}`)
+  if (!reponse.ok) throw new Error('Fichier introuvable')
+  return URL.createObjectURL(await reponse.blob())
+}

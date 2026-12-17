@@ -45,7 +45,7 @@ function versRegle(valeur) {
 }
 
 // Choisir un dossier : Docs (par identifiant) ou un drive (par chemin).
-function ChoixDossier({ ecoleId, kind, driveId, valeur, onChoix }) {
+export function ChoixDossier({ ecoleId, kind, driveId, valeur, onChoix }) {
   const [pile, setPile] = useState([]) // [{ id | path, name }]
   const [enfants, setEnfants] = useState(null)
   const [erreur, setErreur] = useState(null)

@@ -43,7 +43,7 @@ Comptes
 
 Pièces
 - Fiche d'une pièce lue : si aucun compte ne convenait, sous le compte « Aucun compte ne convient. Proposé : 6068 Fournitures de danse » et le bouton « Créer ce compte » (il entre au plan et devient le compte de la ligne).
-- Puces : Virements, Rapprocher, Notes de frais, Honoraires, Achats, Ventes, À trancher (les pièces mises « plus tard » et les pièces refusées, fichiers dans Docs › Financier › A TRAITER). Un badge compte les pièces qui attendent. Ventes = les pièces de
+- Puces : À traiter (si l'Importation automatique de pièces est allumée : fichiers du dossier d'entrée pas encore lus, « Traiter les N pièces »), À valider (toutes les pièces À valider, toutes natures et saisons, en revue : compte, transaction, nom, dossier proposés ; « Valider les pièces sûres », Valider, Autre…, Plus tard), Virements, Rapprocher, Notes de frais, Honoraires, Achats, Ventes, À trancher (les pièces mises « plus tard » et les pièces refusées, fichiers dans Docs › Financier › A TRAITER). Un badge compte ce qui attend (les puces de nature n'en ont plus : leurs pièces À valider sont comptées dans À valider). Ventes = les pièces de
   recette (remise de chèques, reçu, facture émise, subvention) : « + » › Saisir à la main › Vente, ou une photo lue
   comme une recette. Fiche d'une vente : De qui ou quoi, Date, Compte et montant (« Ajouter une ligne » pour plusieurs
   comptes, ou les chèques d'une remise : chaque ligne a alors son « Nom (chèque de…) »), Pièce facultative ; « Valider : À encaisser ». Rangée dans Docs › Financier › VENTES › le nom du compte.
@@ -73,7 +73,6 @@ Pièces
   catégorise seule les autres transactions au même libellé et le dit dans le bandeau.
 - Sur ordinateur, en haut des puces de pièces (pas Virements ni Rapprocher) : le cadre en pointillés « Déposez vos pièces ici » (jaunit au survol) ; y glisser des PDF ou photos, plusieurs à la fois, ou « ou choisir des fichiers ». Chaque fichier est lu comme avec « + ». Pas sur téléphone.
 - Pièce À valider (revue et fiche) : d'abord, en jaune, le Compte et la Transaction bancaire proposés, puis Nature, Qui, Nom et Dossier proposés. Le fichier n'est renommé et rangé qu'à « Valider ».
-- En haut de Pièces, si des fichiers attendent dans le dossier source d'une importation automatique : « N nouveaux fichiers dans … » et « Importer ».
 - Repères : une pièce porte une icône document jaune, une transaction bancaire une icône banque bleue (et un liseré bleu dans Rapprocher). Le trombone d'une pièce ouvre son fichier. Dans les listes de pièces, la case discrète « Transactions liées » (en haut de la liste, retenue sur l'appareil) montre sous chaque pièce sa transaction, en bleu, rattachée ou proposée. Dans Rapprocher, la pièce en haut, la transaction proposée dessous. Dans Comptes › Transactions, la pièce d'une transaction s'affiche dessous, en jaune, avec son trombone.
 - « + » › « Choisir sur un drive » (avec l'Importation automatique de pièces) : Où (Docs ou un drive), toucher un dossier pour y entrer, le chemin en haut pour remonter, cocher des fichiers (« Déjà une pièce » grisé), « Créer N pièces » ouvre la revue. Le fichier quitte son dossier à la validation.
 - « + » : Saisir une dépense. Prendre en photo (enchaîner : Pièce suivante, Encore une page de celle-ci), Choisir des

@@ -443,3 +443,46 @@ def test_choisir_sur_un_drive(client, db_session, asc, monkeypatch):
     assert [f["name"] for f in factures["files"]] == ["Facture Wix.pdf"]
     assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": [factures["files"][0]["key"]]}).json()["notes"]) == 1
     assert db_session.query(NoteFrais).count() == 2
+
+
+def test_a_traiter_puis_a_valider(client, db_session, asc, monkeypatch):
+    """Puces À traiter et À valider (Seb, 17/12) : un seul dossier d'entrée pour
+    toutes les saisons, Docs ou un drive ; À traiter liste ses fichiers sans rien
+    lire ; « Traiter » en fait des pièces À valider ; un fichier traité quitte
+    À traiter ; l'import d'un dossier ne le reprend pas."""
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Orange.pdf": b"%PDF-1.4 orange", "A TRAITER/lisez.txt": b"x",
+                                                 "A TRAITER/JUIN/Free.pdf": b"%PDF-1.4 free"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+
+    vide = client.get("/auto-import-inbox", headers=h).json()
+    assert vide["place"] is None and vide["files"] == []
+    assert client.put("/auto-import-inbox", headers=h, json={"drive_id": 999, "path": "A TRAITER"}).status_code == 404
+    etat = client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()
+    assert etat["place"].endswith("› A TRAITER") and etat["drive_id"] == drive.id
+    assert sorted(f["name"] for f in etat["files"]) == ["Free.pdf", "Orange.pdf"]
+    assert client.get("/auto-import", headers=h).json()["rules"] == []  # le dossier d'entrée n'est pas un import
+
+    ouvert = client.get("/auto-import-browse/file", headers=h, params={"key": etat["files"][0]["key"]})
+    assert ouvert.status_code == 200 and ouvert.content.startswith(b"%PDF")
+
+    # Un import du même dossier ne reprend pas un fichier déjà traité.
+    orange = next(f["key"] for f in etat["files"] if f["name"] == "Orange.pdf")
+    [note] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [orange]}).json()["notes"]
+    assert [f["name"] for f in client.get("/auto-import-inbox", headers=h).json()["files"]] == ["Free.pdf"]
+    a_valider = client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"]
+    assert [n["id"] for n in a_valider] == [note["id"]]
+    regle = client.post("/auto-import", headers=h).json()
+    client.put(f"/auto-import/{regle['id']}", headers=h, json={
+        **{k: regle[k] for k in ("name", "active", "season_id", "frequency", "at_time")},
+        "source_kind": "drive", "source_ref": drive.id, "source_path": "A TRAITER"})
+    assert client.post(f"/auto-import/{regle['id']}/run", headers=h).json()["created"] == 1  # Free seulement
+
+    # Docs aussi, et une pièce mise « plus tard » n'est plus À valider (elle est À trancher).
+    docs = client.put("/auto-import-inbox", headers=h, json={"folder_id": asc["dossier"], "path": "FACTURES"}).json()
+    assert docs["place"] == "Docs › FACTURES" and [f["name"] for f in docs["files"] if f["place"] == "Docs › FACTURES"] == ["Facture Wix.pdf"]
+    assert client.post(f"/notes-frais/notes/{note['id']}/plus-tard", headers=h).status_code == 200
+    plus_tard = {n["id"]: n["plus_tard"] for n in client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"]}
+    assert plus_tard[note["id"]]  # l'écran la laisse à À trancher
+    assert client.get("/notes-frais/tresorerie/compteurs", headers=h).json()["a_valider"] == 1  # Free

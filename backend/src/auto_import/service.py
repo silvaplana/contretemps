@@ -33,6 +33,10 @@ FOLDER_SOURCES = ("docs", "drive")
 # « + › Choisir sur un drive » (Seb, 16/12) : les fichiers choisis à la main sont notés
 # comme vus par un import caché de l'école, jamais montré ni passé.
 PICKED = "picked"
+# Le dossier d'entrée « À traiter » de l'école (Seb, 17/12) : un seul, pour toutes les
+# saisons ; un import caché qui ne fait que retenir où il est (Docs ou un drive).
+INBOX_KINDS = {"inbox_docs": "docs", "inbox_drive": "drive"}
+HIDDEN = (PICKED, *INBOX_KINDS)
 MAX_DEPTH = 5  # sous-dossiers lus dans une source dossier
 MAX_PAR_PASSAGE = 50  # le reste au passage suivant (lecture des pièces payante)
 
@@ -102,14 +106,14 @@ class AutoImport:
     @staticmethod
     def rules(db: Session, org_id: int) -> list[AutoImportRule]:
         return list(db.scalars(
-            select(AutoImportRule).where(AutoImportRule.organization_id == org_id, AutoImportRule.source_kind != PICKED)
+            select(AutoImportRule).where(AutoImportRule.organization_id == org_id, AutoImportRule.source_kind.not_in(HIDDEN))
             .order_by(AutoImportRule.id)
         ))
 
     @staticmethod
     def rule(db: Session, org_id: int, rule_id: int) -> AutoImportRule:
         rule = db.get(AutoImportRule, rule_id)
-        if rule is None or rule.organization_id != org_id or rule.source_kind == PICKED:
+        if rule is None or rule.organization_id != org_id or rule.source_kind in HIDDEN:
             raise LookupError("Import introuvable.")
         return rule
 
@@ -244,9 +248,10 @@ class AutoImport:
         return files
 
     def _files(self, db: Session, rule: AutoImportRule) -> list[SourceFile]:
-        if rule.source_kind == "docs":
+        kind = INBOX_KINDS.get(rule.source_kind, rule.source_kind)
+        if kind == "docs":
             return self._docs_files(db, rule)
-        if rule.source_kind == "drive":
+        if kind == "drive":
             return self._drive_files(db, rule)
         source = self.sources.get(rule.source_kind)
         if source is None and rule.source_kind == "helloasso":
@@ -314,6 +319,9 @@ class AutoImport:
     def _run(self, db: Session, rule: AutoImportRule) -> int:
         files = self._files(db, rule)
         seen = set(db.scalars(select(AutoImportSeen.source_key).where(AutoImportSeen.rule_id == rule.id)))
+        # Déjà traité depuis À traiter (une pièce existe) : pas une deuxième fois.
+        if rule.source_kind in FOLDER_SOURCES:
+            seen |= self._seen_keys(db, rule.organization_id, [f.key for f in files])
         hashes = set(db.scalars(select(AutoImportSeen.sha256).where(
             AutoImportSeen.rule_id == rule.id, AutoImportSeen.sha256.is_not(None))))
         season = self._season(db, rule)
@@ -368,7 +376,7 @@ class AutoImport:
         rows = db.execute(select(AutoImportSeen.source_key, AutoImportRule).join(
             AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
         ).where(AutoImportSeen.note_id == note.id, AutoImportRule.organization_id == note.org_id,
-                AutoImportRule.source_kind.in_((*FOLDER_SOURCES, PICKED)))).all()
+                AutoImportRule.source_kind.in_((*FOLDER_SOURCES, *HIDDEN)))).all()
         for key, rule in rows:
             kind, _, rest = key.partition(":")
             try:
@@ -452,6 +460,10 @@ class AutoImport:
                 created.append(note_id)
         return list(dict.fromkeys(created))
 
+    def read_key(self, db: Session, membre, key: str) -> tuple[str, bytes]:
+        """Le nom et le contenu d'un fichier de Docs ou d'un drive de l'école."""
+        return self._read_key(db, membre.org_id, self._picked_rule(db, membre), key)
+
     def _read_key(self, db: Session, org_id: int, rule: AutoImportRule, key: str) -> tuple[str, bytes]:
         kind, _, rest = key.partition(":")
         if kind == "docs":
@@ -468,6 +480,61 @@ class AutoImport:
         content = self.drives.call(db, org_id, int(drive_id), lambda c: c.read(path))
         return path.rpartition("/")[2], content
 
+    # --- À traiter (Seb, 17/12) -----------------------------------------------
+
+    @staticmethod
+    def inbox(db: Session, org_id: int) -> AutoImportRule | None:
+        return db.scalar(select(AutoImportRule).where(
+            AutoImportRule.organization_id == org_id, AutoImportRule.source_kind.in_(INBOX_KINDS)))
+
+    def set_inbox(self, db: Session, membre, drive_id: int | None, folder_id: int | None, path: str) -> AutoImportRule:
+        """Règle le dossier d'entrée : un dossier de Docs (`folder_id`) ou d'un
+        drive (`drive_id`, `path`)."""
+        if drive_id is None:
+            from documents.models import KIND_FOLDER, DocNode
+
+            node = db.get(DocNode, folder_id or 0)
+            if node is None or node.org_id != membre.org_id or node.kind != KIND_FOLDER or node.deleted_at is not None:
+                raise LookupError("Dossier introuvable dans Docs.")
+            kind, ref, path = "inbox_docs", node.id, path
+        else:
+            if self.drives is None or self.drives.account(db, membre.org_id, drive_id) is None:
+                raise LookupError("Drive introuvable.")
+            kind, ref = "inbox_drive", drive_id
+        rule = self.inbox(db, membre.org_id)
+        if rule is None:
+            rule = AutoImportRule(organization_id=membre.org_id, name="À traiter", active=False,
+                                  created_by=membre.person_id)
+            db.add(rule)
+        rule.source_kind, rule.source_ref, rule.source_path = kind, ref, path.strip("/")
+        db.commit()
+        return rule
+
+    def to_treat(self, db: Session, org_id: int) -> dict:
+        """La puce À traiter : les fichiers du dossier d'entrée, et ceux des
+        sources dossier des imports, qui ne sont pas encore une pièce ; sans
+        rien lire. `place` : le dossier d'entrée, None s'il n'est pas choisi."""
+        rule = self.inbox(db, org_id)
+        sources = ([rule] if rule else []) + [
+            r for r in self.rules(db, org_id) if r.active and r.source_kind in FOLDER_SOURCES]
+        files, errors = [], []
+        for source in sources:
+            try:
+                found = [f for f in self._files(db, source) if (f.mime or mime_of(f.name)) in ACCEPTES]
+            except SkipRule as erreur:
+                errors.append(f"{self._place(db, source)} : {erreur}")
+                continue
+            done = self._seen_keys(db, org_id, [f.key for f in found])
+            if source is not rule:
+                done |= set(db.scalars(select(AutoImportSeen.source_key).where(AutoImportSeen.rule_id == source.id)))
+            place = self._place(db, source)
+            files += [{"key": f.key, "name": f.name, "place": place,
+                       "modified": f.modified.isoformat() if f.modified else None}
+                      for f in found if f.key not in done]
+        unique = list({f["key"]: f for f in files}.values())
+        return {"place": self._place(db, rule) if rule else None, "drive_id": rule.source_ref if rule and
+                rule.source_kind == "inbox_drive" else None, "files": unique, "errors": errors}
+
     # --- Nouveaux fichiers ------------------------------------------------------
 
     def pending(self, db: Session, org_id: int) -> list[dict]:
@@ -483,6 +550,7 @@ class AutoImport:
             except SkipRule:
                 continue
             seen = set(db.scalars(select(AutoImportSeen.source_key).where(AutoImportSeen.rule_id == rule.id)))
+            seen |= self._seen_keys(db, org_id, [f.key for f in files])
             count = sum(1 for f in files if f.key not in seen and (f.mime or mime_of(f.name)) in ACCEPTES)
             if count:
                 result.append({"rule_id": rule.id, "name": rule.name, "place": self._place(db, rule), "count": count})
@@ -490,7 +558,7 @@ class AutoImport:
 
     def _place(self, db: Session, rule: AutoImportRule) -> str:
         """« kDrive › A TRAITER » : où sont les nouveaux fichiers."""
-        if rule.source_kind == "docs":
+        if INBOX_KINDS.get(rule.source_kind, rule.source_kind) == "docs":
             from documents.models import DocNode
 
             names, node = [], db.get(DocNode, rule.source_ref or 0)
