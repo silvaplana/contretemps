@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api/notesFrais.js'
 import { NATURES, premierFichier, qui, Trombone } from './commun.jsx'
 import { texteSansFacture } from './Rapprocher.jsx'
+import { EcrituresVente } from './Vente.jsx'
 
 // Revue d'un import (notes-de-frais.md §7 quinquies, Seb 6/11) : une ligne
 // par pièce avec ce que l'appli propose (nature, qui, rangement dans Docs,
@@ -152,7 +153,7 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
               {n.doublon_de ? (
                 <p className="nf-revue__doublon">Même fichier que la pièce n° {n.doublon_de}, déjà enregistrée : refusez celle-ci si c’est un doublon.</p>
               ) : null}
-              {!faite && premierFichier(n) && !n.depenses[0]?.lue_par_ia ? (
+              {!faite && premierFichier(n) && !n.depenses[0]?.lue_par_ia && !n.total_centimes ? (
                 <p className="nf-revue__proposition">
                   Le fichier n’a pas été lu : rien n’est rempli.{' '}
                   <button type="button" className="btn btn--secondary" disabled={enCours !== null} onClick={() => relireFichier(n)}>
@@ -185,12 +186,12 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
                   <dd className="nf-revue__cle">
                     {n.operation ? (
                       <>
-                        {api.dateCourte(n.operation.date)} · {n.operation.libelle} · {api.euros(-n.operation.montant_centimes)}{' '}
+                        {api.dateCourte(n.operation.date)} · {n.operation.libelle} · {api.euros(Math.abs(n.operation.montant_centimes))}{' '}
                         <span className="badge badge--success">même nom, même montant</span>
                       </>
                     ) : possible ? (
                       <>
-                        {api.dateCourte(possible.operation.date)} · {possible.operation.libelle} · {api.euros(-possible.operation.montant_centimes)}{' '}
+                        {api.dateCourte(possible.operation.date)} · {possible.operation.libelle} · {api.euros(Math.abs(possible.operation.montant_centimes))}{' '}
                         <span className="badge badge--warning">
                           {possible.meme_montant
                             ? 'même montant, autre nom'
@@ -209,7 +210,7 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
                     {n.operation
                       ? 'Payée'
                       : possible
-                        ? 'Payé, si c’est bien cette ligne'
+                        ? n.nature === 'vente' ? 'Encaissée, si c’est bien cette ligne' : 'Payé, si c’est bien cette ligne'
                         : 'À payer, et passera par Virements ; ou « Déjà payée » : enregistrée, son paiement se retrouvera dans Rapprocher'}
                   </dd>
                   {faite && (
@@ -253,7 +254,12 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
                   </div>
                 )}
               </div>
-              <Ecritures note={n} paiement={n.operation ?? possible?.operation} categories={categories} modifiable={!faite && enCours === null} onCompte={(id) => changerCompte(n, id)} />
+              {n.nature === 'vente' ? (
+                // Une vente : la banque au débit, le compte de produits au crédit (Seb, 17/12).
+                <EcrituresVente note={n} paiement={n.operation ?? possible?.operation} />
+              ) : (
+                <Ecritures note={n} paiement={n.operation ?? possible?.operation} categories={categories} modifiable={!faite && enCours === null} onCompte={(id) => changerCompte(n, id)} />
+              )}
               {erreurs[n.id] && <p className="login-screen__erreur">{erreurs[n.id]}</p>}
             </article>
           )

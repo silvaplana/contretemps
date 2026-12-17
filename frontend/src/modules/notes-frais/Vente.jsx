@@ -347,8 +347,9 @@ function Encaissement({ note, enCours, onRattacher, onAutre, onPasEncore, onEspe
 }
 
 // 512 (ou 530 Caisse) au débit, chaque ligne de la vente au crédit, journal VE.
-function EcrituresVente({ note }) {
-  const tresorerie = note.operation ? `${note.operation.compte_plan || '512'} ${note.operation.compte || 'Banque'}` : '530 Caisse'
+// `paiement` : la transaction proposée à la revue d'À valider (Seb, 17/12).
+export function EcrituresVente({ note, paiement = note.operation }) {
+  const tresorerie = paiement ? `${paiement.compte_plan || '512'} ${paiement.compte || 'Banque'}` : '530 Caisse'
   return (
     <div className="nf-revue__ecritures">
       <table>
