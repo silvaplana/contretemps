@@ -163,7 +163,7 @@ class LecteurClaude:
             raise LectureImpossible("Trop de lectures en même temps : réessayez dans une minute.") from erreur
         except anthropic.APIStatusError as erreur:
             logger.exception("Lecture de ticket refusée par l'API (%s)", erreur.status_code)
-            raise LectureImpossible("Le ticket n'a pas pu être lu : remplissez à la main.") from erreur
+            raise LectureImpossible(f"Le fichier n'a pas pu être lu (refus {erreur.status_code}) : remplissez à la main.") from erreur
         except anthropic.APIConnectionError as erreur:
             raise LectureImpossible("Le service de lecture est injoignable : remplissez à la main.") from erreur
 

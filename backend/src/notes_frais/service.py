@@ -547,6 +547,10 @@ class NotesDeFrais:
             raise LectureImpossible("Seules les photos et les PDF peuvent être lus.")
         if not self.lecture_disponible:
             raise LectureImpossible("La lecture automatique des tickets n'est pas disponible.")
+        if type_mime == "application/pdf" and (not contenu.strip() or contenu.lstrip()[:1] in (b"{", b"<", b"[")):
+            # Un fichier mal reçu (vide, ou une réponse JSON/HTML d'un drive) : le dire, au lieu d'un refus muet de la lecture (Seb, 17/12).
+            logger.warning("« %s » n'est pas un PDF : %d octets, début %r", nom, len(contenu), contenu[:40])
+            raise LectureImpossible(f"Le fichier reçu n'est pas un vrai PDF ({len(contenu)} octets) : ouvrez-le avec le trombone pour vérifier.")
         categories = self.categories(db, membre.org_id)
         lu: TicketLu = self.ports.lecteur.lire(db, membre.org_id, contenu, type_mime, [c.libelle for c in categories], nom=nom)
         par_libelle = {c.libelle.lower(): c for c in categories}
