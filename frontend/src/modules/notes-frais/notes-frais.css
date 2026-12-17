@@ -1011,3 +1011,20 @@
   background: var(--accent-bg);
   font-size: 17px;
 }
+
+/* « + › Choisir sur un drive » (Seb, 16/12). */
+.nf-drive__choix {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 17px;
+}
+
+.nf-drive__chemin {
+  margin: 12px 0 8px;
+  font-size: 17px;
+}
+
+.nf-drive__fait {
+  opacity: 0.55;
+}

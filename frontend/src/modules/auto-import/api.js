@@ -39,3 +39,13 @@ export const ajouterCompteLicences = () => requete('/auto-import-helloasso/licen
 export const nouveaux = () => requete('/auto-import-pending')
 // « Importer » → { created }
 export const importerNouveaux = () => requete('/auto-import-pending/import', { method: 'POST' })
+// « + › Choisir sur un drive » : un dossier de Docs (sans drive) ou d'un drive
+// → { folders: [{ ref, name }], files: [{ key, name, done }] }
+export const parcourir = (driveId, dossier) => {
+  const q = new URLSearchParams()
+  if (driveId) q.set('drive_id', driveId)
+  if (dossier) q.set('folder', dossier)
+  return requete(`/auto-import-browse?${q}`)
+}
+// « Créer N pièces » → { notes } pour la revue
+export const choisir = (cles) => requete('/auto-import-browse/pick', { method: 'POST', body: JSON.stringify({ keys: cles }) })

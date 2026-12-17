@@ -74,6 +74,7 @@ Pièces
 - Sur ordinateur, en haut des puces de pièces (pas Virements ni Rapprocher) : le cadre en pointillés « Déposez vos pièces ici » (jaunit au survol) ; y glisser des PDF ou photos, plusieurs à la fois, ou « ou choisir des fichiers ». Chaque fichier est lu comme avec « + ». Pas sur téléphone.
 - Pièce À valider (revue et fiche) : d'abord, en jaune, le Compte et la Transaction bancaire proposés, puis Nature, Qui, Nom et Dossier proposés. Le fichier n'est renommé et rangé qu'à « Valider ».
 - En haut de Pièces, si des fichiers attendent dans le dossier source d'une importation automatique : « N nouveaux fichiers dans … » et « Importer ».
+- « + » › « Choisir sur un drive » (avec l'Importation automatique de pièces) : Où (Docs ou un drive), toucher un dossier pour y entrer, le chemin en haut pour remonter, cocher des fichiers (« Déjà une pièce » grisé), « Créer N pièces » ouvre la revue. Le fichier quitte son dossier à la validation.
 - « + » : Saisir une dépense. Prendre en photo (enchaîner : Pièce suivante, Encore une page de celle-ci), Choisir des
   fichiers (ou un zip), ou Saisir à la main (fiche vide ; « Prendre une photo » ou « Joindre un fichier » y ajoute quand même le justificatif). Chaque pièce est lue ; l'appli propose la nature (facture d'un prof de
   l'école = Honoraires, d'une ou pour une autre personne = sa Note de frais, société = Achat) et la transaction bancaire qui la
