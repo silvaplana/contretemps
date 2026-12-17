@@ -2505,10 +2505,15 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
     racine = reponse.json()["root"]
     assert racine.startswith("Private/ASC LA CIOTAT/") and racine.endswith("/FINANCIER")
     # Un seul A TRAITER, au-dessus des saisons (Seb, 17/12).
-    dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN"))]
+    dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "HONORAIRES", "NOTES DE FRAIS", "BILAN"))]
     assert crees == [(7, dossiers)]
     achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
     assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
+    # Toutes les natures suivent le rangement (Seb, 17/12).
+    assert {p["nature"]: p["path"] for p in reponse.json()["places"]} == {
+        n: f"Private/ASC LA CIOTAT/{{saison}}/FINANCIER/{d}"
+        for n, d in (("achat", "ACHATS"), ("vente", "VENTES"), ("honoraires", "HONORAIRES"), ("frais", "NOTES DE FRAIS"))
+    }
     note = _etablir(client, tresorier, "achat")
     assert deposes == []  # À valider : rien n'est déposé (Seb, 16/12)
     _valider(client, tresorier, note)
@@ -2604,3 +2609,31 @@ def test_le_schema_de_lecture_reste_sous_la_limite_des_unions():
         champs += list(sous["properties"].values())
     unions = [c for c in champs if "anyOf" in c or isinstance(c.get("type"), list)]
     assert len(unions) <= 16
+
+
+def test_la_paie_suit_le_rangement_des_pieces(client, ecole, monkeypatch):
+    """Bug Seb 17/12 : à ASC, le rangement des pièces envoie les achats sur le
+    kDrive, mais le bulletin validé est parti dans Docs › SALAIRES › 11.2026.
+    Il va dans FINANCIER › PAIE du même rangement, sans sous-dossier par mois,
+    même si le rangement a été créé avant (seuls ACHATS et VENTES réglés)."""
+    from notes_frais_contretemps.module import dossier_drive
+
+    t = entetes_session(ecole["tresorier"])
+    client.get("/finances/chart", headers=t)
+    client.put("/notes-frais/paie", json={"active": True}, headers=t)
+    deposes = []
+
+    def deposer(db, org_id, drive_id, racine, sous_dossiers, nom, contenu, mime, le):
+        deposes.append((drive_id, racine, sous_dossiers))
+        return "/".join([dossier_drive(racine, "2026-2027", sous_dossiers), nom])
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "deposer", deposer)
+    achats = {"kind": "drive", "drive_id": 7, "path": "ASC/{saison}/FINANCIER/ACHATS", "by_month": False}
+    assert client.put("/notes-frais/emplacements/achat", json=achats, headers=t).status_code == 200
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(
+        sorte="salaire", date="2026-11-30", montant_centimes=57946, commercant="ASC La Ciotat", emetteur_personne=False,
+        salarie="Christophe Cucchi", brut_centimes=69566, net_centimes=57946, employeur_centimes=10000))
+    bulletin = _etablir(client, ecole["tresorier"], None)
+    assert bulletin["nature"] == "salaire"
+    _valider(client, ecole["tresorier"], bulletin)
+    assert deposes == [(7, "ASC/{saison}/FINANCIER/PAIE", [])]

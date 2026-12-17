@@ -76,11 +76,13 @@ A_LIGNES = (VENTE, SALAIRE)
 # cotisations dues à l'URSSAF (salarié + employeur, en moins : payées plus tard par le prélèvement).
 COMPTES_PAIE = (("641", "Salaires"), ("645", "Charges sociales"), ("431", "URSSAF à payer"))
 # Natures whose place can be set, in screen order (financier.md §8.13).
-NATURES_RANGEES = (ACHAT, HONORAIRES, FRAIS, VENTE)
+NATURES_RANGEES = (ACHAT, HONORAIRES, FRAIS, VENTE, SALAIRE)
 # Rangement des pièces (financier.md §8.15) : les dossiers du rangement proposé,
 # sous <dossier de départ> › <saison> › FINANCIER. « {saison} » dans le chemin
 # d'un emplacement sur un drive dit où va le dossier de la saison.
-PROPOSED_FOLDERS = ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")
+PROPOSED_FOLDERS = ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "HONORAIRES", "NOTES DE FRAIS", "BILAN")
+# The folder of each nature in the proposed rangement (Seb 17/12: every nature follows it).
+PROPOSED_PLACES = {ACHAT: "ACHATS", VENTE: "VENTES", SALAIRE: "PAIE", HONORAIRES: "HONORAIRES", FRAIS: "NOTES DE FRAIS"}
 FINANCIER_FOLDER = "FINANCIER"
 SEASON_MARK = "{saison}"
 A_TRAITER = "A TRAITER"  # « plus tard » et refusées, le temps de décider (Seb, 6/11)
@@ -1950,11 +1952,27 @@ class NotesDeFrais:
             StoragePlace.org_id == org_id, StoragePlace.nature == nature))}
 
     def _place(self, db: Session, org_id: int, nature: str, jour: date | None = None) -> StoragePlace | None:
-        places = self._places(db, org_id, nature)
-        if not places:
-            return None
         saisons = self._saisons(db, org_id)
-        return self._herite(saisons, places, self._saison_du(saisons, jour))
+        saison = self._saison_du(saisons, jour)
+        places = self._places(db, org_id, nature)
+        if places:
+            return self._herite(saisons, places, saison)
+        return self._voisin_des_achats(saisons, self._places(db, org_id, ACHAT), saison, nature)
+
+    def _voisin_des_achats(self, saisons, places_achat: dict, saison, nature: str) -> StoragePlace | None:
+        """A nature with no place of its own follows the proposed rangement
+        when purchases use it (Seb 17/12): its folder next to ACHATS, in the
+        same FINANCIER (a rangement made before every nature had a place).
+        Not saved: what the treasurer sets herself comes first."""
+        achat = self._herite(saisons, places_achat, saison) if places_achat else None
+        suffixe = f"/{FINANCIER_FOLDER}/{PROPOSED_PLACES[ACHAT]}"
+        if achat is None or achat.target_kind != "drive" or not achat.path.endswith(suffixe) or nature not in PROPOSED_PLACES:
+            return None
+        chemin = f"{achat.path[: -len(PROPOSED_PLACES[ACHAT])]}{PROPOSED_PLACES[nature]}"
+        return StoragePlace(
+            org_id=achat.org_id, nature=nature, season_id=achat.season_id, target_kind="drive",
+            drive_id=achat.drive_id, path=chemin, by_month=False,
+        )
 
     @staticmethod
     def _valeur(nature: str, place: StoragePlace | None) -> tuple:
@@ -1982,8 +2000,10 @@ class NotesDeFrais:
             "seasons": [{"id": x.id, "name": x.nom} for x in reversed(saisons)],
             "season_id": season_id,
             "places": [
-                self._emplacement_dict(n, self._herite(saisons, self._places(db, membre.org_id, n), season_id))
+                self._emplacement_dict(n, self._herite(saisons, places, season_id) if (places := self._places(db, membre.org_id, n))
+                                       else self._voisin_des_achats(saisons, self._places(db, membre.org_id, ACHAT), season_id, n))
                 for n in NATURES_RANGEES
+                if n != SALAIRE or self.paie_active(db, membre.org_id)  # Paie: only a club with employees
             ],
         }
 
@@ -2066,6 +2086,8 @@ class NotesDeFrais:
         modele = "/".join([*depart, SEASON_MARK, FINANCIER_FOLDER])
         self.regler_emplacement(db, membre, ACHAT, "drive", drive_id, f"{modele}/ACHATS", by_month, season_id)
         self.regler_emplacement(db, membre, VENTE, "drive", drive_id, f"{modele}/VENTES", True, season_id)
+        for nature in (SALAIRE, HONORAIRES, FRAIS):
+            self.regler_emplacement(db, membre, nature, "drive", drive_id, f"{modele}/{PROPOSED_PLACES[nature]}", False, season_id)
         return {"root": racine, "folders": list(PROPOSED_FOLDERS), **self.emplacements(db, membre, season_id)}
 
     def dossiers_financier(self, db: Session, membre: Membre, chemin: list[str]) -> list[str]:
@@ -2101,6 +2123,8 @@ class NotesDeFrais:
             dossier = self.dossier_vente(note)
             return [*racine, dossier] if dossier else racine
         if note.nature == SALAIRE:
+            if place is not None and not place.by_month:
+                return racine
             return [*racine, f"{self._date_docs(note):%m.%Y}"]
         if note.person_id == PERSONNE_A_CHOISIR:
             return None

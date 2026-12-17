@@ -16,6 +16,8 @@ const DOSSIERS = [
   ['ACHATS › FFST', 'Factures de licences de la fédération.'],
   ['PAIE', 'Bulletins de salaire, URSSAF, mutuelle santé.'],
   ['VENTES', 'Versements HelloAsso et autres ventes.'],
+  ['HONORAIRES', 'Un sous-dossier par prof.'],
+  ['NOTES DE FRAIS', 'Un sous-dossier par personne.'],
   ['BILAN', 'Documents de fin de saison.'],
 ]
 const COMMENT = [

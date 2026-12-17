@@ -1724,6 +1724,12 @@ certaines ont déjà leur organisation. « Il faut à la fois être rigide, c'es
     comprise, est écrite au-dessus de la liste et sur le bouton : **« Créer ces dossiers dans Drive « kDrive »
     › Private › ASC LA CIOTAT › 2026-2027 › FINANCIER »** (Seb : « le plus clair et explicite possible »).
     Case « Un sous-dossier par mois » sous ACHATS, décochée par défaut.
+    **Toutes les natures suivent le rangement** (Seb, 17 décembre, après un bulletin parti dans Docs ›
+    SALAIRES) : paie › PAIE (sans sous-dossier par mois), honoraires › HONORAIRES › prof, notes de frais ›
+    NOTES DE FRAIS › personne, à côté de ACHATS. Un rangement créé avant (seuls ACHATS et VENTES réglés) :
+    une nature sans emplacement à elle prend son dossier voisin de ACHATS dans le même FINANCIER, sans
+    rien enregistrer ; un réglage fait à la main passe devant. La paie apparaît dans « Emplacement des
+    pièces manuelles » quand l'association a des salariés, avec sa case « Un sous-dossier par mois ».
   - **« Garder mon rangement »** : les dossiers existants restent, on dit la nature de chacun.
   - **« Décrire mon rangement »** : on l'écrit en français, une requête au modèle propose une arborescence,
     on corrige en lui répondant ; le résultat est enregistré comme une donnée (comme le Prévisionnel).
