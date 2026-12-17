@@ -163,7 +163,12 @@ class LecteurClaude:
             raise LectureImpossible("Trop de lectures en même temps : réessayez dans une minute.") from erreur
         except anthropic.APIStatusError as erreur:
             logger.exception("Lecture de ticket refusée par l'API (%s)", erreur.status_code)
-            raise LectureImpossible(f"Le fichier n'a pas pu être lu (refus {erreur.status_code}) : remplissez à la main.") from erreur
+            # La raison donnée par le service, telle quelle : sans elle, on ne peut pas corriger (Seb, 17/12).
+            corps = erreur.body if isinstance(erreur.body, dict) else {}
+            raison = " ".join(str((corps.get("error") or {}).get("message") or "").split())[:300]
+            raise LectureImpossible(
+                f"Le fichier n'a pas pu être lu (refus {erreur.status_code}{' : ' + raison if raison else ''}) : remplissez à la main."
+            ) from erreur
         except anthropic.APIConnectionError as erreur:
             raise LectureImpossible("Le service de lecture est injoignable : remplissez à la main.") from erreur
 
