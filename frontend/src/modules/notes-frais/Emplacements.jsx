@@ -16,8 +16,11 @@ const NATURES = [
   { nature: 'honoraires', label: 'Honoraires', suite: 'un dossier par prof, puis par note', exemple: 'MARYSA LEROY › 2025-10-31 Octobre › Facture.pdf' },
   { nature: 'frais', label: 'Notes de frais', suite: 'un dossier par personne, puis par note', exemple: 'Julia Dho › 2025-11-12 Gala › Ticket.jpg' },
   { nature: 'vente', label: 'Ventes', suite: 'un dossier par compte de recettes', exemple: 'COTISATIONS › Vente cotisation 150,00.pdf' },
+  { nature: 'salaire', label: 'Paie', suite: '', exemple: '2026-11-30 Bulletin de salaire Prénom Nom.pdf' },
 ]
-const DEFAUTS = { achat: 'ACHATS', honoraires: 'HONORAIRES', frais: 'Notes de frais', vente: 'VENTES' }
+// Les natures qui ont un sous-dossier par mois à cocher.
+const PAR_MOIS = ['achat', 'salaire']
+const DEFAUTS = { achat: 'ACHATS', honoraires: 'HONORAIRES', frais: 'Notes de frais', vente: 'VENTES', salaire: 'SALAIRES' }
 const fleches = (path) => path.split('/').join(' › ')
 const cle = (lieu) => (lieu.kind === 'docs' ? 'docs' : `drive:${lieu.drive_id}`)
 
@@ -106,7 +109,7 @@ function Fiche({ orgId, drives, saison, nature, place, onRegler, onRetour }) {
     drives.map((d) => ({ kind: 'drive', drive_id: d.id, label: `Drive « ${d.name} »` })),
   )
   const valeur = cle(place)
-  const achatParMois = nature.nature === 'achat' && place.by_month
+  const achatParMois = PAR_MOIS.includes(nature.nature) && place.by_month
   const exemple = `${chemin(place, drives, saison)} › ${achatParMois ? '08.2026 › ' : ''}${nature.exemple}`
 
   if (choix)
@@ -153,7 +156,7 @@ function Fiche({ orgId, drives, saison, nature, place, onRegler, onRetour }) {
         <p className="mail__discret">
           {place.kind === 'docs' ? 'Dans le dossier de la saison.' : 'L’appli y ajoute un dossier par saison.'}
         </p>
-        {nature.nature === 'achat' ? (
+        {PAR_MOIS.includes(nature.nature) ? (
           <label className="nf-emp__case">
             <input type="checkbox" checked={place.by_month} onChange={(e) => onRegler({ ...place, by_month: e.target.checked })} />
             <span>Un sous-dossier par mois (08.2026)</span>
@@ -249,7 +252,8 @@ export default function Emplacements({ onClose }) {
         )}
         {erreur && <p className="login-screen__erreur">{erreur}</p>}
         {etat &&
-          NATURES.map((n) => (
+          // La paie n'est listée que si l'association a des salariés.
+          NATURES.filter((n) => placeDe(n.nature)).map((n) => (
             <button key={n.nature} type="button" className="nf-emp__nature" onClick={() => setOuverte(n.nature)}>
               <strong>{n.label}</strong>
               <span className="mail__discret">{chemin(placeDe(n.nature), drives, saison)}</span>

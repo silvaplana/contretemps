@@ -16,6 +16,8 @@ const DOSSIERS = [
   ['ACHATS › FFST', 'Factures de licences de la fédération.'],
   ['PAIE', 'Bulletins de salaire, URSSAF, mutuelle santé.'],
   ['VENTES', 'Versements HelloAsso et autres ventes.'],
+  ['HONORAIRES', 'Un sous-dossier par prof. Décoché : les honoraires vont dans ACHATS.'],
+  ['NOTES DE FRAIS', 'Un sous-dossier par personne.'],
   ['BILAN', 'Documents de fin de saison.'],
 ]
 const COMMENT = [
@@ -31,6 +33,7 @@ export default function Rangement({ onClose, onGarder }) {
   const [base, setBase] = useState('')
   const [comment, setComment] = useState('propose')
   const [parMois, setParMois] = useState(false)
+  const [honoraires, setHonoraires] = useState(false)
   const [erreur, setErreur] = useState(null)
   const [manque, setManque] = useState(null) // dossier de départ introuvable : l'appli propose de le créer (Seb, 17/12)
   const [fait, setFait] = useState(null)
@@ -78,8 +81,8 @@ export default function Rangement({ onClose, onGarder }) {
     setErreur(null)
     setManque(null)
     try {
-      await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois, create_base: creerDepart })
-      setFait(`Dossiers créés dans ${aTraiter} et dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
+      await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois, create_base: creerDepart, with_fees: honoraires })
+      setFait(`Dossiers créés dans ${aTraiter} et dans ${adresse}. Chaque pièce validée va maintenant dans le dossier de sa nature.`)
     } catch (e) {
       if (e.status === 404) setManque(e.message)
       else setErreur(e.message)
@@ -172,6 +175,12 @@ export default function Rangement({ onClose, onGarder }) {
                 <div key={nom}>
                   <strong>{nom}</strong>
                   <span className="mail__discret">{quoi}</span>
+                  {nom === 'HONORAIRES' && (
+                    <label className="nf-emp__case">
+                      <input type="checkbox" checked={honoraires} onChange={(e) => setHonoraires(e.target.checked)} />
+                      <span>Créer ce dossier</span>
+                    </label>
+                  )}
                   {nom === 'ACHATS' && (
                     <label className="nf-emp__case">
                       <input type="checkbox" checked={parMois} onChange={(e) => setParMois(e.target.checked)} />
