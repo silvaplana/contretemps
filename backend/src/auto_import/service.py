@@ -30,6 +30,9 @@ NATURES = {"achat": "achat", "frais": "frais", "honoraires": "honoraires", "vent
 # le dossier ; à la validation il est rangé, puis retiré de la source (déplacé, Seb 16/12).
 # Les sous-dossiers sont lus aussi.
 FOLDER_SOURCES = ("docs", "drive")
+# « + › Choisir sur un drive » (Seb, 16/12) : les fichiers choisis à la main sont notés
+# comme vus par un import caché de l'école, jamais montré ni passé.
+PICKED = "picked"
 MAX_DEPTH = 5  # sous-dossiers lus dans une source dossier
 MAX_PAR_PASSAGE = 50  # le reste au passage suivant (lecture des pièces payante)
 
@@ -99,13 +102,14 @@ class AutoImport:
     @staticmethod
     def rules(db: Session, org_id: int) -> list[AutoImportRule]:
         return list(db.scalars(
-            select(AutoImportRule).where(AutoImportRule.organization_id == org_id).order_by(AutoImportRule.id)
+            select(AutoImportRule).where(AutoImportRule.organization_id == org_id, AutoImportRule.source_kind != PICKED)
+            .order_by(AutoImportRule.id)
         ))
 
     @staticmethod
     def rule(db: Session, org_id: int, rule_id: int) -> AutoImportRule:
         rule = db.get(AutoImportRule, rule_id)
-        if rule is None or rule.organization_id != org_id:
+        if rule is None or rule.organization_id != org_id or rule.source_kind == PICKED:
             raise LookupError("Import introuvable.")
         return rule
 
@@ -364,7 +368,7 @@ class AutoImport:
         rows = db.execute(select(AutoImportSeen.source_key, AutoImportRule).join(
             AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
         ).where(AutoImportSeen.note_id == note.id, AutoImportRule.organization_id == note.org_id,
-                AutoImportRule.source_kind.in_(FOLDER_SOURCES))).all()
+                AutoImportRule.source_kind.in_((*FOLDER_SOURCES, PICKED)))).all()
         for key, rule in rows:
             kind, _, rest = key.partition(":")
             try:
@@ -376,6 +380,93 @@ class AutoImport:
             except Exception:
                 db.rollback()
                 logger.exception("Import auto %s : %s non retiré de la source", rule.id, key)
+
+    # --- Choisir sur un drive ---------------------------------------------------
+
+    def browse(self, db: Session, org_id: int, drive_id: int | None, folder: str) -> dict:
+        """Un dossier de Docs (`drive_id` nul, `folder` = identifiant du
+        dossier, "" la racine) ou d'un drive (`folder` = chemin) : ses
+        sous-dossiers et ses fichiers, « déjà une pièce » quand un import l'a
+        déjà pris (Seb, 16/12)."""
+        if drive_id is None:
+            folders, files = self._docs_browse(db, org_id, int(folder) if folder else None)
+        else:
+            if self.drives is None:
+                raise LookupError("Drive introuvable.")
+            entries = self.drives.call(db, org_id, drive_id, lambda c: c.list(folder))
+            folders = [{"ref": e.path, "name": e.name} for e in entries if e.is_dir]
+            files = [{"key": f"drive:{drive_id}:{e.path}", "name": e.name} for e in entries
+                     if not e.is_dir and mime_of(e.name) in ACCEPTES]
+        seen = self._seen_keys(db, org_id, [f["key"] for f in files])
+        return {"folders": folders, "files": [{**f, "done": f["key"] in seen} for f in files]}
+
+    def _docs_browse(self, db: Session, org_id: int, parent: int | None) -> tuple[list, list]:
+        from documents.models import KIND_FILE, KIND_FOLDER, DocNode
+
+        query = select(DocNode).where(DocNode.org_id == org_id, DocNode.deleted_at.is_(None),
+                                      DocNode.space.in_(("public", "private")))
+        query = query.where(DocNode.parent_id == parent) if parent else query.where(DocNode.parent_id.is_(None))
+        nodes = list(db.scalars(query.order_by(DocNode.name)))
+        folders = [{"ref": str(n.id), "name": n.name} for n in nodes if n.kind == KIND_FOLDER]
+        files = [{"key": f"docs:{n.id}", "name": n.name} for n in nodes
+                 if n.kind == KIND_FILE and (n.mime or mime_of(n.name)) in ACCEPTES]
+        return folders, files
+
+    @staticmethod
+    def _seen_keys(db: Session, org_id: int, keys: list[str]) -> set[str]:
+        if not keys:
+            return set()
+        return set(db.scalars(select(AutoImportSeen.source_key).join(
+            AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
+        ).where(AutoImportRule.organization_id == org_id, AutoImportSeen.source_key.in_(keys),
+                AutoImportSeen.note_id.is_not(None))))
+
+    def _picked_rule(self, db: Session, membre) -> AutoImportRule:
+        rule = db.scalar(select(AutoImportRule).where(
+            AutoImportRule.organization_id == membre.org_id, AutoImportRule.source_kind == PICKED))
+        if rule is None:
+            rule = AutoImportRule(organization_id=membre.org_id, name="Choisi sur un drive", active=False,
+                                  source_kind=PICKED, created_by=membre.person_id)
+            db.add(rule)
+            db.commit()
+        return rule
+
+    def pick(self, db: Session, membre, keys: list[str]) -> list[int]:
+        """« Créer N pièces » : chaque fichier choisi devient une pièce À
+        valider, nature proposée par la lecture. Le fichier reste où il est ;
+        à la validation la pièce est rangée et le fichier quitte son dossier
+        (déplacé, `filed`). Déjà pris : passé. Rend les pièces créées."""
+        rule = self._picked_rule(db, membre)
+        done = self._seen_keys(db, membre.org_id, keys)
+        created = []
+        for key in dict.fromkeys(keys):
+            if key in done:
+                continue
+            name, content = self._read_key(db, membre.org_id, rule, key)
+            note = self.notes.etablir(db, membre, fichier=(content, name, mime_of(name)))
+            note_id = getattr(note, "id", None)
+            if note_id is None and getattr(note, "note", None) is not None:
+                note_id = note.note.id  # une preuve de virement rejoint la pièce qu'elle paie
+            self._seen(db, rule, key, hashlib.sha256(content).hexdigest(), note_id)
+            if note_id is not None:
+                created.append(note_id)
+        return list(dict.fromkeys(created))
+
+    def _read_key(self, db: Session, org_id: int, rule: AutoImportRule, key: str) -> tuple[str, bytes]:
+        kind, _, rest = key.partition(":")
+        if kind == "docs":
+            from documents.models import DocNode
+
+            node = db.get(DocNode, int(rest)) if rest.isdigit() else None
+            if node is None or node.org_id != org_id or node.deleted_at is not None:
+                raise LookupError("Fichier introuvable dans Docs.")
+            chemin, _, _ = self.documents.content(db, self._docs_member(rule), node.id)
+            return node.name, chemin.read_bytes()
+        drive_id, _, path = rest.partition(":")
+        if kind != "drive" or not drive_id.isdigit() or self.drives is None:
+            raise LookupError("Fichier introuvable.")
+        content = self.drives.call(db, org_id, int(drive_id), lambda c: c.read(path))
+        return path.rpartition("/")[2], content
 
     # --- Nouveaux fichiers ------------------------------------------------------
 

@@ -4,6 +4,8 @@ import * as api from '../../api/notesFrais.js'
 import Icon from '../../components/Icon.jsx'
 import Modal from '../../components/Modal.jsx'
 import { BadgeEtat, NATURES, qui } from './commun.jsx'
+import ChoisirSurDrive from './ChoisirSurDrive.jsx'
+import * as autoImportApi from '../auto-import/api.js'
 
 const LISIBLE = (nom) => /\.(jpe?g|png|webp|gif|heic|heif|pdf)$/i.test(nom)
 const TYPES = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif' }
@@ -48,6 +50,12 @@ export default function Saisie({ ouverte, deposes, onFermer, onALaMain, onRevue,
   const derniere = useRef(null) // promesse de la dernière pièce, pour « Encore une page »
   const page = useRef(false)
   const lotId = useRef(null) // l'import en cours, pour « Annuler cet import »
+  // « Choisir sur un drive » : les drives du club, si l'importation automatique est allumée.
+  const [drives, setDrives] = useState(null)
+  const [surDrive, setSurDrive] = useState(false)
+  useEffect(() => {
+    if (ouverte && drives === null) autoImportApi.etat().then((e) => setDrives(e.drives), () => setDrives(false))
+  }, [ouverte, drives])
 
   function etablir(fichier) {
     const cle = `${Date.now()}-${Math.random()}`
@@ -124,6 +132,20 @@ export default function Saisie({ ouverte, deposes, onFermer, onALaMain, onRevue,
     else onFermer()
   }
 
+  if (surDrive) {
+    return (
+      <ChoisirSurDrive
+        drives={drives || []}
+        onFermer={() => setSurDrive(false)}
+        onRevue={(notes) => {
+          setSurDrive(false)
+          onChange()
+          onRevue(notes, null)
+        }}
+      />
+    )
+  }
+
   if (!ouverte && lot.length === 0) {
     return <Entrees camera={camera} galerie={galerie} photo={photo} importer={importer} />
   }
@@ -159,6 +181,11 @@ export default function Saisie({ ouverte, deposes, onFermer, onALaMain, onRevue,
           <button type="button" className="btn btn--secondary" onClick={() => galerie.current?.click()}>
             <Icon name="image" size={18} /> {lot.length ? 'Ajouter des fichiers' : 'Choisir des fichiers'}
           </button>
+          {lot.length === 0 && drives && (
+            <button type="button" className="btn btn--secondary" onClick={() => setSurDrive(true)}>
+              <Icon name="folder" size={18} /> Choisir sur un drive
+            </button>
+          )}
           {lot.length === 0 && (
             <button type="button" className="btn btn--secondary" onClick={onALaMain}>
               <Icon name="edit" size={18} /> Saisir à la main

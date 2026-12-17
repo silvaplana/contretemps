@@ -406,3 +406,40 @@ def test_versements_helloasso_licences_et_remboursements(client, db_session, asc
     assert lignes[0] == sorted([(cotisations, 24000 - 7200), (licence["id"], 7200)])
     assert lignes[1] == sorted([(cotisations, 15000 - 7600), (licence["id"], -2400)])
     assert sum(m for _, m in lignes[1]) == 5000  # ce que HelloAsso a viré
+
+
+def test_choisir_sur_un_drive(client, db_session, asc, monkeypatch):
+    """« + › Choisir sur un drive » (Seb, 16/12) : parcourir Docs ou un drive,
+    cocher des fichiers ; chacun devient une pièce À valider ; un fichier déjà
+    pris est grisé ; validée, la pièce est rangée et le fichier quitte le drive."""
+    from notes_frais.models import ENVOYEE, NoteFrais
+
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"COMPTA/Orange.pdf": b"%PDF-1.4 orange", "COMPTA/lisez.txt": b"x",
+                                                 "COMPTA/2025/Free.pdf": b"%PDF-1.4 free"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+
+    racine = client.get("/auto-import-browse", headers=h, params={"drive_id": drive.id, "folder": "COMPTA"}).json()
+    assert racine == {"folders": [{"ref": "COMPTA/2025", "name": "2025"}],
+                      "files": [{"key": f"drive:{drive.id}:COMPTA/Orange.pdf", "name": "Orange.pdf", "done": False}]}
+    cle = racine["files"][0]["key"]
+    cree = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cle]}).json()
+    [note] = cree["notes"]
+    assert note["statut"] == ENVOYEE and note["nom_propose"]
+    assert client.get("/auto-import-browse", headers=h, params={"drive_id": drive.id, "folder": "COMPTA"}).json()["files"][0]["done"]
+    assert client.post("/auto-import-browse/pick", headers=h, json={"keys": [cle]}).json()["notes"] == []
+    assert client.get("/auto-import", headers=h).json()["rules"] == []  # l'import caché ne se montre pas
+
+    assert client.patch(f"/notes-frais/notes/{note['id']}", headers=h, json={"fournisseur": "Orange", "montant_centimes": 3999,
+                                                                           "date": "2026-11-03"}).status_code == 200
+    assert client.post(f"/notes-frais/notes/{note['id']}/valider", headers=h).status_code == 200
+    assert "COMPTA/Orange.pdf" not in FauxKDrive.fichiers
+
+    # Docs : la racine montre ses dossiers, un dossier ses fichiers.
+    docs = client.get("/auto-import-browse", headers=h).json()
+    assert {"ref": str(asc["dossier"]), "name": "FACTURES"} in docs["folders"]
+    factures = client.get("/auto-import-browse", headers=h, params={"folder": str(asc["dossier"])}).json()
+    assert [f["name"] for f in factures["files"]] == ["Facture Wix.pdf"]
+    assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": [factures["files"][0]["key"]]}).json()["notes"]) == 1
+    assert db_session.query(NoteFrais).count() == 2

@@ -806,7 +806,11 @@ vient de l'extérieur (ordinateur, mail, HelloAsso), déplacé s'il vient d'un d
 fichiers d'un drive ou de Docs, un fichier déjà traité est grisé). **Étape 2 faite** : rien n'est
 rangé tant que la pièce est À valider (notes de frais des membres comprises) ; la revue montre d'abord,
 en jaune, Compte et Transaction bancaire, puis Nature, Qui, Nom (`nom_propose`) et Dossier ; la fiche
-dit « À la validation : « nom », rangée dans … ». Importation automatique : `import-auto-pieces.md` §4.
+dit « À la validation : « nom », rangée dans … ». Importation automatique : `import-auto-pieces.md` §4. **Étape 3 faite** :
+« + » › « Choisir sur un drive » (si l'Importation automatique de pièces est allumée) : Docs ou un drive
+du club, on descend dans les dossiers, on coche des PDF ou photos (« Déjà une pièce » grisé), « Créer N
+pièces » ouvre la revue. Le fichier reste dans son dossier jusqu'à la validation, puis il en sort (déplacé),
+comme A TRAITER (`import-auto-pieces.md` §4).
 
 **Rangement dans Docs** (Seb, 29 octobre, revient sur `notes-de-frais.md` §7 bis et « Rangement sur le
 disque » du 16-17 octobre) : **un seul endroit**, Docs, dans les dossiers de la trésorière ; la

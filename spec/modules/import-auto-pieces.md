@@ -254,6 +254,12 @@ Tables préfixées `autoimport_`, liées par `organization_id` (écoles étanche
    validation range puis appelle `on_filed`, qui met à la corbeille les fichiers sources
    (`AutoImport.filed`, clés de `autoimport_seen`) ; `trash` sur kDrive et Google Drive ; lecture
    récursive ; `AutoImport.pending` et ses deux routes. Pas de migration.
+8. **« + › Choisir sur un drive »** (Seb, 16 décembre, étape 3 de l'ajout de pièces, `financier.md`).
+   **Fait** : `GET /auto-import-browse` (dossiers et fichiers de Docs ou d'un drive, `done` = déjà une
+   pièce pour un import de l'école) et `POST /auto-import-browse/pick` (une pièce À valider par fichier,
+   nature proposée par la lecture, au nom de qui choisit). Les fichiers choisis sont notés vus par un
+   import caché de l'école (`source_kind = "picked"`, inactif, jamais listé ni passé) : à la validation,
+   `filed` les retire de leur dossier comme pour A TRAITER. Pas de migration.
 
 ## 10. Reste à décider
 

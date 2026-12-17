@@ -47,6 +47,10 @@ class RuleOut(RuleIn):
     last_message: str
 
 
+class PickIn(BaseModel):
+    keys: list[str] = Field(min_length=1, max_length=50)
+
+
 FIELDS = list(RuleIn.model_fields)
 
 
@@ -142,6 +146,29 @@ class AutoImportReceiver:
             for item in client.pending(db, m.org_id):
                 created += client.run(db, self._rule(db, m, item["rule_id"]))
             return {"created": created}
+
+        @app.get("/auto-import-browse")
+        def browse(drive_id: int | None = None, folder: str = "", db: Session = db_dep, m=membre):
+            """« + › Choisir sur un drive » : un dossier de Docs ou d'un drive."""
+            try:
+                return client.browse(db, m.org_id, drive_id, folder)
+            except LookupError:
+                raise HTTPException(status_code=404, detail="Introuvable") from None
+            except Exception as erreur:
+                raise HTTPException(status_code=502, detail=f"Le drive ne répond pas : {erreur}") from erreur
+
+        @app.post("/auto-import-browse/pick")
+        def pick(data: PickIn, db: Session = db_dep, m=membre):
+            """« Créer N pièces » : les pièces À valider, pour la revue."""
+            from notes_frais.models import NoteFrais
+
+            try:
+                ids = client.pick(db, m, data.keys)
+            except LookupError as erreur:
+                raise HTTPException(status_code=404, detail=str(erreur)) from None
+            notes = list(db.scalars(select(NoteFrais).where(NoteFrais.id.in_(ids), NoteFrais.org_id == m.org_id)))
+            notes.sort(key=lambda n: ids.index(n.id))
+            return {"notes": client.notes.notes_dicts(db, m, notes)}
 
         @app.get(f"{base}/{{rule_id}}/pieces")
         def pieces(rule_id: int, db: Session = db_dep, m=membre):
