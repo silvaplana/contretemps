@@ -121,6 +121,7 @@ export const prendreLeCompte = (noteId, code) => appel(`/notes/${noteId}/compte`
 export const supprimerNote = (noteId) => appel(`/notes/${noteId}`, { method: 'DELETE' })
 // Revenir en arrière d'une étape (Envoyé / Préparé → À payer, À payer → À valider).
 // « Plus tard » (revue) et « Régler l'écart » d'une pièce payée (§7 quinquies, Seb 6/11).
+export const relire = (noteId) => appel(`/notes/${noteId}/relire`, { method: 'POST' })
 export const plusTard = (noteId) => appel(`/notes/${noteId}/plus-tard`, { method: 'POST' })
 // « Déjà payée » (§7 septies, Seb 9/11) : validée sans chercher le paiement, attend dans Rapprocher.
 export const dejaPayee = (noteId) => appel(`/notes/${noteId}/deja-payee`, { method: 'POST' })

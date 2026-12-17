@@ -67,6 +67,22 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
     }
   }
 
+  // Lecture échouée (Seb, 17/12) : relire sans tout défaire ; un nouvel échec donne sa raison sous la pièce.
+  async function relireFichier(note) {
+    setEnCours(note.id)
+    setErreurs((e) => ({ ...e, [note.id]: '' }))
+    try {
+      const apres = await api.relire(note.id)
+      // Refaite, elle prend la place de l'ancienne ; un justificatif joint à une autre pièce s'en va.
+      setNotes((l) => (apres.id && !l.some((n) => n.id === apres.id) ? l.map((n) => (n.id === note.id ? apres : n)) : l.filter((n) => n.id !== note.id)))
+      onChange()
+    } catch (err) {
+      setErreurs((e) => ({ ...e, [note.id]: err.message }))
+    } finally {
+      setEnCours(null)
+    }
+  }
+
   // Le compte de charge des écritures, changé sur place (Seb, 10/11).
   async function changerCompte(note, categorieId) {
     setEnCours(note.id)
@@ -135,6 +151,14 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
             <article key={n.id} className={faite ? 'nf-revue__piece nf-revue__piece--faite' : 'nf-revue__piece'}>
               {n.doublon_de ? (
                 <p className="nf-revue__doublon">Même fichier que la pièce n° {n.doublon_de}, déjà enregistrée : refusez celle-ci si c’est un doublon.</p>
+              ) : null}
+              {!faite && premierFichier(n) && !n.depenses[0]?.lue_par_ia ? (
+                <p className="nf-revue__proposition">
+                  Le fichier n’a pas été lu : rien n’est rempli.{' '}
+                  <button type="button" className="btn btn--secondary" disabled={enCours !== null} onClick={() => relireFichier(n)}>
+                    Relire le fichier
+                  </button>
+                </p>
               ) : null}
               {!faite && n.personne_proposee ? (
                 <p className="nf-revue__proposition">

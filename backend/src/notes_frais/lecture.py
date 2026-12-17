@@ -141,7 +141,7 @@ class LecteurClaude:
         if type_mime != TYPE_PDF and type_mime not in TYPES_IMAGE_API:
             raise LectureImpossible("Ce format de photo ne peut pas être lu : remplissez à la main.")
         if self.plafond_atteint is not None and self.plafond_atteint(db, org_id):
-            raise LectureImpossible("Le plafond mensuel d'IA de l'association est atteint : remplissez à la main.")
+            raise LectureImpossible("Le plafond mensuel de l'assistant est atteint : remplissez à la main, ou relisez le mois prochain.")
         source = {"type": "base64", "media_type": type_mime, "data": base64.standard_b64encode(contenu).decode("ascii")}
         bloc = {"type": "document" if type_mime == TYPE_PDF else "image", "source": source}
         liste = "\n".join(f"- {c}" for c in categories)
