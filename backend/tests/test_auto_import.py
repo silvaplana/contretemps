@@ -486,3 +486,24 @@ def test_a_traiter_puis_a_valider(client, db_session, asc, monkeypatch):
     plus_tard = {n["id"]: n["plus_tard"] for n in client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"]}
     assert plus_tard[note["id"]]  # l'écran la laisse à À trancher
     assert client.get("/notes-frais/tresorerie/compteurs", headers=h).json()["a_valider"] == 1  # Free
+
+
+def test_le_rangement_propose_donne_le_dossier_a_traiter(client, db_session, asc, monkeypatch):
+    """Bug Seb 17/12 : un bulletin déposé dans le A TRAITER créé par « Rangement
+    des pièces » n'apparaissait pas dans À traiter, qui n'avait pas de dossier
+    d'entrée. Le rangement proposé le règle (s'il n'y en a pas déjà un)."""
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"ASC La Ciotat/A TRAITER/Bulletin.pdf": b"%PDF-1.4 paie"})
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", lambda *args: None)
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+
+    assert client.post("/notes-frais/rangement", headers=h, json={"drive_id": drive.id, "base": "ASC La Ciotat"}).status_code == 200
+    etat = client.get("/auto-import-inbox", headers=h).json()
+    assert etat["drive_id"] == drive.id and etat["place"].endswith("ASC La Ciotat › A TRAITER")
+    assert [f["name"] for f in etat["files"]] == ["Bulletin.pdf"]
+
+    # Un dossier d'entrée déjà choisi n'est pas remplacé.
+    client.put("/auto-import-inbox", headers=h, json={"folder_id": asc["dossier"], "path": "FACTURES"})
+    client.post("/notes-frais/rangement", headers=h, json={"drive_id": drive.id, "base": "ASC La Ciotat"})
+    assert client.get("/auto-import-inbox", headers=h).json()["place"] == "Docs › FACTURES"

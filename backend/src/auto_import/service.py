@@ -510,6 +510,16 @@ class AutoImport:
         db.commit()
         return rule
 
+    def inbox_created(self, db: Session, membre, drive_id: int, path: str) -> None:
+        """Port `on_inbox_created` de Pièces : le rangement proposé vient de
+        créer A TRAITER sur un drive ; il devient le dossier d'entrée s'il n'y
+        en a pas encore (Seb, 17/12)."""
+        if self.inbox(db, membre.org_id) is None:
+            try:
+                self.set_inbox(db, membre, drive_id, None, path)
+            except LookupError:  # drive inconnu ici : le rangement se fait quand même
+                db.rollback()
+
     def to_treat(self, db: Session, org_id: int) -> dict:
         """La puce À traiter : les fichiers du dossier d'entrée, et ceux des
         sources dossier des imports, qui ne sont pas encore une pièce ; sans
@@ -566,8 +576,11 @@ class AutoImport:
                 names.insert(0, node.name)
                 node = db.get(DocNode, node.parent_id) if node.parent_id else None
             return " › ".join(["Docs", *names])
+        from drives.providers import shown_parts
+
         account = self.drives.account(db, rule.organization_id, rule.source_ref) if self.drives is not None else None
-        return " › ".join([account.name if account else "Drive", *[p for p in rule.source_path.split("/") if p]])
+        parts = shown_parts(account.provider if account else "", rule.source_path)
+        return " › ".join([account.name if account else "Drive", *parts])
 
     def _sale(self, db: Session, rule: AutoImportRule, f: SourceFile, content: bytes, mime: str):
         """Une vente reconstituée : le PDF n'est déposé que s'il y a une
