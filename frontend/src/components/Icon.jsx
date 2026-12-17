@@ -14,6 +14,9 @@ const paths = {
   // Écran de contrôle (onglet Supervision, Super User seulement).
   supervision: 'M3 5h18v11H3z M8 20h8 M12 16v4 M7 12l3-3 3 2 4-4',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z M16 16l5 5',
+  // Repères du Financier (Seb, 17/12) : une pièce (document) et une transaction bancaire (banque).
+  piece: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h4',
+  banque: 'M3 10l9-6 9 6 M5 10v8 M9.5 10v8 M14.5 10v8 M19 10v8 M3 20h18',
   plus: 'M12 5v14 M5 12h14',
   minus: 'M5 12h14',
   // Actions sur un message (messagerie, spec/modules/messagerie-instantanee.md §4.2).

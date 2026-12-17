@@ -57,6 +57,68 @@ export function Vignette({ piece, onSupprimer }) {
   )
 }
 
+// Repères du Financier (Seb, 17/12 ; maquette N39Dd1vV2poRYXseFe8CZv) : une
+// pièce porte l'icône document jaune, une transaction bancaire l'icône banque
+// bleue ; le trombone ouvre le fichier de la pièce, sans son nom.
+export function SignePiece({ petit = false }) {
+  return (
+    <span className={petit ? 'nf-signe nf-signe--piece nf-signe--petit' : 'nf-signe nf-signe--piece'} title="Pièce">
+      <Icon name="piece" size={petit ? 16 : 20} />
+    </span>
+  )
+}
+
+export function SigneBanque({ petit = false }) {
+  return (
+    <span className={petit ? 'nf-signe nf-signe--banque nf-signe--petit' : 'nf-signe nf-signe--banque'} title="Transaction bancaire">
+      <Icon name="banque" size={petit ? 16 : 20} />
+    </span>
+  )
+}
+
+// Le premier fichier d'une pièce (pas la preuve d'un virement) ; null sans fichier.
+export function premierFichier(note) {
+  const pieces = (note.depenses ?? []).flatMap((d) => d.pieces ?? [])
+  return (pieces.find((p) => !p.preuve) ?? pieces[0])?.id ?? null
+}
+
+export function Trombone({ pieceId }) {
+  if (!pieceId) return null
+  function ouvrir(e) {
+    e.stopPropagation()
+    // L'onglet s'ouvre au toucher (sinon le navigateur le bloque), le fichier y arrive ensuite.
+    const onglet = window.open('', '_blank')
+    api
+      .urlPiece(pieceId)
+      .then((u) => {
+        if (onglet) onglet.location.href = u
+        else window.open(u, '_blank')
+      })
+      .catch(() => onglet?.close())
+  }
+  return (
+    <button type="button" className="nf-trombone" onClick={ouvrir} aria-label="Ouvrir le fichier" title="Ouvrir le fichier">
+      <Icon name="paperclip" size={20} />
+    </button>
+  )
+}
+
+// La transaction bancaire d'une pièce, en bleu sous elle : rattachée ou proposée.
+export function TransactionLiee({ operation, proposee = false }) {
+  if (!operation) return null
+  return (
+    <div className="nf-transaction-liee">
+      <SigneBanque petit />
+      <span className="nf-transaction-liee__corps">
+        {api.dateCourte(operation.date)} · {operation.libelle}
+        {operation.compte ? ` · ${operation.compte}` : ''}
+        <span className="muted"> · transaction bancaire {proposee ? 'proposée' : 'rattachée'}</span>
+      </span>
+      <span className="nf-ligne__montant">{api.euros(operation.montant_centimes)}</span>
+    </div>
+  )
+}
+
 export function Pieces({ pieces }) {
   if (!pieces?.length) return <span className="badge badge--warning">sans justificatif</span>
   return (

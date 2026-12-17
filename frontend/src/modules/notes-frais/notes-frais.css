@@ -489,7 +489,8 @@
   padding: 0 4px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff;
+  /* Chiffre noir sur un jaune clair (Assofight), blanc sinon (Seb, 17/12). */
+  color: var(--accent-contrast);
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
@@ -501,11 +502,12 @@
 /* Virements et À rattacher : la banque, pas une pièce à valider. */
 .nf-compte--banque {
   background: #2a6fd8;
+  color: #fff;
 }
 
 /* Sur le sous-onglet actif (fond orange), la pastille s'inverse. */
 .segmented__option.is-active .nf-compte {
-  background: #fff;
+  background: var(--accent-contrast);
   color: var(--accent);
 }
 
@@ -716,13 +718,6 @@
 .nf-rapprocher__paire .nf-ligne__corps {
   display: grid;
   gap: 4px;
-}
-
-.nf-rapprocher__banque {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  overflow-wrap: anywhere;
 }
 
 .nf-rapprocher__actions {
@@ -1027,4 +1022,122 @@
 
 .nf-drive__fait {
   opacity: 0.55;
+}
+
+/* Repères pièce / transaction bancaire (Seb, 17/12). */
+.nf-signe {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.nf-signe--petit {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.nf-signe--piece {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.nf-signe--banque {
+  background: rgba(42, 111, 216, 0.16);
+  color: #4d8ef0;
+}
+
+.nf-trombone {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.nf-trombone:hover,
+.nf-trombone:focus-visible {
+  border-color: var(--accent);
+}
+
+.nf-piece {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nf-piece__ligne {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nf-piece__ligne > .nf-ligne {
+  flex: 1;
+  min-width: 0;
+}
+
+.nf-transaction-liee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-left: 3px solid #4d8ef0;
+  border-radius: 0 10px 10px 0;
+  background: rgba(42, 111, 216, 0.1);
+  font-size: 15px;
+}
+
+.nf-transaction-liee__corps {
+  flex: 1;
+  min-width: 0;
+}
+
+.nf-case-discrete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.nf-case-discrete input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+/* Une ligne de transaction bancaire : le liseré bleu de la maquette. */
+.nf-ligne--banque {
+  border-left: 3px solid #4d8ef0;
+}
+
+/* Comptes › Transactions : la pièce d'une transaction, en jaune dessous. */
+.nf-piece-liee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 2px 4px 2px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--accent-bg);
+  font-size: 15px;
+}
+
+td > .nf-signe {
+  margin-right: 6px;
+  vertical-align: middle;
 }

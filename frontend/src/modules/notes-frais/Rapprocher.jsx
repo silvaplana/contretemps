@@ -4,7 +4,7 @@ import Icon from '../../components/Icon.jsx'
 import { telechargerFichier } from '../../utils/telechargement.js'
 import Modal from '../../components/Modal.jsx'
 import { ChoixPersonneModal } from './Pieces.jsx'
-import { Vignette } from './commun.jsx'
+import { SigneBanque, SignePiece, TransactionLiee, Trombone, Vignette } from './commun.jsx'
 
 // L'avis de virement gardé sur une transaction bancaire sans facture (§7 octies) : sa vignette.
 function VignetteAvis({ transaction }) {
@@ -106,6 +106,7 @@ export default function Rapprocher({ onChange, onOuvrir }) {
           <div className="nf-liste">
             {etat.paires.map((p) => (
               <div key={p.id} className="nf-ligne nf-rapprocher__paire">
+                <SignePiece />
                 <span className="nf-ligne__corps">
                   <span className="nf-ligne__titre">
                     {p.qui} · {api.euros(p.montant_centimes)}
@@ -113,11 +114,7 @@ export default function Rapprocher({ onChange, onOuvrir }) {
                   <span className="muted">
                     {p.nature} du {api.dateCourte(p.date)}
                   </span>
-                  <span className="nf-rapprocher__banque">
-                    Transaction du {api.dateCourte(p.paire.operation.date)} · {p.paire.operation.libelle} ·{' '}
-                    {api.euros(Math.abs(p.paire.operation.montant_centimes))}
-                    {p.paire.operation.compte ? ` · ${p.paire.operation.compte}` : ''}
-                  </span>
+                  <TransactionLiee operation={p.paire.operation} proposee />
                   {p.paire.operation.sans_facture && <span className="badge badge--warning">{texteSansFacture(p.paire.operation.sans_facture)}</span>}
                   <span>
                     {p.paire.sure ? (
@@ -131,6 +128,7 @@ export default function Rapprocher({ onChange, onOuvrir }) {
                     )}
                   </span>
                 </span>
+                <Trombone pieceId={p.fichier_id} />
                 <span className="nf-ligne__droite nf-rapprocher__actions">
                   <button type="button" className="btn btn--primary" disabled={enCours !== null} onClick={() => rattacher(p)}>
                     Rattacher à cette transaction bancaire
@@ -150,6 +148,7 @@ export default function Rapprocher({ onChange, onOuvrir }) {
           <div className="nf-liste">
             {etat.sans_paiement.map((p) => (
               <div key={p.id} className="nf-ligne nf-ligne--actions">
+                <SignePiece />
                 <button type="button" className="nf-ligne__corps nf-ligne__ouvrir" onClick={() => ouvrir(p)}>
                   <span className="nf-ligne__titre">{p.qui}</span>
                   <span className="muted">
@@ -158,6 +157,7 @@ export default function Rapprocher({ onChange, onOuvrir }) {
                 </button>
                 <span className="nf-ligne__droite">
                   <span className="nf-ligne__montant">{api.euros(p.montant_centimes)}</span>
+                  <Trombone pieceId={p.fichier_id} />
                   <span className={`badge ${['À rapprocher', 'À valider', 'À encaisser'].includes(p.etat) ? 'badge--warning' : ''}`}>{p.etat}</span>
                   {p.etat !== 'Don' && (p.nature_code === 'vente' ? etat.credits_sans_vente : etat.lignes_sans_piece).length > 0 && (
                     <button type="button" className="btn btn--link" disabled={enCours !== null} onClick={() => setChoisir(p)}>
@@ -178,7 +178,8 @@ export default function Rapprocher({ onChange, onOuvrir }) {
           )}
           <div className="nf-liste">
             {etat.lignes_sans_piece.map((l) => (
-              <div key={l.id} className="nf-ligne">
+              <div key={l.id} className="nf-ligne nf-ligne--banque">
+                <SigneBanque />
                 {l.avis && <VignetteAvis transaction={l} />}
                 <span className="nf-ligne__corps">
                   <span className="nf-ligne__titre">{l.libelle}</span>
@@ -215,7 +216,8 @@ export default function Rapprocher({ onChange, onOuvrir }) {
               <p className="muted">Une vente saisie se rattache à son crédit ci-dessus. Le compte d’un crédit sans vente se choisit dans Comptes.</p>
               <div className="nf-liste">
                 {etat.credits_sans_vente.map((l) => (
-                  <div key={l.id} className="nf-ligne">
+                  <div key={l.id} className="nf-ligne nf-ligne--banque">
+                    <SigneBanque />
                     <span className="nf-ligne__corps">
                       <span className="nf-ligne__titre">{l.libelle}</span>
                       <span className="muted">
@@ -237,7 +239,8 @@ export default function Rapprocher({ onChange, onOuvrir }) {
               </h3>
               <div className="nf-liste">
                 {etat.justifiees.map((l) => (
-                  <div key={l.id} className="nf-ligne">
+                  <div key={l.id} className="nf-ligne nf-ligne--banque">
+                    <SigneBanque />
                     {l.avis && <VignetteAvis transaction={l} />}
                     <span className="nf-ligne__corps">
                       <span className="nf-ligne__titre">{l.libelle}</span>
