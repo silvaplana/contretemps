@@ -1725,9 +1725,9 @@ certaines ont déjà leur organisation. « Il faut à la fois être rigide, c'es
     › Private › ASC LA CIOTAT › 2026-2027 › FINANCIER »** (Seb : « le plus clair et explicite possible »).
     Case « Un sous-dossier par mois » sous ACHATS, décochée par défaut.
     **Toutes les natures suivent le rangement** (Seb, 17 décembre, après un bulletin parti dans Docs ›
-    SALAIRES) : paie › PAIE (sans sous-dossier par mois), honoraires › HONORAIRES › prof, notes de frais ›
-    NOTES DE FRAIS › personne, à côté de ACHATS. HONORAIRES est optionnel (Seb) : « Créer ces dossiers » ne le
-    crée pas, il apparaît avec la première facture d'honoraires validée. Un rangement créé avant (seuls ACHATS et VENTES réglés) :
+    SALAIRES) : paie › PAIE (sans sous-dossier par mois), honoraires › HONORAIRES › prof (ou ACHATS, voir plus bas), notes de frais ›
+    NOTES DE FRAIS › personne, à côté de ACHATS. HONORAIRES est optionnel (Seb) : une case « Créer ce dossier » sous
+    HONORAIRES, décochée par défaut ; décochée, les honoraires vont dans ACHATS (› prof). Un rangement créé avant (seuls ACHATS et VENTES réglés) :
     une nature sans emplacement à elle prend son dossier voisin de ACHATS dans le même FINANCIER, sans
     rien enregistrer ; un réglage fait à la main passe devant. La paie apparaît dans « Emplacement des
     pièces manuelles » quand l'association a des salariés, avec sa case « Un sous-dossier par mois ».

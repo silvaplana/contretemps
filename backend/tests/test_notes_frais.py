@@ -2506,15 +2506,18 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
     assert racine.startswith("Private/ASC LA CIOTAT/") and racine.endswith("/FINANCIER")
     # Un seul A TRAITER, au-dessus des saisons (Seb, 17/12).
     dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "NOTES DE FRAIS", "BILAN"))]
-    # HONORAIRES n'est pas créé d'avance (Seb, 17/12 : optionnel), mais les honoraires y iront.
     assert crees == [(7, dossiers)]
     achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
     assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
     # Toutes les natures suivent le rangement (Seb, 17/12).
     assert {p["nature"]: p["path"] for p in reponse.json()["places"]} == {
         n: f"Private/ASC LA CIOTAT/{{saison}}/FINANCIER/{d}"
-        for n, d in (("achat", "ACHATS"), ("vente", "VENTES"), ("honoraires", "HONORAIRES"), ("frais", "NOTES DE FRAIS"))
+        for n, d in (("achat", "ACHATS"), ("vente", "VENTES"), ("honoraires", "ACHATS"), ("frais", "NOTES DE FRAIS"))
     }
+    # HONORAIRES est une case à cocher (Seb, 17/12) : cochée, le dossier est créé et les honoraires y vont.
+    reponse = client.post("/notes-frais/rangement", json={**corps, "with_fees": True}, headers=entetes_session(tresorier))
+    assert f"{racine}/HONORAIRES" in crees[-1][1]
+    assert next(p for p in reponse.json()["places"] if p["nature"] == "honoraires")["path"].endswith("/FINANCIER/HONORAIRES")
     note = _etablir(client, tresorier, "achat")
     assert deposes == []  # À valider : rien n'est déposé (Seb, 16/12)
     _valider(client, tresorier, note)
