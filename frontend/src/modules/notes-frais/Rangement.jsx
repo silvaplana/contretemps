@@ -189,18 +189,12 @@ export default function Rangement({ onClose, onGarder }) {
         {comment === 'garder' && <p className="mail__discret">Vous choisissez, pour chaque nature de pièce, le dossier où elle va, dans l’appli ou sur un drive.</p>}
 
         {erreur && <p className="login-screen__erreur">{erreur}</p>}
-        {manque && (
-          <div className="mail__pile">
-            <p className="login-screen__erreur">{manque}</p>
-            <button type="button" className="btn btn--secondary" disabled={envoi} onClick={() => creer(true)}>
-              Créer « {depart[0]} » puis ces dossiers
-            </button>
-          </div>
-        )}
+        {/* Dossier de départ introuvable : un seul bouton, qui le crée aussi (Seb, 17/12). */}
+        {manque && <p className="mail__discret">{manque}</p>}
         {fait && <p role="status"><strong>{fait}</strong></p>}
         {comment === 'propose' && drive && (
-          <button type="button" className="btn btn--primary" disabled={envoi} onClick={() => creer()}>
-            Créer ces dossiers dans {adresse}
+          <button type="button" className="btn btn--primary" disabled={envoi} onClick={() => creer(Boolean(manque))}>
+            {manque ? `Créer « ${depart[0]} » puis ces dossiers` : `Créer ces dossiers dans ${adresse}`}
           </button>
         )}
         {comment === 'garder' && (
