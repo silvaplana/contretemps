@@ -1799,6 +1799,11 @@ class NotesDeFrais:
         for depense in list(note.depenses):
             db.delete(depense)
         db.delete(note)
+        db.flush()
+        # Its duplicates no longer point to it: the database may give its number to
+        # the next piece (Seb 17/12: « Même fichier que la pièce n° 8 » after « Relire »).
+        for autre in db.scalars(select(NoteFrais).where(NoteFrais.org_id == membre.org_id, NoteFrais.duplicate_of_id == note_id)):
+            autre.duplicate_of_id = self._meme_fichier(db, autre)
         db.commit()
         for chemin in sur_disque:
             self.stockage.delete(membre.org_id, chemin)
