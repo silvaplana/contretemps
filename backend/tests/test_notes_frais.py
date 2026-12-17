@@ -2554,3 +2554,22 @@ def test_certificat_urssaf_joint_au_bulletin_du_mois(client, ecole, monkeypatch)
     assert joint["total_centimes"] == bulletin["total_centimes"] == 57946
     pieces = [p for d in joint["depenses"] for p in d["pieces"]]
     assert [p["preuve"] for p in pieces] == [False, True]
+
+
+def test_bulletin_cea_au_nom_du_salarie(client, ecole, monkeypatch):
+    """Seb, 17/12 : le bulletin du Chèque emploi associatif (« Urssaf
+    service CEA », période d'emploi, net à payer ; données fictives ici) ne
+    dit pas « bulletin de paie ». La lecture le classe en salaire, et la
+    pièce est au nom du salarié, pas de l'Urssaf."""
+    from notes_frais.lecture import CONSIGNE
+
+    assert "Urssaf service CEA" in CONSIGNE and "période d'emploi" in CONSIGNE
+    t = entetes_session(ecole["tresorier"])
+    client.get("/finances/chart", headers=t)
+    client.put("/notes-frais/paie", json={"active": True}, headers=t)
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(
+        sorte="salaire", date="2026-11-30", montant_centimes=57946, commercant="Urssaf service CEA", emetteur_personne=False,
+        salarie="Jean Exemple", brut_centimes=71004, net_centimes=57946, employeur_centimes=9671))
+    bulletin = _etablir(client, ecole["tresorier"], None)
+    assert bulletin["nature"] == "salaire" and bulletin["fournisseur"] == "Jean Exemple"
+    assert bulletin["total_centimes"] == 57946

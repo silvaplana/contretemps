@@ -43,7 +43,9 @@ avis d'échéance, justificatif de paiement d'un commerçant) ; « virement » p
 virement bancaire fait par l'association ; « vente » pour une recette de l'association \
 (bordereau de remise de chèques ou d'espèces, reçu ou facture émis par l'association, \
 billetterie, attestation de subvention ou de don reçu) ; « salaire » pour un bulletin de \
-salaire (bulletin de paie) d'un salarié de l'association ; « attestation_paie » pour un document \
+salaire (bulletin de paie) d'un salarié de l'association, y compris le bulletin du Chèque emploi \
+associatif, qui ne dit pas « bulletin de paie » (en-tête « Urssaf service CEA », « période d'emploi », \
+« net à payer ») : son `salarie` est le salarié, jamais l'Urssaf ; « attestation_paie » pour un document \
 d'un organisme social qui accompagne un bulletin sans rien faire payer (certificat d'enregistrement \
 Urssaf du Chèque emploi associatif, attestation d'emploi) : `date` = dernier jour de la période, \
 `salarie` = le nom du salarié, `montant_ttc` null ; « autre » sinon.
