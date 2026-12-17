@@ -1992,6 +1992,10 @@ class NotesDeFrais:
         dossiers = ["/".join([*depart, A_TRAITER]), *(f"{racine}/{d}" for d in PROPOSED_FOLDERS)]
         try:
             self.ports.creer_dossiers(db, membre.org_id, drive_id, dossiers)
+        except ValueError:  # the drive's own answer, already readable
+            db.rollback()
+            logger.exception("Rangement des pièces : dossiers non créés sur le drive %s", drive_id)
+            raise
         except Exception as erreur:
             db.rollback()
             logger.exception("Rangement des pièces : dossiers non créés sur le drive %s", drive_id)
