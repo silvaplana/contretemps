@@ -1139,3 +1139,24 @@ td > .nf-signe {
 .nf-a-traiter__tous {
   width: 100%;
 }
+
+/* « Êtes-vous sûr ? » avant « Annuler cette pièce : tout défaire » (Seb, 17/12). */
+.nf-confirmer {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--danger-text, #b42318);
+  border-radius: 12px;
+}
+
+.nf-confirmer p,
+.nf-confirmer ul {
+  margin: 0;
+}
+
+.nf-confirmer__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}

@@ -309,7 +309,7 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
     <div className="nf-depot">
       {erreur && <p className="login-screen__erreur">{erreur}</p>}
       {!notes && !erreur && <p className="muted">Chargement…</p>}
-      {aTrancher && <p className="muted">Les pièces mises « plus tard » et les pièces refusées, avec la question de l’appli ; leurs fichiers attendent dans Docs › Financier › A TRAITER.</p>}
+      {aTrancher && <p className="muted">Les pièces mises « plus tard » et les pièces refusées, avec la question de l’appli ; leurs fichiers attendent dans A TRAITER. Une pièce d’essai : ouvrez-la, puis « Annuler cette pièce ».</p>}
       {notes && visibles.length === 0 && <p className="muted">Rien pour l’instant.</p>}
 
       {visibles.length > 0 && (
@@ -457,6 +457,7 @@ function NoteModalDepense({ note, nature, onClose, onFait }) {
   const [categories, setCategories] = useState([])
   const [plan, setPlan] = useState(false)
   const [refus, setRefus] = useState(null)
+  const [confirmer, setConfirmer] = useState(false) // « Êtes-vous sûr ? » avant de tout défaire (Seb, 17/12)
   const [erreur, setErreur] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [genre, setGenre] = useState(note?.nature ?? nature)
@@ -795,15 +796,33 @@ function NoteModalDepense({ note, nature, onClose, onFait }) {
           Revenir en arrière : {ETAPE_AVANT[note.statut]}
         </button>
       )}
-      {note && !(note.statut === 'remboursee' && note.operation_id) && refus === null && (
-        <button
-          type="button"
-          className="btn btn--link nf-supprimer"
-          disabled={enCours}
-          onClick={() => agir(() => api.supprimerNote(note.id))}
-        >
+      {note && !(note.statut === 'remboursee' && note.operation_id) && refus === null && !confirmer && (
+        <button type="button" className="btn btn--link nf-supprimer" disabled={enCours} onClick={() => setConfirmer(true)}>
           {note.nature === 'frais' && !note.etablie ? 'Annuler cette note : elle revient à la personne' : 'Annuler cette pièce : tout défaire'}
         </button>
+      )}
+      {note && confirmer && (
+        <div className="nf-confirmer" role="alert">
+          <strong>Êtes-vous sûr ?</strong>
+          {note.nature === 'frais' && !note.etablie ? (
+            <p>La note revient à {qui(note)} : ses dépenses repassent « À envoyer » et elle est prévenue.</p>
+          ) : (
+            <ul>
+              <li>La pièce et ses lignes sont effacées des comptes.</li>
+              <li>Son fichier part à la corbeille de Docs. Un fichier resté sur un drive n’est pas touché.</li>
+              {note.operation_id ? <li>Sa transaction bancaire redevient « Justificatif manquant ».</li> : null}
+              {note.especes ? <li>Ses lignes de caisse sont effacées aussi.</li> : null}
+            </ul>
+          )}
+          <span className="nf-confirmer__boutons">
+            <button type="button" className="btn btn--secondary" disabled={enCours} onClick={() => setConfirmer(false)}>
+              Annuler
+            </button>
+            <button type="button" className="btn btn--danger" disabled={enCours} onClick={() => agir(() => api.supprimerNote(note.id))}>
+              Oui, tout défaire
+            </button>
+          </span>
+        </div>
       )}
       {refus !== null && (
         <>
