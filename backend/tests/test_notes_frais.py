@@ -2573,3 +2573,20 @@ def test_bulletin_cea_au_nom_du_salarie(client, ecole, monkeypatch):
     bulletin = _etablir(client, ecole["tresorier"], None)
     assert bulletin["nature"] == "salaire" and bulletin["fournisseur"] == "Jean Exemple"
     assert bulletin["total_centimes"] == 57946
+
+
+def test_un_refus_du_service_de_lecture_donne_sa_raison():
+    """Seb, 17/12 : « refus 400 » seul ne permet pas de corriger ; la raison
+    donnée par le service s'affiche avec."""
+    import anthropic
+    import httpx2
+
+    from notes_frais.lecture import LecteurClaude
+    from notes_frais.ports import LectureImpossible
+
+    def refuse(requete):
+        return httpx2.Response(400, json={"type": "error", "error": {"type": "invalid_request_error", "message": "schema too complex"}})
+
+    client = anthropic.Anthropic(api_key="k", http_client=httpx2.Client(transport=httpx2.MockTransport(refuse)), max_retries=0)
+    with pytest.raises(LectureImpossible, match="refus 400 : schema too complex"):
+        LecteurClaude(client=client).lire(None, 1, b"%PDF-1.4", "application/pdf", ["Repas"], nom="pizza.pdf")
