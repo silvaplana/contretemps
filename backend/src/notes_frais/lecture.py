@@ -37,7 +37,8 @@ d'opération, mail de la banque « virement exécuté »), photographiée ou fou
 trésorier, pour pré-remplir l'application. Il relira et corrigera.
 
 Règles :
-- Recopie ce qui est écrit, sans rien inventer. Ce qui est illisible ou absent vaut null.
+- Recopie ce qui est écrit, sans rien inventer. Ce qui est illisible ou absent vaut null ; pour un \
+texte (nom, motif, numéro, description…), une chaîne vide.
 - `sorte` : « facture » pour tout ce qui réclame ou prouve une dépense (facture, reçu, ticket, \
 avis d'échéance, justificatif de paiement d'un commerçant) ; « virement » pour la preuve d'un \
 virement bancaire fait par l'association ; « vente » pour une recette de l'association \
@@ -83,32 +84,34 @@ cahier), un élément par chèque : `nom` (le nom écrit pour ce chèque, famill
 `montant` en euros ; null si la pièce ne liste pas les chèques un par un."""
 
 
+# Les textes absents valent "" et non null : l'API refuse plus de 16 champs « ou null »
+# (Seb, 17/12 : « Schemas contains too many parameters with union types », toutes les lectures refusées).
 class ChequeJson(BaseModel):
-    nom: str | None
+    nom: str
     montant: float | None
 
 
 class CompteJson(BaseModel):
-    numero: str | None
-    libelle: str | None
+    numero: str
+    libelle: str
 
 
 class TicketJson(BaseModel):
     sorte: str | None
     date: str | None
     montant_ttc: float | None
-    commercant: str | None
+    commercant: str
     emetteur_personne: bool | None
-    client: str | None
-    beneficiaire: str | None
-    iban: str | None
-    motif: str | None
+    client: str
+    beneficiaire: str
+    iban: str
+    motif: str
     categorie: str | None
-    description: str | None
+    description: str
     cheques: list[ChequeJson] | None
     compte_propose: CompteJson | None
-    numero_facture: str | None = None
-    salarie: str | None = None
+    numero_facture: str = ""
+    salarie: str = ""
     salaire_brut: float | None = None
     net_paye: float | None = None
     cotisations_employeur: float | None = None
@@ -182,10 +185,11 @@ class LecteurClaude:
         centimes = lambda euros: round(euros * 100) if euros is not None else None  # noqa: E731
         montant = centimes(lu.montant_ttc)
         return TicketLu(
-            date=lu.date, montant_centimes=montant, commercant=lu.commercant, categorie=lu.categorie, description=lu.description,
+            date=lu.date, montant_centimes=montant, commercant=lu.commercant or None, categorie=lu.categorie,
+            description=lu.description or None,
             sorte=lu.sorte if lu.sorte in ("facture", "virement", "vente", "salaire", "attestation_paie", "autre") else "facture",
-            emetteur_personne=lu.emetteur_personne, client=lu.client,
-            beneficiaire=lu.beneficiaire, iban=lu.iban, motif=lu.motif,
+            emetteur_personne=lu.emetteur_personne, client=lu.client or None,
+            beneficiaire=lu.beneficiaire or None, iban=lu.iban or None, motif=lu.motif or None,
             compte_propose=(
                 (lu.compte_propose.numero.strip(), " ".join(lu.compte_propose.libelle.split())[:80])
                 if lu.categorie is None and lu.compte_propose and lu.compte_propose.numero and lu.compte_propose.libelle else None
@@ -193,7 +197,7 @@ class LecteurClaude:
             cheques=tuple(
                 ((c.nom or "").strip(), round(c.montant * 100)) for c in (lu.cheques or []) if c.montant is not None and c.montant > 0
             ),
-            numero_facture=lu.numero_facture,
-            salarie=lu.salarie, brut_centimes=centimes(lu.salaire_brut), net_centimes=centimes(lu.net_paye),
+            numero_facture=lu.numero_facture or None,
+            salarie=lu.salarie or None, brut_centimes=centimes(lu.salaire_brut), net_centimes=centimes(lu.net_paye),
             employeur_centimes=centimes(lu.cotisations_employeur),
         )
