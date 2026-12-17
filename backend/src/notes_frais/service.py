@@ -999,6 +999,7 @@ class NotesDeFrais:
             select(NoteFrais.nature).where(NoteFrais.org_id == membre.org_id, NoteFrais.statut == ENVOYEE, NoteFrais.deferred_at.is_(None))
         ).all()
         compteurs = {nature: a_valider.count(nature) for nature in NATURES}
+        compteurs["a_valider"] = len(a_valider)  # la puce À valider (Seb, 17/12)
         compteurs["a_trancher"] = db.scalar(select(func.count()).select_from(NoteFrais).where(NoteFrais.org_id == membre.org_id, self._a_trancher())) or 0
         en_paiement = db.scalars(
             select(NoteFrais).where(

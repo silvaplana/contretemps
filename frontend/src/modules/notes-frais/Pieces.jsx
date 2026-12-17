@@ -13,6 +13,7 @@ import Virements from './Virements.jsx'
 import Saisie from './Saisie.jsx'
 import Revue, { Ecritures } from './Revue.jsx'
 import Rapprocher from './Rapprocher.jsx'
+import ATraiter from './ATraiter.jsx'
 import * as autoImportApi from '../auto-import/api.js'
 import VenteModal from './Vente.jsx'
 import SalaireModal from './Salaire.jsx'
@@ -24,6 +25,9 @@ import SalaireModal from './Salaire.jsx'
 // traitent dans Comptes (Seb, 31/10 : une pièce n'est pas une ligne).
 // Un seul bouton principal, « + ».
 const PUCES = [
+  // Le circuit des pièces (Seb, 17/12) : À traiter (fichiers pas encore lus), puis À valider (toutes natures).
+  { value: 'a_traiter', label: 'À traiter' },
+  { value: 'a_valider', label: 'À valider' },
   { value: 'virements', label: 'Virements' },
   { value: 'rapprocher', label: 'Rapprocher' }, // banque ↔ factures, par lots (§7 septies, Seb 9/11)
   { value: 'frais', label: 'Notes de frais' },
@@ -33,6 +37,9 @@ const PUCES = [
   { value: 'salaire', label: 'Paie' }, // seulement si l'association a des salariés (financier.md §8.11)
   { value: 'a_trancher', label: 'À trancher' }, // « plus tard » et refusées (Seb, 6/11)
 ]
+
+// Leur badge ne compte plus les pièces À valider : la puce À valider les compte (Seb, 17/12).
+export const NATURES_DE_PUCE = ['frais', 'honoraires', 'achat', 'vente', 'salaire']
 
 const SUR_ORDINATEUR = typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches
 
@@ -58,7 +65,16 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
 
   const glisser = SUR_ORDINATEUR
   const salaries = useSalaries()
-  const puces = PUCES.filter((p) => p.value !== 'salaire' || salaries)
+  // À traiter : seulement si l'importation automatique de pièces est allumée.
+  const [aTraiter, setATraiter] = useState(undefined) // undefined : lecture ; null : éteinte
+  useEffect(() => {
+    autoImportApi.aTraiter().then(setATraiter, (err) => setATraiter(err.status === 404 || err.status === 403 ? null : { place: null, files: [], errors: [err.message], drives: [] }))
+  }, [version])
+  useEffect(() => {
+    if (aTraiter === null && puce === 'a_traiter') setPuce('a_valider')
+  }, [aTraiter, puce])
+  const puces = PUCES.filter((p) => (p.value !== 'salaire' || salaries) && (p.value !== 'a_traiter' || aTraiter !== null))
+  const compte = (p) => (p.value === 'a_traiter' ? aTraiter?.files.length : NATURES_DE_PUCE.includes(p.value) ? 0 : aFaire[p.value])
   useLieu(['Pièces', PUCES.find((p) => p.value === puce)?.label, revue && 'Revue de l’import'])
 
   function finDeRevue() {
@@ -100,13 +116,6 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
         />
       ) : (
       <>
-      <NouveauxFichiers
-        version={version}
-        onImporte={() => {
-          setVersion((v) => v + 1)
-          onChange()
-        }}
-      />
       <div className="filter-chips" role="group" aria-label="Pièces">
         {puces.map((p) => (
           <button
@@ -117,7 +126,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
             onClick={() => setPuce(p.value)}
           >
             {p.label}
-            <Compte n={aFaire[p.value]} banque={p.value === 'virements' || p.value === 'rapprocher'} />
+            <Compte n={compte(p)} banque={p.value === 'virements' || p.value === 'rapprocher'} />
           </button>
         ))}
       </div>
@@ -143,7 +152,21 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
           />
         </div>
       )}
-      {puce === 'virements' ? (
+      {puce === 'a_traiter' ? (
+        aTraiter !== null && (
+          <ATraiter
+            etat={aTraiter}
+            onEtat={setATraiter}
+            onTraite={() => {
+              setPuce('a_valider')
+              setVersion((v) => v + 1)
+              onChange()
+            }}
+          />
+        )
+      ) : puce === 'a_valider' ? (
+        <AValider key={version} onOuvrir={(note, apres) => setFiche({ note, apres })} onChange={onChange} />
+      ) : puce === 'virements' ? (
         <Virements key={version} onChange={onChange} />
       ) : puce === 'rapprocher' ? (
         <Rapprocher key={version} onChange={onChange} onOuvrir={(note) => setFiche({ note, apres: () => setVersion((v) => v + 1) })} />
@@ -218,51 +241,24 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
   )
 }
 
+// Puce À valider (Seb, 17/12) : toutes les pièces À valider, quelle que soit leur
+// nature ou leur saison, dans la revue (compte, transaction, nom et dossier proposés).
+function AValider({ onOuvrir, onChange }) {
+  const [notes, setNotes] = useState(null)
+  const [erreur, setErreur] = useState('')
+  useEffect(() => {
+    // Sans les pièces mises « plus tard » : elles sont dans À trancher.
+    api.tresorerie('a_valider').then((d) => setNotes(d.notes.filter((n) => !n.plus_tard)), (err) => setErreur(err.message))
+  }, [])
+  if (erreur) return <p className="login-screen__erreur">{erreur}</p>
+  if (!notes) return <p className="muted">Lecture…</p>
+  if (!notes.length) return <p className="muted">Rien à valider.</p>
+  return <Revue notes={notes} titre={null} onOuvrir={onOuvrir} onChange={onChange} />
+}
+
 // Une puce Notes de frais, Honoraires ou Achats : à valider en tête, puis le
 // reste. Les photos et fichiers passent par « + » (Saisie.jsx) ; ici,
 // `plus` = saisir à la main dans cette nature.
-// Nouveaux fichiers dans les dossiers sources de l'importation automatique
-// (Seb, 16/12) : listés par le serveur sans rien lire ni créer ; « Importer »
-// les passe tout de suite. Rien de nouveau, ou sous-module éteint : rien.
-function NouveauxFichiers({ version, onImporte }) {
-  const [nouveaux, setNouveaux] = useState([])
-  const [enCours, setEnCours] = useState(false)
-  const [erreur, setErreur] = useState('')
-  useEffect(() => {
-    autoImportApi.nouveaux().then(setNouveaux, () => setNouveaux([]))
-  }, [version])
-  if (!nouveaux.length) return null
-  const total = nouveaux.reduce((n, x) => n + x.count, 0)
-  const ou = nouveaux.length === 1 ? ` dans ${nouveaux[0].place}` : ''
-  return (
-    <div className="nf-nouveaux">
-      <span>
-        {total} nouveau{total > 1 ? 'x' : ''} fichier{total > 1 ? 's' : ''}
-        {ou}
-      </span>
-      <button
-        type="button"
-        className="btn btn--link"
-        disabled={enCours}
-        onClick={() => {
-          setEnCours(true)
-          autoImportApi
-            .importerNouveaux()
-            .then(() => {
-              setNouveaux([])
-              onImporte()
-            })
-            .catch((err) => setErreur(err.message))
-            .finally(() => setEnCours(false))
-        }}
-      >
-        {enCours ? 'Lecture…' : 'Importer'}
-      </button>
-      {erreur && <span className="login-screen__erreur">{erreur}</span>}
-    </div>
-  )
-}
-
 function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
   const [notes, setNotes] = useState(null)
   const [ouverte, setOuverte] = useState(null) // note | 'nouvelle'

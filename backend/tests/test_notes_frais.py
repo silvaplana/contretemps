@@ -495,7 +495,7 @@ def test_rafale_d_achats_lue_rangee_dans_achats(client, ecole, monkeypatch):
 
     puce = client.get("/notes-frais/tresorerie?filtre=achat", headers=entetes_session(tresorier)).json()
     assert [n["id"] for n in puce["notes"]] == [note["id"]]
-    assert puce["compteurs"] == {"frais": 0, "honoraires": 0, "achat": 1, "vente": 0, "salaire": 0, "virements": 0, "a_trancher": 0, "rapprocher": 0}
+    assert puce["compteurs"] == {"frais": 0, "honoraires": 0, "achat": 1, "vente": 0, "salaire": 0, "virements": 0, "a_trancher": 0, "rapprocher": 0, "a_valider": 1}
     # Rien des achats dans la puce Notes de frais.
     assert client.get("/notes-frais/tresorerie?filtre=frais", headers=entetes_session(tresorier)).json()["notes"] == []
 
@@ -1042,7 +1042,7 @@ def test_aide_au_virement_et_faire_payer_par_quelqu_un(client, db_session, ecole
     [ligne] = liste["virements"]
     assert ligne["beneficiaire"] == "L MARTIN" and ligne["libelle_virement"] == "Contretemps honoraires oct 2026"
     assert [p["nom"] for p in liste["payeurs"]] == ["Julia Dho"]
-    assert _a_faire(client, tresorier) == {"frais": 0, "honoraires": 0, "achat": 0, "vente": 0, "salaire": 0, "virements": 1, "a_trancher": 0, "rapprocher": 0}
+    assert _a_faire(client, tresorier) == {"frais": 0, "honoraires": 0, "achat": 0, "vente": 0, "salaire": 0, "virements": 1, "a_trancher": 0, "rapprocher": 0, "a_valider": 0}
 
     # « Qui paie » : Ana, qui a l'appli de la banque.
     reglage = client.put("/notes-frais/payeurs", json={"person_ids": [admin.id]}, headers=entetes_session(tresorier))

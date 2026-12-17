@@ -82,14 +82,14 @@ export function premierFichier(note) {
   return (pieces.find((p) => !p.preuve) ?? pieces[0])?.id ?? null
 }
 
-export function Trombone({ pieceId }) {
-  if (!pieceId) return null
+// `charger` : une autre façon d'avoir l'adresse du fichier (un fichier À traiter).
+export function Trombone({ pieceId, charger }) {
+  if (!pieceId && !charger) return null
   function ouvrir(e) {
     e.stopPropagation()
     // L'onglet s'ouvre au toucher (sinon le navigateur le bloque), le fichier y arrive ensuite.
     const onglet = window.open('', '_blank')
-    api
-      .urlPiece(pieceId)
+    ;(charger ? charger() : api.urlPiece(pieceId))
       .then((u) => {
         if (onglet) onglet.location.href = u
         else window.open(u, '_blank')

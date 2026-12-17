@@ -22,7 +22,7 @@ import Rangement from './Rangement.jsx'
 import ImportAuto from '../auto-import/ImportAuto.jsx'
 import * as autoImportApi from '../auto-import/api.js'
 import AideComptabilite from '../finances/AideComptabilite.jsx'
-import Pieces, { AnnulerImportModal, ChoixPersonneModal, NoteModal } from './Pieces.jsx'
+import Pieces, { AnnulerImportModal, ChoixPersonneModal, NATURES_DE_PUCE, NoteModal } from './Pieces.jsx'
 import './notes-frais.css'
 
 const ECRAN_LARGE = '(min-width: 900px)'
@@ -155,7 +155,8 @@ export default function Financier({ docs = null }) {
       .catch(() => {})
   }, [])
   useEffect(rechargerAFaire, [rechargerAFaire])
-  const totalAFaire = Object.values(aFaire).reduce((a, b) => a + b, 0)
+  // Les natures ne comptent plus : leurs pièces À valider sont dans « a_valider » (Seb, 17/12).
+  const totalAFaire = Object.entries(aFaire).reduce((t, [cle, n]) => (NATURES_DE_PUCE.includes(cle) ? t : t + n), 0)
   // Pour l'assistant (app/lieu.js) : le sous-onglet ; chacun ajoute la suite.
   const volet = sousOnglet === 'bilan' && aCote && large
   useLieu(

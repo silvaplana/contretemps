@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from '../../api/notesFrais.js'
-import { NATURES, qui } from './commun.jsx'
+import { NATURES, premierFichier, qui, Trombone } from './commun.jsx'
 import { texteSansFacture } from './Rapprocher.jsx'
 
 // Revue d'un import (notes-de-frais.md §7 quinquies, Seb 6/11) : une ligne
@@ -9,7 +9,8 @@ import { texteSansFacture } from './Rapprocher.jsx'
 // Sans ligne trouvée, « Déjà payée » (§7 septies, Seb 9/11) : la facture
 // s'enregistre sans chercher, le paiement se retrouve dans Rapprocher.
 // Sur ordinateur, un tableau ; sur téléphone, les mêmes lignes en cartes.
-export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, onChange }) {
+// `titre` null et sans `onFermer` : la puce À valider (Seb, 17/12), qui ne se ferme pas.
+export default function Revue({ notes: initiales, batchId, titre = 'Revue de l’import', onOuvrir, onFermer, onChange }) {
   const [notes, setNotes] = useState(initiales)
   const [faites, setFaites] = useState({}) // id -> { genre: 'ok' | 'tard' | 'non', texte }
   const [enCours, setEnCours] = useState(null) // id ou 'toutes'
@@ -109,7 +110,7 @@ export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, o
 
   return (
     <section className="nf-revue" aria-label="Revue de l’import">
-      <h3 className="nf-revue__titre">Revue de l’import</h3>
+      {titre && <h3 className="nf-revue__titre">{titre}</h3>}
       <p className="muted">
         {restantes.length
           ? `${notes.length} pièce${notes.length > 1 ? 's' : ''}, ${notes.length - restantes.length} décidée${notes.length - restantes.length > 1 ? 's' : ''}. L’appli est sûre pour ${sures.length} : même nom, même montant sur le compte.`
@@ -119,9 +120,11 @@ export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, o
         <button type="button" className="btn btn--primary" disabled={!sures.length || enCours !== null} onClick={validerSures}>
           Valider les pièces sûres ({sures.length})
         </button>
-        <button type="button" className="btn btn--secondary" onClick={onFermer}>
-          {restantes.length ? 'Fermer : le reste attend dans sa puce' : 'Fermer'}
-        </button>
+        {onFermer && (
+          <button type="button" className="btn btn--secondary" onClick={onFermer}>
+            {restantes.length ? 'Fermer : le reste attend dans sa puce' : 'Fermer'}
+          </button>
+        )}
       </div>
       <div className="nf-revue__liste">
         {notes.map((n) => {
@@ -143,6 +146,7 @@ export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, o
               <div className="nf-revue__ligne">
                 <header className="nf-revue__entete">
                   <span className="nf-revue__fichier">{n.depenses[0]?.pieces[0]?.nom || n.titre}</span>
+                  <Trombone pieceId={premierFichier(n)} />
                   <span className="nf-revue__montant">{n.total_centimes ? api.euros(n.total_centimes) : 'Montant ?'}</span>
                   <span className="muted">
                     {api.dateCourte(n.depenses[0]?.date ?? n.envoyee_le)}
