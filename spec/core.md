@@ -149,7 +149,7 @@ nouveau, toute table nouvelle est en anglais.
   adresse, drive, depuis le), Renommer, Remplacer par un autre drive, Déconnecter le drive
   (Annuler 10 s). **kDrive** : adresse Infomaniak, jeton d'API Infomaniak (droit « drive »,
   créé dans le manager › Développeur › Jetons d'API) et numéro du kDrive ; lecture et écriture
-  par l'API d'Infomaniak (Seb, 19 novembre : WebDAV est fermé avec my kSuite, l'offre d'ASC). **Google Drive** : le club partage son dossier avec l'adresse de l'appli
+  par l'API d'Infomaniak (Seb, 19 novembre : WebDAV est fermé avec my kSuite, l'offre d'ASC). Un chemin se tape sans « Private/ » : le premier dossier est cherché à la racine, puis dans « Mon dossier » (Private) et les dossiers communs, sans tenir compte des majuscules ; la racine ne reçoit jamais de dossier nouveau (Seb, 17 décembre). **Google Drive** : le club partage son dossier avec l'adresse de l'appli
   (compte de service Google ; « Lecteur », « Éditeur » s'il sert de destination) : pas
   d'autorisation Google à faire valider (lire tout un Drive par OAuth demanderait un audit payant
   chaque année) ; l'appli ne voit que les dossiers partagés. Plusieurs drives par école. Les drives
