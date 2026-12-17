@@ -298,3 +298,21 @@ def test_renommer_sur_place_kdrive_et_google():
     g._token = ("t", 10**12)
     assert g.rename("PAIE/scan.pdf", "2026-01-31 Bulletin.pdf") == "PAIE/2026-01-31 Bulletin.pdf"
     assert renommes[-1] == ("/drive/v3/files/f1", {"name": "2026-01-31 Bulletin.pdf"})
+
+
+def test_kdrive_montre_mon_dossier_et_pas_private():
+    """Seb, 17/12 : « Private » n'est pas clair. À l'écran, le kDrive dit
+    « Mon dossier » comme Infomaniak, et un chemin ne montre pas « Private » ;
+    le chemin gardé ne change pas. Google Drive : rien ne change."""
+    import httpx
+
+    from drives.providers import KDrive, shown_parts
+
+    def repondre(requete):
+        return httpx.Response(200, json={"result": "success", "has_more": False, "data": [
+            {"id": 5, "name": "Private", "type": "dir"}, {"id": 3, "name": "Common documents", "type": "dir"}]})
+
+    drive = KDrive("club@ik.me", "jeton", "1", http=httpx.Client(transport=httpx.MockTransport(repondre)))
+    assert [(e.name, e.path) for e in drive.list("")] == [("Common documents", "Common documents"), ("Mon dossier", "Private")]
+    assert shown_parts("kdrive", "Private/ASC La Ciotat/A TRAITER") == ["ASC La Ciotat", "A TRAITER"]
+    assert shown_parts("gdrive", "Private/A") == ["Private", "A"]

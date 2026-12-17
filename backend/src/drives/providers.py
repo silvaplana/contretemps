@@ -63,6 +63,15 @@ def join(folder: str, name: str) -> str:
 
 KDRIVE_API = "https://api.infomaniak.com"
 KDRIVE_ROOT = 1  # la racine du kDrive : « Private » (Mon dossier), « Common documents »…
+# À l'écran, les noms d'Infomaniak (Seb, 17/12 : « Private » n'est pas clair).
+KDRIVE_SHOWN = {"Private": "Mon dossier"}
+
+
+def shown_parts(provider: str, path: str) -> list[str]:
+    """The folders of a saved path as the screen shows them: on a kDrive,
+    without « Private », which the app finds by itself (Seb, 17/12)."""
+    parts = [p for p in path.split("/") if p]
+    return parts[1:] if provider == "kdrive" and parts[:1] == ["Private"] else parts
 
 
 class KDrive:
@@ -142,7 +151,7 @@ class KDrive:
         for i in self._children(self._id(path)):
             stamp = i.get("last_modified_at") or i.get("created_at")
             entries.append(Entry(
-                name=i["name"], path=join(path, i["name"]), is_dir=i.get("type") == "dir", size=int(i.get("size") or 0),
+                name=KDRIVE_SHOWN.get(i["name"], i["name"]) if not path.strip("/") else i["name"], path=join(path, i["name"]), is_dir=i.get("type") == "dir", size=int(i.get("size") or 0),
                 modified=datetime.fromtimestamp(stamp, timezone.utc) if stamp else None,
             ))
         return sorted(entries, key=lambda e: (not e.is_dir, e.name.lower()))

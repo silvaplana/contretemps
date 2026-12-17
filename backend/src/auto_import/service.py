@@ -576,8 +576,11 @@ class AutoImport:
                 names.insert(0, node.name)
                 node = db.get(DocNode, node.parent_id) if node.parent_id else None
             return " › ".join(["Docs", *names])
+        from drives.providers import shown_parts
+
         account = self.drives.account(db, rule.organization_id, rule.source_ref) if self.drives is not None else None
-        return " › ".join([account.name if account else "Drive", *[p for p in rule.source_path.split("/") if p]])
+        parts = shown_parts(account.provider if account else "", rule.source_path)
+        return " › ".join([account.name if account else "Drive", *parts])
 
     def _sale(self, db: Session, rule: AutoImportRule, f: SourceFile, content: bytes, mime: str):
         """Une vente reconstituée : le PDF n'est déposé que s'il y a une
