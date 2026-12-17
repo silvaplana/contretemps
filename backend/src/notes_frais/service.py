@@ -80,7 +80,7 @@ NATURES_RANGEES = (ACHAT, HONORAIRES, FRAIS, VENTE)
 # Rangement des pièces (financier.md §8.15) : les dossiers du rangement proposé,
 # sous <dossier de départ> › <saison> › FINANCIER. « {saison} » dans le chemin
 # d'un emplacement sur un drive dit où va le dossier de la saison.
-PROPOSED_FOLDERS = ("A TRAITER", "RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")
+PROPOSED_FOLDERS = ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")
 FINANCIER_FOLDER = "FINANCIER"
 SEASON_MARK = "{saison}"
 A_TRAITER = "A TRAITER"  # « plus tard » et refusées, le temps de décider (Seb, 6/11)
@@ -1988,7 +1988,8 @@ class NotesDeFrais:
         if any(SEASON_MARK in p for p in depart):
             raise ValueError("Le dossier de départ ne peut pas contenir d'accolades.")
         racine = "/".join([*depart, saison.nom, FINANCIER_FOLDER])
-        dossiers = [f"{racine}/{d}" for d in PROPOSED_FOLDERS]
+        # Un seul A TRAITER pour toutes les saisons, au-dessus d'elles (Seb, 17/12).
+        dossiers = ["/".join([*depart, A_TRAITER]), *(f"{racine}/{d}" for d in PROPOSED_FOLDERS)]
         try:
             self.ports.creer_dossiers(db, membre.org_id, drive_id, dossiers)
         except Exception as erreur:
