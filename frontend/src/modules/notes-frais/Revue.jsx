@@ -96,7 +96,8 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
     try {
       const { notes: liste } = await api.tresorerie(note.nature === 'frais' ? 'frais' : note.nature)
       const apres = liste.find((n) => n.id === note.id)
-      if (!apres) setFaites((f) => ({ ...f, [note.id]: { genre: 'non', texte: 'Annulée' } }))
+      if (!apres && !onFermer) setNotes((l) => l.filter((n) => n.id !== note.id)) // À valider : la pièce annulée s'en va
+      else if (!apres) setFaites((f) => ({ ...f, [note.id]: { genre: 'non', texte: 'Annulée' } }))
       else if (apres.statut === 'envoyee' && !apres.plus_tard) remplacer(apres)
       else {
         remplacer(apres)
