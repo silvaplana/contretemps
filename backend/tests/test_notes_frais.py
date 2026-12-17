@@ -2460,6 +2460,25 @@ def test_rangement_dit_ce_que_le_drive_a_repondu(client, ecole, monkeypatch):
     assert "Le kDrive a répondu 400 forbidden_location." in reponse.text
 
 
+def test_rangement_propose_de_creer_le_dossier_de_depart(client, ecole, monkeypatch):
+    """Seb, 17/12 : dossier de départ introuvable → 404 avec le message du
+    drive ; « Créer » renvoie la demande avec create_base, qui va au drive."""
+    appels = []
+
+    def creer(db, org, drive, dossiers, creer_depart=False):
+        appels.append(creer_depart)
+        if not creer_depart:
+            raise LookupError("Le dossier « ASC La Ciotat » n'existe pas sur le kDrive. L'appli peut le créer dans « Mon dossier ».")
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", creer)
+    corps = {"drive_id": 7, "base": "ASC La Ciotat", "by_month": False}
+    tresorier = entetes_session(ecole["tresorier"])
+    reponse = client.post("/notes-frais/rangement", json=corps, headers=tresorier)
+    assert reponse.status_code == 404 and "Mon dossier" in reponse.text
+    assert client.post("/notes-frais/rangement", json={**corps, "create_base": True}, headers=tresorier).status_code == 200
+    assert appels == [False, True]
+
+
 def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeypatch):
     """Rangement des pièces (financier.md §8.15) : « Créer ces dossiers » crée
     <départ> › <saison> › FINANCIER › … sur le drive ; les achats et les ventes
@@ -2468,7 +2487,7 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
 
     tresorier = ecole["tresorier"]
     crees, deposes = [], []
-    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", lambda db, org, drive, dossiers: crees.append((drive, dossiers)))
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", lambda db, org, drive, dossiers, creer_depart=False: crees.append((drive, dossiers)))
 
     def deposer(db, org_id, drive_id, racine, sous_dossiers, nom, contenu, mime, le):
         deposes.append((racine, sous_dossiers))
