@@ -40,6 +40,11 @@ class DriveNotFound(DriveError):
     """Dossier ou fichier introuvable."""
 
 
+class DriveTopMissing(DriveNotFound):
+    """The first folder of a path is nowhere, and the drive can create it
+    (`folder(path, create_top=True)`, Seb 17/12)."""
+
+
 @dataclass(frozen=True)
 class Entry:
     name: str
@@ -100,10 +105,30 @@ class KDrive:
             if not data.get("has_more") or not cursor:
                 return items
 
+    def _child(self, folder_id: int, name: str, dirs_only: bool = False) -> dict | None:
+        """The item `name` in a folder, whatever the capitals (« ASC La Ciotat »
+        finds « ASC LA CIOTAT », Seb 17/12)."""
+        return next((i for i in self._children(folder_id) if i.get("name", "").casefold() == name.casefold()
+                     and (not dirs_only or i.get("type") == "dir")), None)
+
+    def _top(self, name: str, dirs_only: bool = False) -> dict | None:
+        """The first folder of a path: at the root, or else inside « Private »
+        (Mon dossier), « Common documents »… so that nobody has to type
+        « Private/ » (Seb, 17/12)."""
+        found = self._child(KDRIVE_ROOT, name, dirs_only)
+        if found is not None:
+            return found
+        for top in self._children(KDRIVE_ROOT):
+            if top.get("type") == "dir":
+                found = self._child(top["id"], name, dirs_only)
+                if found is not None:
+                    return found
+        return None
+
     def _id(self, path: str) -> int:
         current = KDRIVE_ROOT
-        for name in [p for p in path.strip("/").split("/") if p]:
-            found = next((i for i in self._children(current) if i.get("name") == name), None)
+        for n, name in enumerate(p for p in path.strip("/").split("/") if p):
+            found = self._top(name) if n == 0 else self._child(current, name)
             if found is None:
                 raise DriveNotFound("Introuvable sur le kDrive.")
             current = found["id"]
@@ -125,11 +150,20 @@ class KDrive:
     def read(self, path: str) -> bytes:
         return self._send("GET", f"/2/drive/{self.drive}/files/{self._id(path)}/download").content
 
-    def folder(self, path: str) -> str:
-        """Creates the folders of `path` that are missing; returns it."""
+    def folder(self, path: str, create_top: bool = False) -> str:
+        """Creates the folders of `path` that are missing; returns it. The
+        root takes no new folder: a missing first folder goes in « Mon
+        dossier » (Private), only with `create_top`."""
         current = KDRIVE_ROOT
-        for name in [p for p in path.strip("/").split("/") if p]:
-            found = next((i for i in self._children(current) if i.get("name") == name and i.get("type") == "dir"), None)
+        for n, name in enumerate(p for p in path.strip("/").split("/") if p):
+            found = self._top(name, True) if n == 0 else self._child(current, name, True)
+            if found is None and n == 0:
+                private = self._child(KDRIVE_ROOT, "Private", True)
+                if private is None:
+                    raise DriveNotFound(f"Le dossier « {name} » est introuvable sur le kDrive : créez-le d'abord.")
+                if not create_top:
+                    raise DriveTopMissing(f"Le dossier « {name} » n'existe pas sur le kDrive. L'appli peut le créer dans « Mon dossier ».")
+                current = private["id"]
             if found is None:
                 found = self._send("POST", f"/3/drive/{self.drive}/files/{current}/directory", json={"name": name}).json()["data"]
             current = found["id"]
@@ -268,7 +302,7 @@ class GoogleDrive:
         current = None
         for name in [p for p in path.strip("/").split("/") if p]:
             if current is None:
-                found = [f for f in self._roots() if f["name"] == name]
+                found = [f for f in self._roots() if f["name"].casefold() == name.casefold()]
             else:
                 safe = name.replace("\\", "\\\\").replace("'", "\\'")
                 found = self._files(f"'{current}' in parents and name = '{safe}' and trashed = false")
@@ -300,14 +334,15 @@ class GoogleDrive:
             raise DriveNotFound("Introuvable sur Google Drive.")
         return self._get(f"{API}/files/{file_id}", alt="media", supportsAllDrives="true").content
 
-    def folder(self, path: str) -> str:
+    def folder(self, path: str, create_top: bool = False) -> str:
         """Creates the folders of `path` that are missing, under a folder
-        shared with the app; returns it."""
+        shared with the app; returns it. The first folder must be shared:
+        `create_top` changes nothing here."""
         current, done = None, ""
         for name in [p for p in path.strip("/").split("/") if p]:
             done = join(done, name)
             safe = name.replace("\\", "\\\\").replace("'", "\\'")
-            found = [f for f in self._roots() if f["name"] == name] if current is None else self._files(
+            found = [f for f in self._roots() if f["name"].casefold() == name.casefold()] if current is None else self._files(
                 f"'{current}' in parents and name = '{safe}' and mimeType = '{FOLDER}' and trashed = false")
             if found:
                 current = found[0]["id"]

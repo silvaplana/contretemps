@@ -146,6 +146,7 @@ class RangementEntree(BaseModel):
     base: str = Field(default="", max_length=600)
     season_id: int | None = None
     by_month: bool = False
+    create_base: bool = False  # create the starting folder if it is missing (Seb, 17/12)
 
 
 class CategoriesEntree(BaseModel):
@@ -328,7 +329,7 @@ class NotesDeFraisReceiver:
         @app.post("/notes-frais/rangement")
         def creer_rangement(corps: RangementEntree, db: Session = db_dep, m: Membre = membre):
             """« Utiliser le rangement proposé » (financier.md §8.15): creates the folders on the drive."""
-            return appeler(nf.creer_rangement, db, m, corps.drive_id, corps.base, corps.season_id, corps.by_month)
+            return appeler(nf.creer_rangement, db, m, corps.drive_id, corps.base, corps.season_id, corps.by_month, corps.create_base)
 
         @app.get("/notes-frais/emplacements-docs")
         def dossiers_financier(chemin: str = "", db: Session = db_dep, m: Membre = membre):

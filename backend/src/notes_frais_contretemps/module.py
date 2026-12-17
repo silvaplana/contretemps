@@ -94,8 +94,18 @@ def _createur_dossiers(core):
     if drives is None:
         return None
 
-    def creer(db, org_id: int, drive_id: int, dossiers: list[str]) -> None:
-        drives.call(db, org_id, drive_id, lambda client: [client.folder(d) for d in dossiers])
+    def creer(db, org_id: int, drive_id: int, dossiers: list[str], creer_depart: bool = False) -> None:
+        from drives.providers import DriveError, DriveTopMissing
+        from drives.service import NotConnected
+
+        try:
+            drives.call(db, org_id, drive_id, lambda client: [client.folder(d, creer_depart) for d in dossiers])
+        except DriveTopMissing as erreur:  # the screen offers to create it (Seb, 17/12)
+            raise LookupError(str(erreur)) from erreur
+        except NotConnected as erreur:
+            raise ValueError("Le drive n'est plus connecté : reconnectez-le dans Admin › École › Connexions.") from erreur
+        except DriveError as erreur:  # say what the drive answered (Seb, 17/12)
+            raise ValueError(f"{erreur} Vérifiez le dossier de départ : aucun réglage n'a changé.") from erreur
 
     return creer
 

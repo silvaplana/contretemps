@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '../../api/notesFrais.js'
 import Icon from '../../components/Icon.jsx'
+import { ChoixDossier } from '../auto-import/ImportAuto.jsx'
 import * as drivesApi from '../drives/api.js'
 
 // Financier › Pièces › ⋯ › Rangement des pièces (financier.md §8.15 ; maquette
@@ -10,7 +11,6 @@ import * as drivesApi from '../drives/api.js'
 // club ; « Garder mon rangement » ouvre l'emplacement par nature (§8.13).
 
 const DOSSIERS = [
-  ['A TRAITER', 'Ce qu’on dépose sans savoir où le mettre.'],
   ['RELEVES BANCAIRES', 'Un sous-dossier par compte.'],
   ['ACHATS', 'Factures d’achat et tickets.'],
   ['ACHATS › FFST', 'Factures de licences de la fédération.'],
@@ -32,6 +32,7 @@ export default function Rangement({ onClose, onGarder }) {
   const [comment, setComment] = useState('propose')
   const [parMois, setParMois] = useState(false)
   const [erreur, setErreur] = useState(null)
+  const [manque, setManque] = useState(null) // dossier de départ introuvable : l'appli propose de le créer (Seb, 17/12)
   const [fait, setFait] = useState(null)
   const [envoi, setEnvoi] = useState(false)
   const [enCours, setEnCours] = useState(null) // la saison en cours
@@ -70,15 +71,18 @@ export default function Rangement({ onClose, onGarder }) {
   const adresse = drive
     ? [`Drive « ${drive.name} »`, ...depart, saison?.name, 'FINANCIER'].join(' › ')
     : `Docs › ${saison?.name} › Financier`
+  const aTraiter = drive && [`Drive « ${drive.name} »`, ...depart, 'A TRAITER'].join(' › ')
 
-  async function creer() {
+  async function creer(creerDepart = false) {
     setEnvoi(true)
     setErreur(null)
+    setManque(null)
     try {
-      await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois })
-      setFait(`Dossiers créés dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
+      await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois, create_base: creerDepart })
+      setFait(`Dossiers créés dans ${aTraiter} et dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
     } catch (e) {
-      setErreur(e.message)
+      if (e.status === 404) setManque(e.message)
+      else setErreur(e.message)
     } finally {
       setEnvoi(false)
     }
@@ -135,8 +139,11 @@ export default function Rangement({ onClose, onGarder }) {
         {drive && (
           <label className="mail__champ">
             <span>Dossier de départ dans ce drive (modifiable). L’appli y ajoute la saison, puis FINANCIER.</span>
-            <input type="text" className="nf-emp__nouveau" value={base} placeholder="Ex. Private/ASC LA CIOTAT" onChange={(e) => setBase(e.target.value)} />
+            <input type="text" className="nf-emp__nouveau" value={base} placeholder="Ex. ASC La Ciotat" onChange={(e) => { setBase(e.target.value); setManque(null) }} />
           </label>
+        )}
+        {drive && (
+          <ChoixDossier ecoleId={etat.org_id} kind="drive" driveId={drive.id} valeur={base} onChoix={({ path }) => { setBase(path); setManque(null) }} />
         )}
 
         <h3 className="nf-rang__titre">2. Comment ?</h3>
@@ -152,7 +159,12 @@ export default function Rangement({ onClose, onGarder }) {
         {comment === 'propose' && drive && (
           <>
             <p className="nf-rang__ici">
-              Ces dossiers seront créés ici :<br />
+              Au-dessus des saisons, un seul dossier pour toutes :<br />
+              <strong>{aTraiter}</strong>
+            </p>
+            <p className="mail__discret">Ce qu’on dépose sans savoir où le mettre. L’appli le lit une fois choisi dans Pièces › À traiter › Choisir le dossier.</p>
+            <p className="nf-rang__ici">
+              Et pour la saison, ces dossiers seront créés ici :<br />
               <strong>{adresse}</strong>
             </p>
             <div className="nf-rang__liste">
@@ -177,9 +189,17 @@ export default function Rangement({ onClose, onGarder }) {
         {comment === 'garder' && <p className="mail__discret">Vous choisissez, pour chaque nature de pièce, le dossier où elle va, dans l’appli ou sur un drive.</p>}
 
         {erreur && <p className="login-screen__erreur">{erreur}</p>}
+        {manque && (
+          <div className="mail__pile">
+            <p className="login-screen__erreur">{manque}</p>
+            <button type="button" className="btn btn--secondary" disabled={envoi} onClick={() => creer(true)}>
+              Créer « {depart[0]} » puis ces dossiers
+            </button>
+          </div>
+        )}
         {fait && <p role="status"><strong>{fait}</strong></p>}
         {comment === 'propose' && drive && (
-          <button type="button" className="btn btn--primary" disabled={envoi} onClick={creer}>
+          <button type="button" className="btn btn--primary" disabled={envoi} onClick={() => creer()}>
             Créer ces dossiers dans {adresse}
           </button>
         )}
