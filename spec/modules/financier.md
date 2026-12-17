@@ -1705,8 +1705,11 @@ certaines ont déjà leur organisation. « Il faut à la fois être rigide, c'es
   « Dans l'appli » (Docs). Sur un drive : **dossier de départ**, modifiable ; l'appli y ajoute la saison puis
   FINANCIER.
 - **2. Comment** :
-  - **« Utiliser le rangement proposé »** : `<départ> › <saison> › FINANCIER ›` A TRAITER, RELEVES BANCAIRES,
-    ACHATS (› FFST), PAIE, VENTES, BILAN (validé pour ASC le 11 décembre). L'adresse complète, saison
+  - **« Utiliser le rangement proposé »** : `<départ> › <saison> › FINANCIER ›` RELEVES BANCAIRES,
+    ACHATS (› FFST), PAIE, VENTES, BILAN (validé pour ASC le 11 décembre), et **un seul `<départ> › A TRAITER`
+    au-dessus des saisons** (Seb, 17 décembre : plus d'A TRAITER par saison ; l'appli range chaque pièce
+    dans la saison de sa date). Ce dossier est créé avec les autres ; l'Importation automatique le lit une
+    fois choisi dans Pièces › À traiter › « Choisir le dossier » (`import-auto-pieces.md`). L'adresse complète, saison
     comprise, est écrite au-dessus de la liste et sur le bouton : **« Créer ces dossiers dans Drive « kDrive »
     › Private › ASC LA CIOTAT › 2026-2027 › FINANCIER »** (Seb : « le plus clair et explicite possible »).
     Case « Un sous-dossier par mois » sous ACHATS, décochée par défaut.

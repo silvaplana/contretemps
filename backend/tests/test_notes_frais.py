@@ -2444,6 +2444,22 @@ def test_compte_auto_cede_a_la_piece_et_se_valide_dans_preparer(client, db_sessi
     assert etat["sure"] == [] and etat["mismatches"] == []
 
 
+def test_rangement_dit_ce_que_le_drive_a_repondu(client, ecole, monkeypatch):
+    """Bug Seb 17/12 : « Le drive n'a pas répondu » cachait la vraie réponse du
+    kDrive. Le message du drive est montré tel quel."""
+    from drives.providers import DriveError
+    from notes_frais_contretemps.module import _createur_dossiers
+
+    def refuse(db, org_id, drive_id, action):
+        raise DriveError("Le kDrive a répondu 400 forbidden_location.")
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "creer_dossiers", _createur_dossiers(type("Core", (), {"drives": type("D", (), {"call": staticmethod(refuse)})})()))
+    corps = {"drive_id": 7, "base": "ASC La Ciotat", "by_month": False}
+    reponse = client.post("/notes-frais/rangement", json=corps, headers=entetes_session(ecole["tresorier"]))
+    assert reponse.status_code == 400
+    assert "Le kDrive a répondu 400 forbidden_location." in reponse.text
+
+
 def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeypatch):
     """Rangement des pièces (financier.md §8.15) : « Créer ces dossiers » crée
     <départ> › <saison> › FINANCIER › … sur le drive ; les achats et les ventes
@@ -2469,7 +2485,9 @@ def test_rangement_propose_cree_les_dossiers_sur_le_drive(client, ecole, monkeyp
     assert reponse.status_code == 200, reponse.text
     racine = reponse.json()["root"]
     assert racine.startswith("Private/ASC LA CIOTAT/") and racine.endswith("/FINANCIER")
-    assert crees == [(7, [f"{racine}/{d}" for d in ("A TRAITER", "RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN")])]
+    # Un seul A TRAITER, au-dessus des saisons (Seb, 17/12).
+    dossiers = ["Private/ASC LA CIOTAT/A TRAITER", *(f"{racine}/{d}" for d in ("RELEVES BANCAIRES", "ACHATS", "ACHATS/FFST", "PAIE", "VENTES", "BILAN"))]
+    assert crees == [(7, dossiers)]
     achat = next(p for p in reponse.json()["places"] if p["nature"] == "achat")
     assert achat == {"nature": "achat", "kind": "drive", "drive_id": 7, "path": "Private/ASC LA CIOTAT/{saison}/FINANCIER/ACHATS", "by_month": False, "default": False}
     note = _etablir(client, tresorier, "achat")

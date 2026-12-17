@@ -10,7 +10,6 @@ import * as drivesApi from '../drives/api.js'
 // club ; « Garder mon rangement » ouvre l'emplacement par nature (§8.13).
 
 const DOSSIERS = [
-  ['A TRAITER', 'Ce qu’on dépose sans savoir où le mettre.'],
   ['RELEVES BANCAIRES', 'Un sous-dossier par compte.'],
   ['ACHATS', 'Factures d’achat et tickets.'],
   ['ACHATS › FFST', 'Factures de licences de la fédération.'],
@@ -70,13 +69,14 @@ export default function Rangement({ onClose, onGarder }) {
   const adresse = drive
     ? [`Drive « ${drive.name} »`, ...depart, saison?.name, 'FINANCIER'].join(' › ')
     : `Docs › ${saison?.name} › Financier`
+  const aTraiter = drive && [`Drive « ${drive.name} »`, ...depart, 'A TRAITER'].join(' › ')
 
   async function creer() {
     setEnvoi(true)
     setErreur(null)
     try {
       await api.creerRangement({ drive_id: drive.id, base: depart.join('/'), season_id: etat.season_id, by_month: parMois })
-      setFait(`Dossiers créés dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
+      setFait(`Dossiers créés dans ${aTraiter} et dans ${adresse}. Les factures d’achat et les ventes saisies avec « + » y vont maintenant.`)
     } catch (e) {
       setErreur(e.message)
     } finally {
@@ -152,7 +152,12 @@ export default function Rangement({ onClose, onGarder }) {
         {comment === 'propose' && drive && (
           <>
             <p className="nf-rang__ici">
-              Ces dossiers seront créés ici :<br />
+              Au-dessus des saisons, un seul dossier pour toutes :<br />
+              <strong>{aTraiter}</strong>
+            </p>
+            <p className="mail__discret">Ce qu’on dépose sans savoir où le mettre. L’appli le lit une fois choisi dans Pièces › À traiter › Choisir le dossier.</p>
+            <p className="nf-rang__ici">
+              Et pour la saison, ces dossiers seront créés ici :<br />
               <strong>{adresse}</strong>
             </p>
             <div className="nf-rang__liste">
