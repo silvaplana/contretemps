@@ -13,6 +13,7 @@ import Virements from './Virements.jsx'
 import Saisie from './Saisie.jsx'
 import Revue, { Ecritures } from './Revue.jsx'
 import Rapprocher from './Rapprocher.jsx'
+import * as autoImportApi from '../auto-import/api.js'
 import VenteModal from './Vente.jsx'
 import SalaireModal from './Salaire.jsx'
 
@@ -99,6 +100,13 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
         />
       ) : (
       <>
+      <NouveauxFichiers
+        version={version}
+        onImporte={() => {
+          setVersion((v) => v + 1)
+          onChange()
+        }}
+      />
       <div className="filter-chips" role="group" aria-label="Pièces">
         {puces.map((p) => (
           <button
@@ -213,6 +221,48 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
 // Une puce Notes de frais, Honoraires ou Achats : à valider en tête, puis le
 // reste. Les photos et fichiers passent par « + » (Saisie.jsx) ; ici,
 // `plus` = saisir à la main dans cette nature.
+// Nouveaux fichiers dans les dossiers sources de l'importation automatique
+// (Seb, 16/12) : listés par le serveur sans rien lire ni créer ; « Importer »
+// les passe tout de suite. Rien de nouveau, ou sous-module éteint : rien.
+function NouveauxFichiers({ version, onImporte }) {
+  const [nouveaux, setNouveaux] = useState([])
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState('')
+  useEffect(() => {
+    autoImportApi.nouveaux().then(setNouveaux, () => setNouveaux([]))
+  }, [version])
+  if (!nouveaux.length) return null
+  const total = nouveaux.reduce((n, x) => n + x.count, 0)
+  const ou = nouveaux.length === 1 ? ` dans ${nouveaux[0].place}` : ''
+  return (
+    <div className="nf-nouveaux">
+      <span>
+        {total} nouveau{total > 1 ? 'x' : ''} fichier{total > 1 ? 's' : ''}
+        {ou}
+      </span>
+      <button
+        type="button"
+        className="btn btn--link"
+        disabled={enCours}
+        onClick={() => {
+          setEnCours(true)
+          autoImportApi
+            .importerNouveaux()
+            .then(() => {
+              setNouveaux([])
+              onImporte()
+            })
+            .catch((err) => setErreur(err.message))
+            .finally(() => setEnCours(false))
+        }}
+      >
+        {enCours ? 'Lecture…' : 'Importer'}
+      </button>
+      {erreur && <span className="login-screen__erreur">{erreur}</span>}
+    </div>
+  )
+}
+
 function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
   const [notes, setNotes] = useState(null)
   const [ouverte, setOuverte] = useState(null) // note | 'nouvelle'
@@ -709,7 +759,13 @@ function NoteModalDepense({ note, nature, onClose, onFait }) {
       {note?.statut === 'remboursee' && note.ecart_centimes ? (
         <Ecart note={note} enCours={enCours} onChoix={(choix) => agir(() => api.reglerEcart(note.id, choix))} />
       ) : null}
-      {note?.rangement && <p className="muted nf-rangement">Rangée dans Docs › {note.rangement}</p>}
+      {note?.rangement && note.nom_propose ? (
+        <p className="muted nf-rangement">
+          À la validation : « {note.nom_propose} », rangée dans {lieuRangement(note.rangement)}
+        </p>
+      ) : note?.rangement ? (
+        <p className="muted nf-rangement">Rangée dans {lieuRangement(note.rangement)}</p>
+      ) : null}
       {note && ETAPE_AVANT[note.statut] && refus === null && (
         <button type="button" className="btn btn--link" disabled={enCours} onClick={() => agir(() => api.revenir(note.id))}>
           Revenir en arrière : {ETAPE_AVANT[note.statut]}
@@ -956,4 +1012,9 @@ function Ecart({ note, enCours, onChoix }) {
       )}
     </div>
   )
+}
+
+// « Docs › Financier › … » ou, sur un drive du club, « Drive › … ».
+function lieuRangement(rangement) {
+  return rangement.startsWith('Drive') ? rangement : `Docs › ${rangement}`
 }

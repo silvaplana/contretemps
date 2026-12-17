@@ -43,9 +43,15 @@ def test_eteint_par_defaut(client, db_session):
 
 
 def test_un_import_depuis_docs(client, db_session, asc):
+    """Seb, 16/12 : A TRAITER est le dossier de dépôt, lu avec ses sous-dossiers.
+    La pièce est proposée À valider, le fichier attend dans la source ; à la
+    validation il est rangé à sa place et quitte la source (déplacé)."""
+    from documents.models import DocNode
     from notes_frais.models import ENVOYEE, NoteFrais, PieceJustificative
 
     h = entetes_session(asc["tresorier"])
+    sous = main.documents_client.create_folder(db_session, asc["qui"], "private", asc["dossier"], "JUIN")
+    main.documents_client.upload(db_session, asc["qui"], "private", sous["id"], "Ticket.jpg", io.BytesIO(b"jpg"))
     regle = client.post("/auto-import", headers=h).json()
     regle = client.put(f"/auto-import/{regle['id']}", headers=h, json={
         **{k: regle[k] for k in ("name", "active", "season_id", "frequency", "at_time")},
@@ -53,46 +59,51 @@ def test_un_import_depuis_docs(client, db_session, asc):
         "source_path": "FACTURES",
     }).json()
 
-    run = client.post(f"/auto-import/{regle['id']}/run", headers=h).json()
-    assert run == {"created": 1, "message": "1 nouvelle pièce, À valider dans Pièces"}
-    note = db_session.query(NoteFrais).one()
-    piece = db_session.query(PieceJustificative).one()
+    # La ligne « 2 nouveaux fichiers dans Docs › FACTURES » : listés, rien de lu ni de créé.
+    assert client.get("/auto-import-pending", headers=h).json() == [
+        {"rule_id": regle["id"], "name": "Factures", "place": "Docs › FACTURES", "count": 2}]
+    assert db_session.query(NoteFrais).count() == 0
+
+    assert client.post("/auto-import-pending/import", headers=h).json() == {"created": 2}
+    assert client.get("/auto-import-pending", headers=h).json() == []
+    note = db_session.query(NoteFrais).order_by(NoteFrais.id).first()
+    piece = db_session.query(PieceJustificative).filter_by(nom="Facture Wix.pdf").one()
     assert note.statut == ENVOYEE and note.nature == "achat"
-    # Relié au fichier du dossier, pas de copie ; renommé sur place au nom de Pièces : le
-    # nouveau nom montre que le fichier est traité (Seb, 21/11).
-    from datetime import date
+    assert (piece.linked, piece.doc_node_id) == (False, None)  # une copie de travail, rien de rangé
+    wix = db_session.query(DocNode).filter_by(parent_id=asc["dossier"], name="Facture Wix.pdf").one()
 
-    from documents.models import DocNode
+    # À valider : le nom et le dossier proposés.
+    ligne = next(n for n in client.get("/notes-frais/tresorerie?filtre=achat", headers=h).json()["notes"] if n["id"] == piece.depense.note_id)
+    assert ligne["nom_propose"].endswith("Facture Achat 0,00.pdf") and ligne["rangement"]
 
-    noeud = db_session.get(DocNode, piece.doc_node_id)
-    assert piece.linked and noeud.parent_id == asc["dossier"]
-    assert noeud.name == piece.nom == f"{date.today().isoformat()} Facture Achat 0,00.pdf"
-    assert db_session.query(DocNode).filter_by(parent_id=asc["dossier"]).count() == 2  # + notes.txt, pas de copie
-
-    # Corrigée dans Pièces : le fichier suit, toujours sur place.
-    assert client.patch(f"/notes-frais/notes/{note.id}", headers=h, json={"fournisseur": "Wix", "montant_centimes": 1990,
-                                                                         "date": "2026-11-02"}).status_code == 200
-    db_session.expire_all()
-    noeud = db_session.get(DocNode, piece.doc_node_id)
-    assert (noeud.name, noeud.parent_id) == ("2026-11-02 Facture Wix 19,90.pdf", asc["dossier"])
-
-    # Un second passage ne recrée rien.
+    # Un second passage ne recrée rien, le fichier attend toujours dans la source.
     assert client.post(f"/auto-import/{regle['id']}/run", headers=h).json()["created"] == 0
+    assert db_session.get(DocNode, wix.id).deleted_at is None
+
+    # Validée : rangée et renommée, puis retirée de la source.
+    note_id = piece.depense.note_id
+    assert client.patch(f"/notes-frais/notes/{note_id}", headers=h, json={"fournisseur": "Wix", "montant_centimes": 1990,
+                                                                        "date": "2026-11-02"}).status_code == 200
+    assert client.post(f"/notes-frais/notes/{note_id}/valider", headers=h).status_code == 200
+    db_session.expire_all()
+    piece = db_session.get(PieceJustificative, piece.id)
+    rangee = db_session.get(DocNode, piece.doc_node_id)
+    assert rangee.name == "2026-11-02 Facture Wix 19,90.pdf" and rangee.parent_id != asc["dossier"]
+    assert db_session.get(DocNode, wix.id).deleted_at is not None
+    assert client.post(f"/auto-import/{regle['id']}/run", headers=h).json()["created"] == 0
+
     liste = client.get("/auto-import", headers=h).json()
-    assert [(r["name"], r["pieces"]) for r in liste["rules"]] == [("Factures", 1)]
-    assert [n["id"] for n in client.get(f"/auto-import/{regle['id']}/pieces", headers=h).json()["notes"]] == [note.id]
+    assert [(r["name"], r["pieces"]) for r in liste["rules"]] == [("Factures", 2)]
 
     # La poubelle efface l'import, jamais la pièce.
     assert client.delete(f"/auto-import/{regle['id']}", headers=h).status_code == 204
     assert client.get("/auto-import", headers=h).json()["rules"] == []
-    assert db_session.query(NoteFrais).count() == 1
+    assert db_session.query(NoteFrais).count() == 2
 
 
 def test_source_dossier_sans_destination_et_boite_mail_avec(client, db_session, asc):
-    """Seb, 21/11 : une source dossier n'a plus de destination (pas de copie,
-    pas de doublon) ; seules HelloAsso et la boîte mail en ont une."""
-    from notes_frais.models import PieceJustificative
-
+    """Seb, 21/11 : une source dossier n'a pas de destination (rangée à la
+    validation) ; seules HelloAsso et la boîte mail en ont une."""
     h = entetes_session(asc["tresorier"])
     archive = main.documents_client.create_folder(db_session, asc["qui"], "private", None, "ARCHIVES")
     regle = client.post("/auto-import", headers=h, json={
@@ -103,8 +114,6 @@ def test_source_dossier_sans_destination_et_boite_mail_avec(client, db_session, 
     assert client.post(f"/auto-import/{regle['id']}/run", headers=h).json()["created"] == 1
     from documents.models import DocNode
 
-    piece = db_session.query(PieceJustificative).one()
-    assert db_session.get(DocNode, piece.doc_node_id).parent_id == asc["dossier"]
     assert db_session.query(DocNode).filter_by(parent_id=archive["id"]).count() == 0
     refus = client.put(f"/auto-import/{regle['id']}", headers=h, json={"source_kind": "mail", "target_kind": "none"})
     assert refus.status_code == 422
@@ -160,8 +169,11 @@ class FauxKDrive:
     def list(self, path=""):
         from drives.providers import Entry
 
-        return [Entry(name=p.rsplit("/", 1)[-1], path=p, is_dir=False) for p in sorted(self.fichiers)
-                if p.rsplit("/", 1)[0] == path]
+        fichiers = [Entry(name=p.rsplit("/", 1)[-1], path=p, is_dir=False) for p in sorted(self.fichiers)
+                    if p.rsplit("/", 1)[0] == path]
+        dossiers = sorted({p[len(path) + 1:].split("/")[0] for p in self.fichiers
+                           if p.startswith(path + "/") and p[len(path) + 1:].count("/")})
+        return [Entry(name=d, path=f"{path}/{d}", is_dir=True) for d in dossiers] + fichiers
 
     def read(self, path):
         return self.fichiers[path]
@@ -170,6 +182,9 @@ class FauxKDrive:
         self.fichiers[f"{folder}/{name}"] = content
         return f"{folder}/{name}"
 
+    def trash(self, path):
+        self.fichiers.pop(path)
+
     def rename(self, path, name):
         nouveau = f"{path.rsplit('/', 1)[0]}/{name}"
         self.fichiers[nouveau] = self.fichiers.pop(path)
@@ -177,28 +192,37 @@ class FauxKDrive:
 
 
 def test_un_drive_en_source(client, db_session, asc, monkeypatch):
-    """Étape 3 : un dossier de kDrive en source, relié sans copie, renommé sur
-    place (Seb, 21/11) ; le passage suivant ne le reprend pas sous son nouveau nom."""
-    from datetime import date
-
+    """Un dossier de kDrive en source, sous-dossiers compris : la pièce attend
+    À valider, le fichier reste dans la source ; validée, elle est rangée puis
+    le fichier part à la corbeille du drive (Seb, 16/12)."""
     from drives import DriveAccount
     from notes_frais.models import PieceJustificative
 
     monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
-    monkeypatch.setattr(FauxKDrive, "fichiers", {"FACTURES/Orange.pdf": b"%PDF-1.4 orange", "FACTURES/lisez.txt": b"x"})
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Orange.pdf": b"%PDF-1.4 orange", "A TRAITER/lisez.txt": b"x",
+                                                 "A TRAITER/JUIN/Free.pdf": b"%PDF-1.4 free"})
     drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
     h = entetes_session(asc["tresorier"])
 
     lu = client.post("/auto-import", headers=h, json={
-        "name": "kDrive", "source_kind": "drive", "source_ref": drive.id, "source_path": "FACTURES"}).json()
-    assert client.post(f"/auto-import/{lu['id']}/run", headers=h).json()["created"] == 1
-    piece = db_session.query(PieceJustificative).one()
-    nom = f"FACTURES/{date.today().isoformat()} Facture Achat 0,00.pdf"
-    assert (piece.linked, piece.drive_id, piece.drive_path, piece.doc_node_id) == (True, drive.id, nom, None)
-    assert sorted(FauxKDrive.fichiers) == sorted([nom, "FACTURES/lisez.txt"])  # renommé sur place, pas de copie
+        "name": "kDrive", "source_kind": "drive", "source_ref": drive.id, "source_path": "A TRAITER"}).json()
+    nouveaux = client.get("/auto-import-pending", headers=h).json()
+    assert [(n["place"], n["count"]) for n in nouveaux] == [(f"{drive.name} › A TRAITER", 2)]
+    assert client.post(f"/auto-import/{lu['id']}/run", headers=h).json()["created"] == 2
+    piece = db_session.query(PieceJustificative).filter_by(nom="Orange.pdf").one()
+    assert (piece.linked, piece.drive_id, piece.doc_node_id) == (False, None, None)
+    assert "A TRAITER/Orange.pdf" in FauxKDrive.fichiers  # attend dans la source
     contenu = client.get(f"/notes-frais/pieces/{piece.id}", headers=h)
     assert contenu.status_code == 200 and contenu.content == b"%PDF-1.4 orange"
     assert client.post(f"/auto-import/{lu['id']}/run", headers=h).json()["created"] == 0
+
+    note_id = piece.depense.note_id
+    assert client.patch(f"/notes-frais/notes/{note_id}", headers=h, json={"fournisseur": "Orange", "montant_centimes": 3999,
+                                                                        "date": "2026-11-03"}).status_code == 200
+    assert client.post(f"/notes-frais/notes/{note_id}/valider", headers=h).status_code == 200
+    assert sorted(FauxKDrive.fichiers) == ["A TRAITER/JUIN/Free.pdf", "A TRAITER/lisez.txt"]  # déplacé, pas copié
+    db_session.expire_all()
+    assert db_session.get(PieceJustificative, piece.id).doc_node_id is not None
 
     # Un drive déconnecté : l'import attend avec un message.
     db_session.delete(db_session.get(DriveAccount, drive.id))

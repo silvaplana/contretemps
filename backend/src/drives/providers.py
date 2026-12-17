@@ -156,6 +156,11 @@ class KDrive:
             self._send("POST", f"/2/drive/{self.drive}/files/{current['id']}/rename", json={"name": name})
         return join(folder, name)
 
+    def trash(self, path: str) -> None:
+        """Puts the file at `path` in the kDrive's trash (a file moved
+        elsewhere by Pièces, Seb 16/12)."""
+        self._send("DELETE", f"/2/drive/{self.drive}/files/{self._id(path)}")
+
 
 def free_name(name: str, taken: set) -> str:
     """`name`, or « name (2) », « name (3) »… if it is taken."""
@@ -372,3 +377,21 @@ class GoogleDrive:
         if reponse.status_code >= 400:
             raise DriveError(f"Google Drive a répondu {reponse.status_code}.")
         return join(folder, name)
+
+    def trash(self, path: str) -> None:
+        """Puts the file at `path` in Google Drive's trash (a file moved
+        elsewhere by Pièces, Seb 16/12)."""
+        file_id = self._id(path)
+        if file_id is None:
+            raise DriveNotFound("Introuvable sur Google Drive.")
+        try:
+            reponse = self.http.patch(
+                f"{API}/files/{file_id}", params={"supportsAllDrives": "true"}, json={"trashed": True},
+                headers={"Authorization": f"Bearer {self._access_token()}"},
+            )
+        except httpx.HTTPError as erreur:
+            raise DriveError("Google Drive ne répond pas. Réessayez dans un moment.") from erreur
+        if reponse.status_code in (401, 403):
+            raise DriveRefused("Google Drive refuse de mettre à la corbeille : partagez le dossier en « Éditeur ».")
+        if reponse.status_code >= 400:
+            raise DriveError(f"Google Drive a répondu {reponse.status_code}.")

@@ -63,13 +63,22 @@ Flèche ← en haut à gauche, retour au tableau. Enregistré au fil de la saisi
 - **Source** : Docs, un des drives (« Drive « Club » (kDrive) »), HelloAsso ou une des boîtes
   mail, puis le **dossier** (pour Docs et un drive). **HelloAsso** : les versements de la
   campagne de la saison (Seb, 19 novembre).
-- **Source dossier (Docs ou drive) : pas de destination, renommage sur place** (Seb, 21 novembre :
-  pas de copie ni de doublon). Le fichier déposé à la main reste dans son dossier et prend le nom
-  que Pièces lui donnerait (« 2026-01-31 Bulletin de salaire Nom.pdf », « 2026-11-02 Facture Wix
-  19,90.pdf », « nom (2) » si le nom est pris) : **un fichier renommé est un fichier traité**, un
-  nom d'origine ne l'est pas encore. Corrigée dans Pièces (date, fournisseur, montant), la pièce
-  renomme encore son fichier, toujours sur place (port `renommer` de Pièces). La fiche ne montre
-  pas de Destination pour une source dossier (cachée, pas grisée) ; le serveur l'efface.
+- **Source dossier (Docs ou drive) : pas de destination, le fichier est déplacé à la validation**
+  (Seb, 16 décembre, remplace le renommage sur place du 21 novembre). Le dossier source est le
+  dossier de dépôt (« A TRAITER ») : on y jette les pièces à plat, l'appli lit aussi ses
+  sous-dossiers (5 niveaux). Chaque nouveau fichier devient une pièce À valider qui propose compte,
+  transaction bancaire, nom et dossier (« Rangement des pièces ») ; le fichier attend dans la source,
+  noté comme vu pour ne pas créer la pièce deux fois. À la validation, la pièce est renommée et rangée
+  comme une pièce du « + », puis le fichier source part à la corbeille (Docs ou drive) : il est
+  déplacé, pas copié (port `on_filed` de Pièces). **Ce qui reste dans A TRAITER est exactement ce qui
+  n'est pas encore validé.** Les pièces reliées avant le 16 décembre gardent leur fichier sur place,
+  renommé après une correction (port `renommer`). La fiche ne montre pas de Destination pour une
+  source dossier (cachée, pas grisée) ; le serveur l'efface.
+- **Nouveaux fichiers** (Seb, 16 décembre, maquette v8) : en haut de Pièces, une ligne jaune « 3
+  nouveaux fichiers dans kDrive › A TRAITER » avec « Importer » (Accès au Financier). Le serveur
+  liste les dossiers sources des imports actifs à l'ouverture de Pièces, sans rien lire ni créer
+  (`GET /auto-import-pending`) ; « Importer » passe tout de suite ces imports
+  (`POST /auto-import-pending/import`), leur fréquence ne change pas. Rien de nouveau : pas de ligne.
 - **Destination** (sources HelloAsso et boîte mail seulement) : Docs ou un des drives, puis le dossier. **N'importe quel dossier**
   (Seb, 19 novembre) : les dossiers imposés du Financier ne servent qu'au rangement des pièces
   saisies avec « + », à « Reprendre les soldes » et au dépôt du bilan ; la compta ne dépend pas
@@ -141,14 +150,14 @@ de la fiche. Le mail reste dans la boîte, l'appli ne le déplace ni ne le marqu
 
 ## 5. Ce qui se passe à chaque passage
 
-1. Pour chaque import actif dont l'heure est venue : lister la source (fichiers du dossier, sans
-   les sous-dossiers ; mails de réception ; versements HelloAsso).
+1. Pour chaque import actif dont l'heure est venue : lister la source (fichiers du dossier et de
+   ses sous-dossiers ; mails de réception ; versements HelloAsso).
 2. Écarter ce qui est **déjà vu** par cet import (même fichier : chemin, ou empreinte `sha256` s'il
    a été déplacé ou renommé ; même mail : identifiant du message) et ce qui est hors de la saison.
 3. Lire le fichier (lecteur des factures) ; appliquer les critères (§4.1) pour un mail.
 4. Destination : y déposer une copie du fichier (Docs : un nouveau fichier du dossier, c'est un
-   fichier fourni par l'utilisateur, pas inventé ; drive : écrit dans le dossier). Sans
-   destination : la pièce garde le lien vers la source.
+   fichier fourni par l'utilisateur, pas inventé ; drive : écrit dans le dossier). Source dossier :
+   la pièce garde une copie de travail, rangée à la validation (§4).
 5. Créer la pièce : nature de la fiche, état À valider, montant, date et tiers lus, comme une
    pièce du « + ». Les doublons de contenu sont signalés comme aujourd'hui (« même fichier que la
    pièce n° N »).
@@ -239,6 +248,12 @@ Tables préfixées `autoimport_`, liées par `organization_id` (écoles étanche
    **Fait (19 novembre)**, une fois les ventes en ligne (§8.12, PR #401 et #402) :
    `auto_import/helloasso_source.py`, §4.2 ; colonne `autoimport_rules.helloasso_accounts`
    (formule → compte), route `GET /auto-import-helloasso` (formules et comptes de produits).
+
+7. **Rangement à la validation et nouveaux fichiers** (Seb, 16 décembre, « tu peux coder ça »).
+   **Fait** : `_ranger` de Pièces ne range plus une pièce À valider (sauf « plus tard ») ; la
+   validation range puis appelle `on_filed`, qui met à la corbeille les fichiers sources
+   (`AutoImport.filed`, clés de `autoimport_seen`) ; `trash` sur kDrive et Google Drive ; lecture
+   récursive ; `AutoImport.pending` et ses deux routes. Pas de migration.
 
 ## 10. Reste à décider
 

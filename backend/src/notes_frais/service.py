@@ -947,6 +947,12 @@ class NotesDeFrais:
                 ligne["rangement"] = " › ".join(["Drive", *sur_drive.split("/")[:-1]])
             else:
                 ligne["rangement"] = " › ".join(["Financier", *chemin]) if chemin else None
+            # À valider : le nom que prendra le fichier à la validation (Seb, 16/12).
+            premiere = next(((d, p) for d in note.depenses for p in d.pieces if not p.is_proof), None)
+            ligne["nom_propose"] = (
+                self._nom_dans_docs(note, *premiere, self._nom_personne(db, note))
+                if premiere and note.statut == ENVOYEE and not premiere[1].doc_node_id and not premiere[1].linked else None
+            )
             # Le compte de tiers des écritures de la pièce (revue de l'import et fiche, Seb 10/11).
             tiers = self.ports.tiers and note.statut != REFUSEE and self.ports.tiers(db, note.org_id, note.nature, self._nom_tiers(note, personnes))
             ligne["tiers"] = {"numero": tiers[0], "libelle": tiers[1]} if tiers else None
@@ -1629,7 +1635,10 @@ class NotesDeFrais:
     def _reranger(self, db: Session, membre: Membre, note: NoteFrais) -> None:
         """Après une correction (date, personne, fournisseur, montant) : les
         justificatifs déjà rangés vont dans le dossier et sous le nom qu'ils
-        auraient eus, saison comprise. Un échec n'annule pas la correction."""
+        auraient eus, saison comprise. Un échec n'annule pas la correction.
+        Une pièce qui vient d'être validée (ou mise « plus tard ») y est rangée
+        pour la première fois (`_ranger`, Seb 16/12)."""
+        self._ranger(db, membre, note)
         self.renommer_sur_place(db, note)
         chemin = self._chemin_docs(db, note)
         rangees = [(d, p) for d in note.depenses for p in d.pieces if p.doc_node_id and not p.linked]
@@ -2108,7 +2117,12 @@ class NotesDeFrais:
     def _ranger(self, db: Session, membre: Membre, note: NoteFrais) -> None:
         """Range dans Docs les justificatifs de la note encore sur le disque,
         puis les retire du disque : un seul endroit, qui ne bouge plus. Un
-        échec n'annule pas l'action : les fichiers restent sur le disque."""
+        échec n'annule pas l'action : les fichiers restent sur le disque.
+        Seb, 16/12 : rien n'est rangé tant que la pièce est À valider ; la
+        fiche montre le nom et le dossier proposés, le fichier est renommé et
+        rangé à la validation (une pièce mise « plus tard » va dans A TRAITER)."""
+        if note.statut == ENVOYEE and note.deferred_at is None:
+            return
         classeur = self.ports.classeur
         chemin = self._chemin_docs(db, note)
         a_ranger = [(d, p) for d in note.depenses for p in d.pieces if p.doc_node_id is None and not p.linked]
@@ -2116,6 +2130,7 @@ class NotesDeFrais:
             return
         personne = self._nom_personne(db, note)
         if chemin != [A_TRAITER] and self._ranger_sur_drive(db, note, chemin, a_ranger, personne):
+            self._filed(db, note)
             return
         a_ranger = [(d, p) for d, p in a_ranger if not p.linked]
         if classeur is None or not a_ranger:
@@ -2139,6 +2154,18 @@ class NotesDeFrais:
         db.commit()
         for ancien in anciens:
             self.stockage.delete(note.org_id, ancien)
+        self._filed(db, note)
+
+    def _filed(self, db: Session, note: NoteFrais) -> None:
+        """The files are filed: the auto import removes the originals from its
+        source folder (`on_filed`). A failure changes nothing."""
+        if self.ports.on_filed is None:
+            return
+        try:
+            self.ports.on_filed(db, note)
+        except Exception:
+            db.rollback()
+            logger.exception("Pièce %s : fichier source non retiré", note.id)
 
     def _ranger_sur_drive(self, db: Session, note: NoteFrais, chemin: list[str], a_ranger: list, personne: str) -> bool:
         """Puts the files on the club drive chosen for this nature (financier.md

@@ -615,6 +615,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Compte et transaction : ce qu'on vérifie d'abord (Seb, 16/12). */
+.nf-revue__cle {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--accent-bg);
+}
+
 .nf-revue__decision {
   font-weight: 600;
 }
@@ -990,3 +997,17 @@
 .nf-rang__ici { margin: 0; background: var(--accent-bg); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; }
 .nf-rang__liste { display: flex; flex-direction: column; border-left: 2px solid var(--border); margin-left: 8px; padding-left: 16px; }
 .nf-rang__liste > div { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+/* Nouveaux fichiers dans A TRAITER (Seb, 16/12) : une ligne jaune en haut de Pièces. */
+.nf-nouveaux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-bg);
+  font-size: 17px;
+}

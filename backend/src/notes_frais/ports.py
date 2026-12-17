@@ -276,6 +276,10 @@ class Ports:
     # d'un justificatif relié (db, org_id, lien {doc_node_id} ou {drive_id, drive_path}, nom voulu)
     # → le nouveau lien (le nom peut gagner « (2) ») ; None : introuvable. None : pas de renommage.
     renommer: Callable[[Session, int, dict, str], dict | None] | None = None
+    # Importation automatique de pièces (§4, Seb 16/12): the piece's files have just been
+    # filed (db, note); the import then removes the originals from its source folder
+    # (A TRAITER), so the file is moved, not copied. None: nothing to do.
+    on_filed: Callable[[Session, object], None] | None = None
     # The school's seasons, for one place per season (financier.md §8.13).
     # None: the host has no seasons, one setting for all.
     saisons: Callable[[Session, int], list[Saison]] | None = None

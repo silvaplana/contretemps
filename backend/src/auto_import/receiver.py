@@ -128,6 +128,21 @@ class AutoImportReceiver:
             created = client.run(db, rule)
             return {"created": created, "message": rule.last_message}
 
+        @app.get(f"{base}-pending")
+        def pending(db: Session = db_dep, m=membre):
+            """Les nouveaux fichiers des sources dossier, sans rien lire ni
+            créer : la ligne « N nouveaux fichiers dans … » de Pièces (Seb, 16/12)."""
+            return client.pending(db, m.org_id)
+
+        @app.post(f"{base}-pending/import")
+        def import_pending(db: Session = db_dep, m=membre):
+            """« Importer » : passe maintenant chaque import qui a de nouveaux
+            fichiers ; sa fréquence ne change pas."""
+            created = 0
+            for item in client.pending(db, m.org_id):
+                created += client.run(db, self._rule(db, m, item["rule_id"]))
+            return {"created": created}
+
         @app.get(f"{base}/{{rule_id}}/pieces")
         def pieces(rule_id: int, db: Session = db_dep, m=membre):
             """« Voir » (§3) : les pièces créées par cet import."""

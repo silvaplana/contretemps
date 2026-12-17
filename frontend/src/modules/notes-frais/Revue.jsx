@@ -150,16 +150,10 @@ export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, o
                   </span>
                 </header>
                 <dl className="nf-revue__bloc">
-                  <dt>Nature</dt>
-                  <dd>{NATURES[n.nature]}</dd>
-                  <dt>Qui</dt>
-                  <dd>{qui(n)}{n.nature !== 'achat' && n.personne?.role ? <span className="muted"> ({n.personne.role})</span> : null}</dd>
-                  <dt>Rangement</dt>
-                  <dd className="muted">{n.rangement ? `Docs › ${n.rangement}` : 'Choisissez pour qui d’abord'}</dd>
-                </dl>
-                <dl className="nf-revue__bloc">
+                  <dt>Compte</dt>
+                  <dd className="nf-revue__cle">{compte(n)}</dd>
                   <dt>Transaction bancaire</dt>
-                  <dd>
+                  <dd className="nf-revue__cle">
                     {n.operation ? (
                       <>
                         {api.dateCourte(n.operation.date)} · {n.operation.libelle} · {api.euros(-n.operation.montant_centimes)}{' '}
@@ -195,6 +189,16 @@ export default function Revue({ notes: initiales, batchId, onOuvrir, onFermer, o
                       <dd className={`nf-revue__decision nf-revue__decision--${faite.genre}`}>{faite.texte}</dd>
                     </>
                   )}
+                </dl>
+                <dl className="nf-revue__bloc">
+                  <dt>Nature</dt>
+                  <dd>{NATURES[n.nature]}</dd>
+                  <dt>Qui</dt>
+                  <dd>{qui(n)}{n.nature !== 'achat' && n.personne?.role ? <span className="muted"> ({n.personne.role})</span> : null}</dd>
+                  <dt>Nom</dt>
+                  <dd className="muted">{n.nom_propose || n.depenses[0]?.pieces[0]?.nom || '—'}</dd>
+                  <dt>Dossier</dt>
+                  <dd className="muted">{n.rangement ? (n.rangement.startsWith('Drive') ? n.rangement : `Docs › ${n.rangement}`) : 'Choisissez pour qui d’abord'}</dd>
                 </dl>
                 {!faite && (
                   <div className="nf-revue__actions">
@@ -344,4 +348,12 @@ export function Ecritures({ note, paiement, categories, modifiable, onCompte }) 
       </table>
     </div>
   )
+}
+
+// Le compte proposé (Seb, 16/12 : avec la transaction, ce qu'on regarde d'abord).
+function compte(n) {
+  const c = n.depenses.length === 1 ? n.depenses[0].categorie : null
+  if (c) return `${c.code ? `${c.code} ` : ''}${c.libelle}`
+  if (n.depenses[0]?.compte_propose) return `${n.depenses[0].compte_propose} (à ajouter au plan)`
+  return n.depenses.length > 1 ? 'Un compte par ligne, ci-dessous' : 'À choisir ci-dessous'
 }
