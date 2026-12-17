@@ -583,3 +583,37 @@ def test_un_fichier_du_drive_qui_n_est_pas_un_pdf_le_dit(client, db_session, asc
     [note] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]
     echec = client.post(f"/notes-frais/notes/{note['id']}/relire", headers=h)
     assert echec.status_code == 422 and "pas un vrai PDF" in echec.json()["detail"]
+
+
+def test_le_trombone_ne_montre_jamais_le_fichier_d_une_piece_annulee(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : le trombone de la facture de pizza ouvrait le bulletin
+    annulé juste avant. La base redonne le même numéro de justificatif après
+    une annulation : le navigateur ne doit pas resservir l'ancien fichier
+    de sa mémoire, il redemande toujours au serveur."""
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/bulletin.pdf": b"%PDF-1.4 BULLETIN", "A TRAITER/pizza.pdf": b"%PDF-1.4 PIZZA"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    cles = {f["name"]: f["key"] for f in client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]}
+    [bulletin] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cles["bulletin.pdf"]]}).json()["notes"]
+    client.delete(f"/notes-frais/notes/{bulletin['id']}", headers=h)
+    [pizza] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cles["pizza.pdf"]]}).json()["notes"]
+    reponse = client.get(f"/notes-frais/pieces/{pizza['depenses'][0]['pieces'][0]['id']}", headers=h)
+    assert reponse.content == b"%PDF-1.4 PIZZA"
+    assert "no-cache" in reponse.headers["cache-control"] and "max-age=3600" not in reponse.headers["cache-control"]
+
+
+def test_un_fichier_annule_revient_meme_si_son_numero_de_piece_est_repris(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : le bulletin annulé n'apparaissait plus dans À traiter. La
+    pizza traitée ensuite avait repris le numéro de la pièce annulée, et
+    l'appli croyait le bulletin encore traité."""
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/bulletin.pdf": b"%PDF-1.4 BULLETIN", "A TRAITER/pizza.pdf": b"%PDF-1.4 PIZZA"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    cles = {f["name"]: f["key"] for f in client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]}
+    [bulletin] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cles["bulletin.pdf"]]}).json()["notes"]
+    client.delete(f"/notes-frais/notes/{bulletin['id']}", headers=h)
+    [pizza] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cles["pizza.pdf"]]}).json()["notes"]
+    assert pizza["id"] == bulletin["id"]  # le numéro est repris : c'est ce qui trompait l'appli
+    assert [f["name"] for f in client.get("/auto-import-inbox", headers=h).json()["files"]] == ["bulletin.pdf"]

@@ -250,7 +250,7 @@ class NotesDeFraisReceiver:
         def fichier_piece(piece_id: int, db: Session = db_dep, m: Membre = membre):
             chemin, type_mime, nom = appeler(nf.fichier_piece, db, m, piece_id)
             return FileResponse(chemin, media_type=type_mime, filename=nom or None,
-                                content_disposition_type="inline", headers={"Cache-Control": "private, max-age=3600"})
+                                content_disposition_type="inline", headers={"Cache-Control": "private, no-cache"})
 
         @app.post("/notes-frais/notes", status_code=201)
         def envoyer(corps: EnvoiEntree, db: Session = db_dep, m: Membre = membre):
@@ -573,7 +573,7 @@ class NotesDeFraisReceiver:
         def avis_de_virement(operation_id: int, db: Session = db_dep, m: Membre = membre):
             chemin, type_mime, nom = appeler(nf.fichier_avis, db, m, operation_id)
             return FileResponse(chemin, media_type=type_mime, filename=nom or None,
-                                content_disposition_type="inline", headers={"Cache-Control": "private, max-age=3600"})
+                                content_disposition_type="inline", headers={"Cache-Control": "private, no-cache"})
 
         @app.post("/notes-frais/rapprochement/transactions/{operation_id}/demander", status_code=204)
         def demander_justificatif(operation_id: int, corps: DemandeEntree, db: Session = db_dep, m: Membre = membre):

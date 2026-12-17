@@ -432,12 +432,16 @@ class AutoImport:
     def _seen_keys(db: Session, org_id: int, keys: list[str]) -> set[str]:
         if not keys:
             return set()
-        from notes_frais.models import NoteFrais
+        from notes_frais.models import Depense, NoteFrais, PieceJustificative
 
         # Une pièce annulée ne compte plus : son fichier peut être traité de nouveau (Seb, 17/12).
+        # La pièce doit porter ce fichier : la base redonne le numéro d'une pièce annulée à la suivante.
         return set(db.scalars(select(AutoImportSeen.source_key).join(
             AutoImportRule, AutoImportRule.id == AutoImportSeen.rule_id,
-        ).join(NoteFrais, NoteFrais.id == AutoImportSeen.note_id).where(
+        ).join(NoteFrais, NoteFrais.id == AutoImportSeen.note_id).join(
+            Depense, Depense.note_id == NoteFrais.id,
+        ).join(PieceJustificative, (PieceJustificative.depense_id == Depense.id)
+               & (PieceJustificative.sha256 == AutoImportSeen.sha256)).where(
             AutoImportRule.organization_id == org_id, AutoImportSeen.source_key.in_(keys))))
 
     def _picked_rule(self, db: Session, membre) -> AutoImportRule:
