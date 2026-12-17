@@ -67,9 +67,11 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
   const salaries = useSalaries()
   // À traiter : seulement si l'importation automatique de pièces est allumée.
   const [aTraiter, setATraiter] = useState(undefined) // undefined : lecture ; null : éteinte
+  // Relu à l'ouverture de Pièces et à chaque ouverture de la puce : un fichier tout juste déposé y apparaît.
+  const surATraiter = puce === 'a_traiter'
   useEffect(() => {
     autoImportApi.aTraiter().then(setATraiter, (err) => setATraiter(err.status === 404 || err.status === 403 ? null : { place: null, files: [], errors: [err.message], drives: [] }))
-  }, [version])
+  }, [version, surATraiter])
   useEffect(() => {
     if (aTraiter === null && puce === 'a_traiter') setPuce('a_valider')
   }, [aTraiter, puce])

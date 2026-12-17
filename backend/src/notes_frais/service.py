@@ -2001,6 +2001,8 @@ class NotesDeFrais:
             db.rollback()
             logger.exception("Rangement des pièces : dossiers non créés sur le drive %s", drive_id)
             raise ValueError("Le drive n'a pas répondu : aucun réglage n'a changé.") from erreur
+        if self.ports.on_inbox_created is not None:
+            self.ports.on_inbox_created(db, membre, drive_id, "/".join([*depart, A_TRAITER]))
         modele = "/".join([*depart, SEASON_MARK, FINANCIER_FOLDER])
         self.regler_emplacement(db, membre, ACHAT, "drive", drive_id, f"{modele}/ACHATS", by_month, season_id)
         self.regler_emplacement(db, membre, VENTE, "drive", drive_id, f"{modele}/VENTES", True, season_id)

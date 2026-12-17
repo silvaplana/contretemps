@@ -510,6 +510,13 @@ class AutoImport:
         db.commit()
         return rule
 
+    def inbox_created(self, db: Session, membre, drive_id: int, path: str) -> None:
+        """Port `on_inbox_created` de Pièces : le rangement proposé vient de
+        créer A TRAITER sur un drive ; il devient le dossier d'entrée s'il n'y
+        en a pas encore (Seb, 17/12)."""
+        if self.inbox(db, membre.org_id) is None:
+            self.set_inbox(db, membre, drive_id, None, path)
+
     def to_treat(self, db: Session, org_id: int) -> dict:
         """La puce À traiter : les fichiers du dossier d'entrée, et ceux des
         sources dossier des imports, qui ne sont pas encore une pièce ; sans

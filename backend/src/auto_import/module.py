@@ -170,6 +170,8 @@ def mount(app, core) -> None:
     core.notes_frais_client.ports.renommer = core.auto_import.rename
     # Rangée à la validation, la pièce quitte son dossier source (A TRAITER, Seb 16/12).
     core.notes_frais_client.ports.on_filed = core.auto_import.filed
+    # Le A TRAITER créé par « Rangement des pièces » devient le dossier d'entrée (Seb, 17/12).
+    core.notes_frais_client.ports.on_inbox_created = core.auto_import.inbox_created
     AutoImportReceiver(client=core.auto_import, app=app, membre_courant=membre_appelant, places=_places(core),
                        formulas=_helloasso_formulas, licence_account=_licence_account)
 

@@ -281,6 +281,9 @@ class Ports:
     # filed (db, note); the import then removes the originals from its source folder
     # (A TRAITER), so the file is moved, not copied. None: nothing to do.
     on_filed: Callable[[Session, object], None] | None = None
+    # The proposed filing has just created `A TRAITER` on a drive (db, membre,
+    # drive_id, path): the auto import makes it the inbox if none is set (Seb 17/12).
+    on_inbox_created: Callable[[Session, object, int, str], None] | None = None
     # The school's seasons, for one place per season (financier.md §8.13).
     # None: the host has no seasons, one setting for all.
     saisons: Callable[[Session, int], list[Saison]] | None = None

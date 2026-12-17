@@ -279,7 +279,9 @@ Tables préfixées `autoimport_`, liées par `organization_id` (écoles étanche
    `source_ref` = dossier de Docs ou drive, `source_path` = chemin), pas de migration ;
    `GET`/`PUT /auto-import-inbox` (fichiers à traiter, régler le dossier), `GET /auto-import-browse/file`
    (le trombone) ; traiter = `POST /auto-import-browse/pick`. Un fichier déjà devenu une pièce n'est
-   repris par aucun import dossier. Pièces : compteur `a_valider` (sans les « plus tard ») ; l'écran écarte les « plus tard » du filtre `a_valider`.
+   repris par aucun import dossier. « Rangement des pièces › Utiliser le rangement proposé » règle le
+   dossier d'entrée sur le A TRAITER qu'il crée, s'il n'y en a pas encore (port `on_inbox_created`,
+   bug Seb 17/12). La liste est relue à l'ouverture de Pièces et de la puce, pas en tâche de fond. Pièces : compteur `a_valider` (sans les « plus tard ») ; l'écran écarte les « plus tard » du filtre `a_valider`.
 
 ## 10. Reste à décider
 
