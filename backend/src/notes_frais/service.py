@@ -547,6 +547,10 @@ class NotesDeFrais:
             raise LectureImpossible("Seules les photos et les PDF peuvent être lus.")
         if not self.lecture_disponible:
             raise LectureImpossible("La lecture automatique des tickets n'est pas disponible.")
+        if type_mime == "application/pdf" and (not contenu.strip() or contenu.lstrip()[:1] in (b"{", b"<", b"[")):
+            # Un fichier mal reçu (vide, ou une réponse JSON/HTML d'un drive) : le dire, au lieu d'un refus muet de la lecture (Seb, 17/12).
+            logger.warning("« %s » n'est pas un PDF : %d octets, début %r", nom, len(contenu), contenu[:40])
+            raise LectureImpossible(f"Le fichier reçu n'est pas un vrai PDF ({len(contenu)} octets) : ouvrez-le avec le trombone pour vérifier.")
         categories = self.categories(db, membre.org_id)
         lu: TicketLu = self.ports.lecteur.lire(db, membre.org_id, contenu, type_mime, [c.libelle for c in categories], nom=nom)
         par_libelle = {c.libelle.lower(): c for c in categories}
@@ -1120,6 +1124,7 @@ class NotesDeFrais:
         lien: dict | None = None,
         lire: bool = True,
         lignes: list[tuple] | None = None,
+        deja_lu: dict | None = None,
     ) -> NoteFrais | Preuve:
         """Une pièce établie par un trésorier : une photo (ou un fichier) =
         une note d'une dépense, créée aussitôt. La lecture remplit ce qu'elle
@@ -1143,15 +1148,16 @@ class NotesDeFrais:
             categorie_id, montant_centimes = lignes[0][:2]
         if nature is not None and nature not in NATURES:
             raise ValueError("Nature inconnue.")
-        lu = {}
+        lu = deja_lu or {}
         if fichier is not None:
             contenu, nom, type_mime = fichier
             if type_mime not in TYPES_ACCEPTES:
                 raise ValueError("Seules les photos (JPEG, PNG, WebP, HEIC) et les PDF sont acceptés.")
-            if lire and len(contenu) <= 10 * 1024 * 1024 and self.lecture_disponible:
+            if lire and deja_lu is None and len(contenu) <= 10 * 1024 * 1024 and self.lecture_disponible:
                 try:
                     lu = self.lire_ticket(db, membre, contenu, type_mime, nom)
-                except LectureImpossible:
+                except LectureImpossible as erreur:
+                    logger.warning("Lecture de « %s » impossible : %s", nom, erreur)
                     lu = {}
         if nature is None and lu.get("sorte") == "salaire" and lu.get("paie") and self.paie_active(db, membre.org_id):
             nature = SALAIRE
@@ -1740,6 +1746,28 @@ class NotesDeFrais:
                 db.delete(receipt)
             db.commit()
         return len(notes)
+
+    def relire(self, db: Session, membre: Membre, note_id: int) -> NoteFrais | Preuve:
+        """« Relire le fichier » (Seb, 17/12) : une pièce à valider dont la
+        lecture a échoué. Échec de nouveau : LectureImpossible, avec la raison
+        (plafond du mois, format…). Lue : la pièce est refaite d'après la
+        lecture, comme si le fichier venait d'arriver, et l'ancienne défaite."""
+        self._exiger_tresorier(membre)
+        note = self._note(db, membre.org_id, note_id)
+        if note.statut != ENVOYEE or note.established_by is None:
+            raise ValueError("Seule une pièce à valider peut être relue.")
+        piece = next((p for d in note.depenses for p in d.pieces if not p.is_proof), None)
+        if piece is None:
+            raise ValueError("Cette pièce n'a pas de fichier à relire.")
+        contenu = self._chemin_piece(db, membre, piece).read_bytes()
+        fichier = (contenu, piece.nom, piece.type_mime)
+        lu = self.lire_ticket(db, membre, contenu, piece.type_mime, piece.nom)
+        nouvelle = self.etablir(db, membre, fichier=fichier, deja_lu=lu, batch_id=note.batch_id)
+        nouvelle_id = nouvelle.id if isinstance(nouvelle, NoteFrais) else getattr(nouvelle.note, "id", None)
+        if nouvelle_id is not None and self.ports.on_replaced is not None:
+            self.ports.on_replaced(db, note.id, nouvelle_id)
+        self.supprimer_note(db, membre, note.id)
+        return nouvelle
 
     def supprimer_note(self, db: Session, membre: Membre, note_id: int) -> None:
         """« Annuler cette pièce », tout défaire (Seb, 31/10) : une pièce

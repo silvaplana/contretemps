@@ -60,6 +60,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
   const [revue, setRevue] = useState(null) // { notes, batchId } : la revue de l'import, en tableau
   const [fiche, setFiche] = useState(null) // { note, apres } : « Autre… » dans la revue
   const [version, setVersion] = useState(0) // relire la puce après une saisie
+  const [relu, setRelu] = useState(0) // relire À traiter : une pièce annulée y renvoie son fichier (Seb, 17/12)
   const [survol, setSurvol] = useState(false)
   const parcourir = useRef(null)
 
@@ -71,13 +72,19 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
   const surATraiter = puce === 'a_traiter'
   useEffect(() => {
     autoImportApi.aTraiter().then(setATraiter, (err) => setATraiter(err.status === 404 || err.status === 403 ? null : { place: null, files: [], errors: [err.message], drives: [] }))
-  }, [version, surATraiter])
+  }, [version, relu, surATraiter])
   useEffect(() => {
     if (aTraiter === null && puce === 'a_traiter') setPuce('a_valider')
   }, [aTraiter, puce])
   const puces = PUCES.filter((p) => (p.value !== 'salaire' || salaries) && (p.value !== 'a_traiter' || aTraiter !== null))
   const compte = (p) => (p.value === 'a_traiter' ? aTraiter?.files.length : NATURES_DE_PUCE.includes(p.value) ? 0 : aFaire[p.value])
   useLieu(['Pièces', PUCES.find((p) => p.value === puce)?.label, revue && 'Revue de l’import'])
+
+  // Après chaque geste : les pastilles et la liste d'À traiter se relisent d'elles-mêmes, sans F5 (Seb, 17/12).
+  function changer() {
+    onChange()
+    setRelu((r) => r + 1)
+  }
 
   function finDeRevue() {
     setRevue(null)
@@ -114,7 +121,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
           batchId={revue.batchId}
           onOuvrir={(note, apres) => setFiche({ note, apres })}
           onFermer={finDeRevue}
-          onChange={onChange}
+          onChange={changer}
         />
       ) : (
       <>
@@ -167,11 +174,11 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
           />
         )
       ) : puce === 'a_valider' ? (
-        <AValider key={version} onOuvrir={(note, apres) => setFiche({ note, apres })} onChange={onChange} />
+        <AValider key={version} onOuvrir={(note, apres) => setFiche({ note, apres })} onChange={changer} />
       ) : puce === 'virements' ? (
-        <Virements key={version} onChange={onChange} />
+        <Virements key={version} onChange={changer} />
       ) : puce === 'rapprocher' ? (
-        <Rapprocher key={version} onChange={onChange} onOuvrir={(note) => setFiche({ note, apres: () => setVersion((v) => v + 1) })} />
+        <Rapprocher key={version} onChange={changer} onOuvrir={(note) => setFiche({ note, apres: () => setVersion((v) => v + 1) })} />
       ) : (
         <ListeNature
           key={`${puce}-${version}`}
@@ -180,6 +187,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
           plus={plus}
           onPlusFerme={() => setPlus(false)}
           onPour={onPour}
+          onChange={changer}
         />
       )}
       </>
@@ -261,7 +269,7 @@ function AValider({ onOuvrir, onChange }) {
 // Une puce Notes de frais, Honoraires ou Achats : à valider en tête, puis le
 // reste. Les photos et fichiers passent par « + » (Saisie.jsx) ; ici,
 // `plus` = saisir à la main dans cette nature.
-function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
+function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour, onChange }) {
   const [notes, setNotes] = useState(null)
   const [ouverte, setOuverte] = useState(null) // note | 'nouvelle'
   const [periode, setPeriode] = useState({ debut: '', fin: '' })
@@ -413,6 +421,7 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour }) {
             setOuverte(null)
             onPlusFerme()
             charger()
+            onChange()
           }}
         />
       )}

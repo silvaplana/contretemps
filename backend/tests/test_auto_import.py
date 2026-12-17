@@ -522,3 +522,64 @@ def test_une_piece_annulee_revient_dans_a_traiter(client, db_session, asc, monke
     assert client.delete(f"/notes-frais/notes/{note['id']}", headers=h).status_code in (200, 204)
     assert [f["name"] for f in client.get("/auto-import-inbox", headers=h).json()["files"]] == ["Bulletin.pdf"]
     assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]) == 1
+
+
+def test_relire_une_piece_non_lue(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : un bulletin déposé revient en Achat, « Montant ? », sans
+    que l'écran dise pourquoi. « Relire le fichier » donne la raison de
+    l'échec ; quand la lecture marche, la pièce est refaite d'après elle et le
+    fichier reste traité (pas de retour dans À traiter)."""
+    from notes_frais.ports import LectureImpossible, TicketLu
+
+    class Lecteur:
+        actif = True
+        lu = None
+
+        def lire(self, db, org_id, contenu, type_mime, categories, nom=""):
+            if self.lu is None:
+                raise LectureImpossible("Le plafond mensuel de l'assistant est atteint : remplissez à la main.")
+            return TicketLu(**self.lu)
+
+    lecteur = Lecteur()
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", lecteur)
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Bulletin.pdf": b"%PDF-1.4 paie"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    [fichier] = client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]
+    [note] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]
+    lue = client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"][0]
+    assert lue["id"] == note["id"] and lue["depenses"][0]["lue_par_ia"] is False
+
+    echec = client.post(f"/notes-frais/notes/{note['id']}/relire", headers=h)
+    assert echec.status_code == 422 and "plafond" in echec.json()["detail"]
+
+    lecteur.lu = dict(date="2026-11-30", montant_centimes=57946, commercant="Urssaf", description="Bulletin de novembre")
+    refaite = client.post(f"/notes-frais/notes/{note['id']}/relire", headers=h)
+    assert refaite.status_code == 200, refaite.text
+    assert refaite.json()["total_centimes"] == 57946 and refaite.json()["id"] != note["id"]
+    ids = [n["id"] for n in client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"]]
+    assert ids == [refaite.json()["id"]]
+    assert client.get("/auto-import-inbox", headers=h).json()["files"] == []
+
+
+def test_un_fichier_du_drive_qui_n_est_pas_un_pdf_le_dit(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : le bulletin lisible revient non lu. Si le drive rend
+    autre chose que le PDF, « Relire le fichier » le dit."""
+    from notes_frais.ports import TicketLu
+
+    class Lecteur:
+        actif = True
+
+        def lire(self, db, org_id, contenu, type_mime, categories, nom=""):
+            return TicketLu(date="2026-11-30", montant_centimes=100, commercant="X", categorie=None, description="d")
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", Lecteur())
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Bulletin.pdf": b'{"result":"success"}'})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    [fichier] = client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]
+    [note] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]
+    echec = client.post(f"/notes-frais/notes/{note['id']}/relire", headers=h)
+    assert echec.status_code == 422 and "pas un vrai PDF" in echec.json()["detail"]

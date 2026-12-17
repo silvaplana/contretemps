@@ -285,6 +285,9 @@ class Ports:
     # The proposed filing has just created `A TRAITER` on a drive (db, membre,
     # drive_id, path): the auto import makes it the inbox if none is set (Seb 17/12).
     on_inbox_created: Callable[[Session, object, int, str], None] | None = None
+    # « Relire le fichier » has remade a piece (db, old note id, new note id): the
+    # auto import moves its record of the source file to the new piece. None: nothing.
+    on_replaced: Callable[[Session, int, int], None] | None = None
     # The school's seasons, for one place per season (financier.md §8.13).
     # None: the host has no seasons, one setting for all.
     saisons: Callable[[Session, int], list[Saison]] | None = None

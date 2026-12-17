@@ -1514,6 +1514,10 @@ Chèque emploi associatif (période, brut, salarié, rien à payer) est reconnu 
 et joint comme justificatif (comme un avis de virement, `is_proof`) au bulletin du même mois, de
 préférence au nom du salarié ; aucun montant ni écriture, rangé avec le bulletin. Sans bulletin ce
 mois-là (ou plusieurs sans nom qui départage) : pas de pièce, le fichier reste dans À traiter.
+**Relire le fichier (Seb, 17/12)** : une pièce À valider dont la lecture a échoué (rien de lu) montre
+« Le fichier n'a pas été lu : rien n'est rempli. » et « Relire le fichier ». Nouvel échec : sa raison sous
+la pièce (plafond mensuel de l'assistant atteint, format illisible…). Lue : la pièce est refaite d'après la
+lecture (nature, montant, compte, transaction), l'ancienne défaite ; le fichier d'A TRAITER reste traité.
 **Éteint par défaut, rien ne change pour Contretemps** : « L'association a des salariés » (non par
 défaut) sur la ligne Financier de Fonctionnalités ; « Oui » ajoute au plan 641, 645 et 431 (le mot
 URSSAF passe de 645 à 431), et Pièces montre la puce Paie et la nature Paie ;

@@ -389,6 +389,14 @@ class AutoImport:
                 db.rollback()
                 logger.exception("Import auto %s : %s non retiré de la source", rule.id, key)
 
+    @staticmethod
+    def replaced(db: Session, old_id: int, new_id: int) -> None:
+        """Port `on_replaced` de Pièces : « Relire le fichier » a refait la
+        pièce ; son fichier source reste traité, par la nouvelle."""
+        for row in db.scalars(select(AutoImportSeen).where(AutoImportSeen.note_id == old_id)):
+            row.note_id = new_id
+        db.commit()
+
     # --- Choisir sur un drive ---------------------------------------------------
 
     def browse(self, db: Session, org_id: int, drive_id: int | None, folder: str) -> dict:
