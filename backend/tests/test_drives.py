@@ -159,6 +159,9 @@ def test_google_drive_racine_sans_shared_with_me():
     drive.check()
     assert [e.name for e in drive.list("")] == ["ASC"]
     assert [e.path for e in drive.list("ASC")] == ["ASC/FACTURES"]
+    # Même règle que le kDrive : le dossier de départ sans les majuscules (Seb, 17/12).
+    assert [e.name for e in drive.list("asc")] == ["FACTURES"]
+    assert drive.folder("Asc/FACTURES") == "Asc/FACTURES"
 
 
 def test_google_drive_propose_quand_le_serveur_a_la_cle(client, ecole, monkeypatch, tmp_path):
@@ -197,6 +200,35 @@ def test_kdrive_cree_les_dossiers_manquants():
     drive = KDrive("club@ik.me", "jeton", "812345", http=httpx.Client(transport=httpx.MockTransport(repondre)))
     assert drive.folder("COMPTA/2025-2026") == "COMPTA/2025-2026"
     assert crees == [("/3/drive/812345/files/20/directory", b'{"name":"2025-2026"}')]
+
+
+def test_kdrive_trouve_le_dossier_dans_mon_dossier_sans_les_majuscules():
+    """Seb, 17/12 : on tape « ASC La Ciotat », le dossier est « Private ›
+    ASC LA CIOTAT » ; l'appli le trouve, sans jamais créer à la racine."""
+    import httpx
+
+    from drives.providers import KDrive
+
+    crees = []
+
+    def repondre(requete):
+        if requete.method == "POST":
+            crees.append((requete.url.path, requete.content))
+            return httpx.Response(200, json={"result": "success", "data": {"id": 40, "name": "2026-2027", "type": "dir"}})
+        dossier = int(requete.url.path.split("/")[5])
+        enfants = {
+            1: [{"id": 5, "name": "Private", "type": "dir"}, {"id": 3, "name": "Common documents", "type": "dir"}],
+            5: [{"id": 20, "name": "ASC LA CIOTAT", "type": "dir"}],
+            20: [{"id": 21, "name": "A TRAITER", "type": "dir"}],
+        }.get(dossier, [])
+        return httpx.Response(200, json={"result": "success", "data": enfants, "has_more": False})
+
+    drive = KDrive("club@ik.me", "jeton", "812345", http=httpx.Client(transport=httpx.MockTransport(repondre)))
+    assert drive.folder("ASC La Ciotat/2026-2027") == "ASC La Ciotat/2026-2027"
+    assert crees == [("/3/drive/812345/files/20/directory", b'{"name":"2026-2027"}')]
+    assert [e.name for e in drive.list("ASC La Ciotat")] == ["A TRAITER"]
+    assert drive.folder("Private/ASC LA CIOTAT/A TRAITER") == "Private/ASC LA CIOTAT/A TRAITER"  # l'ancien chemin marche encore
+    assert len(crees) == 1
 
 
 def test_renommer_sur_place_kdrive_et_google():
