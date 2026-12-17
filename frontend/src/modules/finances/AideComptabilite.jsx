@@ -99,10 +99,10 @@ export default function AideComptabilite({ onClose }) {
       </p>
       <ul className="fin-aide__exemples">
         <li>Achat : ex. facture Amazon</li>
-        <li>Honoraires : ex. note d'un professeur</li>
+        <li>Honoraires : prof payé à la séance, sans bulletin de paie ; ex. note d'un professeur</li>
         <li>Note de frais : ex. ticket avancé par un membre</li>
         <li>Vente : ex. remise de chèques des cotisations</li>
-        <li>Paie : ex. bulletin de salaire d'un salarié</li>
+        <li>Paie : salarié avec un bulletin de paie ; ex. bulletin de salaire d'un salarié</li>
       </ul>
       <p>
         <b>Transaction</b> : ligne du relevé bancaire ; elle fait foi pour le montant.
