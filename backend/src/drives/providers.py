@@ -290,7 +290,7 @@ class GoogleDrive:
         current = None
         for name in [p for p in path.strip("/").split("/") if p]:
             if current is None:
-                found = [f for f in self._roots() if f["name"] == name]
+                found = [f for f in self._roots() if f["name"].casefold() == name.casefold()]
             else:
                 safe = name.replace("\\", "\\\\").replace("'", "\\'")
                 found = self._files(f"'{current}' in parents and name = '{safe}' and trashed = false")
@@ -329,7 +329,7 @@ class GoogleDrive:
         for name in [p for p in path.strip("/").split("/") if p]:
             done = join(done, name)
             safe = name.replace("\\", "\\\\").replace("'", "\\'")
-            found = [f for f in self._roots() if f["name"] == name] if current is None else self._files(
+            found = [f for f in self._roots() if f["name"].casefold() == name.casefold()] if current is None else self._files(
                 f"'{current}' in parents and name = '{safe}' and mimeType = '{FOLDER}' and trashed = false")
             if found:
                 current = found[0]["id"]

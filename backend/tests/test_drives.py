@@ -159,6 +159,9 @@ def test_google_drive_racine_sans_shared_with_me():
     drive.check()
     assert [e.name for e in drive.list("")] == ["ASC"]
     assert [e.path for e in drive.list("ASC")] == ["ASC/FACTURES"]
+    # Même règle que le kDrive : le dossier de départ sans les majuscules (Seb, 17/12).
+    assert [e.name for e in drive.list("asc")] == ["FACTURES"]
+    assert drive.folder("Asc/FACTURES") == "Asc/FACTURES"
 
 
 def test_google_drive_propose_quand_le_serveur_a_la_cle(client, ecole, monkeypatch, tmp_path):
