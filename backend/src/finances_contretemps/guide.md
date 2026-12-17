@@ -61,6 +61,8 @@ Pièces
   se classe dans 431 URSSAF à payer (proposé par l'appli). Rangé dans Docs › Financier › SALAIRES › mois.
   Une photo ou un PDF de bulletin est reconnu : la pièce arrive en « Paie » avec les montants
   pré-remplis, à relire ; dans la fiche, « Prendre une photo » ou « Joindre un fichier » remplit les montants vides.
+  Un certificat d'enregistrement Urssaf (Chèque emploi associatif) n'est pas une pièce : il est joint au
+  bulletin du même mois comme justificatif, sans montant ; sans bulletin ce mois-là, il reste dans À traiter.
   Les transactions bancaires sans compte se classent dans Comptes (filtre « À catégoriser »), badge
   bleu sur le sous-onglet Comptes.
   La catégorisation peut être automatique : à l'arrivée d'une transaction, l'appli pose elle-même le compte

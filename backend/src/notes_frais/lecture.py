@@ -43,7 +43,10 @@ avis d'échéance, justificatif de paiement d'un commerçant) ; « virement » p
 virement bancaire fait par l'association ; « vente » pour une recette de l'association \
 (bordereau de remise de chèques ou d'espèces, reçu ou facture émis par l'association, \
 billetterie, attestation de subvention ou de don reçu) ; « salaire » pour un bulletin de \
-salaire (bulletin de paie) d'un salarié de l'association ; « autre » sinon.
+salaire (bulletin de paie) d'un salarié de l'association ; « attestation_paie » pour un document \
+d'un organisme social qui accompagne un bulletin sans rien faire payer (certificat d'enregistrement \
+Urssaf du Chèque emploi associatif, attestation d'emploi) : `date` = dernier jour de la période, \
+`salarie` = le nom du salarié, `montant_ttc` null ; « autre » sinon.
 - `date` : date de la pièce (achat, facture, ou exécution du virement), au format AAAA-MM-JJ. \
 Les dates sont écrites à la française (jour/mois/année). Il faut toujours trouver une date : si la \
 pièce ne porte qu'un mois (« Janvier 2025 »), prends le dernier jour de ce mois ; si le nom du \
@@ -173,7 +176,7 @@ class LecteurClaude:
         montant = centimes(lu.montant_ttc)
         return TicketLu(
             date=lu.date, montant_centimes=montant, commercant=lu.commercant, categorie=lu.categorie, description=lu.description,
-            sorte=lu.sorte if lu.sorte in ("facture", "virement", "vente", "salaire", "autre") else "facture",
+            sorte=lu.sorte if lu.sorte in ("facture", "virement", "vente", "salaire", "attestation_paie", "autre") else "facture",
             emetteur_personne=lu.emetteur_personne, client=lu.client,
             beneficiaire=lu.beneficiaire, iban=lu.iban, motif=lu.motif,
             compte_propose=(

@@ -190,6 +190,7 @@ class Preuve:
     note: NoteFrais | None = None
     operation: OperationBancaire | None = None  # la ligne du compte, quand aucune pièce ne va avec
     gardee: bool = False  # sans pièce : l'avis est gardé sur la transaction (§7 octies)
+    attestation: bool = False  # un justificatif de paie (certificat Urssaf), joint au bulletin du mois
 
 
 class NotesDeFrais:
@@ -1161,6 +1162,8 @@ class NotesDeFrais:
             categorie_id, montant_centimes = lignes[0]
         if nature is None and lu.get("sorte") == "virement" and lien is None:
             return self._preuve_de_virement(db, membre, lu, fichier)
+        if nature is None and lu.get("sorte") == "attestation_paie" and lien is None:
+            return self._attestation_paie(db, membre, lu, fichier)
         date_approximative = False
         if jour is None and lu.get("date"):
             jour, date_approximative = date.fromisoformat(lu["date"]), bool(lu.get("date_approximative"))
@@ -1364,6 +1367,34 @@ class NotesDeFrais:
         self._payee_par_la_banque(db, membre, note, nom_sur=nommee(note))
         return preuve
 
+    def _attestation_paie(self, db: Session, membre: Membre, lu: dict, fichier: tuple[bytes, str, str]) -> Preuve:
+        """Un certificat d'enregistrement Urssaf (Chèque emploi associatif) ne
+        paie rien (Seb, 17/12) : joint comme justificatif au bulletin de salaire
+        du même mois (de préférence au nom du salarié), sans montant compté ni
+        écriture ; rangé avec lui. Sans bulletin ce mois-là : pas une pièce."""
+        preuve = Preuve(date=lu.get("date"), montant_centimes=0, beneficiaire=lu.get("salarie"), motif=None, iban=None,
+                        attestation=True)
+        jour = date.fromisoformat(lu["date"]) if lu.get("date") else None
+        if jour is None:
+            return preuve
+        bulletins = [
+            n for n in db.scalars(select(NoteFrais).where(
+                NoteFrais.org_id == membre.org_id, NoteFrais.nature == SALAIRE, NoteFrais.statut != REFUSEE))
+            if any((d.date.year, d.date.month) == (jour.year, jour.month) for d in n.depenses)
+        ]
+        mots = set(re.findall(r"[a-z]{3,}", _sans_accents(lu.get("salarie") or "")))
+        bulletins.sort(key=lambda n: not (mots & set(re.findall(r"[a-z]{3,}", _sans_accents(n.supplier or "")))))
+        if not bulletins or (len(bulletins) > 1 and not mots & set(re.findall(r"[a-z]{3,}", _sans_accents(bulletins[0].supplier or "")))):
+            return preuve
+        note = preuve.note = bulletins[0]
+        depense = note.depenses[0]
+        if len(depense.pieces) < PIECES_MAX:
+            self._poser_piece(membre, depense, io.BytesIO(fichier[0]), fichier[1], fichier[2], preuve=True)
+        db.commit()
+        db.refresh(note)
+        self._ranger(db, membre, note)
+        return preuve
+
     # --- L'avis de virement sans facture, gardé sur la transaction (§7 octies, Seb 10/11) ---
 
     def _garder_avis(self, db: Session, membre: Membre, preuve: Preuve, fichier: tuple[bytes, str, str]) -> bool:
@@ -1510,9 +1541,10 @@ class NotesDeFrais:
             "motif": preuve.motif, "interne": preuve.interne,
             "operation": preuve.operation and self._operation_dict(preuve.operation), "gardee": preuve.gardee,
         }
+        sorte = "attestation" if preuve.attestation else "virement"
         if preuve.note is None:
-            return {"id": None, "sorte": "virement", "preuve": detail}
-        return {**self.notes_dicts(db, membre, [preuve.note])[0], "sorte": "virement", "preuve": detail}
+            return {"id": None, "sorte": sorte, "preuve": detail}
+        return {**self.notes_dicts(db, membre, [preuve.note])[0], "sorte": sorte, "preuve": detail}
 
     def corriger(self, db: Session, membre: Membre, note_id: int, **champs) -> NoteFrais:
         """Vérifier ou compléter ce que la lecture a rempli, tant que ce n'est

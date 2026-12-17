@@ -56,7 +56,8 @@ class TicketLu:
     « virement » (preuve d'un virement fait : ordre, avis d'opération),
     « vente » (une recette : remise de chèques, reçu ou facture émis par
     l'association), « salaire » (un bulletin de salaire : `salarie`, brut, net
-    payé et cotisations de l'employeur) ou « autre ». `commercant` = qui a émis la pièce ; `emetteur_personne` :
+    payé et cotisations de l'employeur), « attestation_paie » (certificat Urssaf
+    qui accompagne un bulletin, rien à payer) ou « autre ». `commercant` = qui a émis la pièce ; `emetteur_personne` :
     c'est une personne (auto-entrepreneur), pas une société ; `client` : à qui
     elle est adressée. Pour un virement : `beneficiaire`, `iban`, `motif`."""
 

@@ -18,7 +18,9 @@ export default function ATraiter({ etat, onEtat, onTraite }) {
     setErreur('')
     try {
       const { notes } = await autoImportApi.choisir(cles)
-      onTraite(notes.length)
+      if (notes.length) onTraite(notes.length)
+      // Rien de créé : un certificat Urssaf attend le bulletin du même mois (Seb, 17/12).
+      else setErreur('Aucune pièce créée. Un certificat Urssaf se joint au bulletin du même mois : traitez d’abord le bulletin.')
     } catch (err) {
       setErreur(err.message)
     } finally {

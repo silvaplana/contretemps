@@ -27,6 +27,8 @@ async function depaqueter(zip) {
 // preuve de virement a trouvé.
 function sousTitre(note) {
   const montant = note.preuve?.montant_centimes ?? note.total_centimes
+  // Certificat Urssaf (Seb, 17/12) : joint au bulletin du même mois, sans montant.
+  if (note.sorte === 'attestation') return note.id === null ? 'Justificatif de paie : aucun bulletin de ce mois, saisissez d’abord le bulletin' : `Justificatif joint à : ${note.titre}`
   if (note.sorte === 'virement') {
     if (note.id === null) {
       if (note.preuve.interne) return 'Virement entre les comptes de l’association : rien à faire'
