@@ -29,7 +29,9 @@ export default function ATraiter({ etat, onEtat, onTraite }) {
   }
 
   if (!etat) return <p className="muted">Lecture…</p>
-  const fichiers = etat.files
+  // Doublon certain (même contenu, même renommé ; Seb 17/12) : grisé, jamais lu.
+  const fichiers = etat.files.filter((f) => !f.already && !f.copy_of)
+  const doublons = etat.files.filter((f) => f.already || f.copy_of)
   return (
     <div className="nf-a-traiter">
       <p className="muted">
@@ -49,7 +51,7 @@ export default function ATraiter({ etat, onEtat, onTraite }) {
           {enCours === 'tous' ? 'Lecture…' : `Traiter ${fichiers.length > 1 ? `les ${fichiers.length} pièces` : 'la pièce'}`}
         </button>
       )}
-      {fichiers.length === 0 && <p className="muted">Rien à traiter.</p>}
+      {fichiers.length === 0 && doublons.length === 0 && <p className="muted">Rien à traiter.</p>}
       <div className="nf-liste">
         {fichiers.map((f) => (
           <div key={f.key} className="nf-ligne">
@@ -64,6 +66,19 @@ export default function ATraiter({ etat, onEtat, onTraite }) {
             <button type="button" className="btn btn--link" disabled={enCours !== null} onClick={() => traiter([f.key], f.key)}>
               {enCours === f.key ? 'Lecture…' : 'Traiter'}
             </button>
+          </div>
+        ))}
+        {doublons.map((f) => (
+          <div key={f.key} className="nf-ligne nf-ligne--grisee">
+            <span className="nf-ligne__corps">
+              <span className="nf-ligne__titre">{f.name}</span>
+              <span className="muted">
+                {f.already
+                  ? `Déjà traité : « ${f.already.title} » du ${api.dateCourte(f.already.date)}. Supprimez ce fichier du dossier.`
+                  : `Même fichier que « ${f.copy_of} » : supprimez l’un des deux.`}
+              </span>
+            </span>
+            <Trombone charger={() => autoImportApi.urlFichier(f.key)} />
           </div>
         ))}
       </div>

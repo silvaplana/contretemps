@@ -1160,3 +1160,8 @@ td > .nf-signe {
   gap: 8px;
   justify-content: flex-end;
 }
+
+/* À traiter : doublon certain, grisé, jamais lu (Seb, 17/12). */
+.nf-ligne--grisee .nf-ligne__titre {
+  opacity: 0.55;
+}

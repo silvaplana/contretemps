@@ -39,6 +39,9 @@ INBOX_KINDS = {"inbox_docs": "docs", "inbox_drive": "drive"}
 HIDDEN = (PICKED, *INBOX_KINDS)
 MAX_DEPTH = 5  # sous-dossiers lus dans une source dossier
 MAX_PAR_PASSAGE = 50  # le reste au passage suivant (lecture des pièces payante)
+MAX_EMPREINTES = 30  # fichiers de À traiter téléchargés par affichage pour leur empreinte (le reste à l'affichage suivant)
+# L'empreinte d'un fichier de À traiter, par clé et date de modification : calculée une fois.
+_EMPREINTES: dict[tuple[str, str | None], str] = {}
 
 
 @dataclass
@@ -461,11 +464,16 @@ class AutoImport:
         (déplacé, `filed`). Déjà pris : passé. Rend les pièces créées."""
         rule = self._picked_rule(db, membre)
         done = self._seen_keys(db, membre.org_id, keys)
-        created = []
+        created, lus = [], set()
         for key in dict.fromkeys(keys):
             if key in done:
                 continue
             name, content = self._read_key(db, membre.org_id, rule, key)
+            sha = hashlib.sha256(content).hexdigest()
+            # Le même fichier, même renommé, déjà une pièce ou deux fois dans le lot : pas lu (Seb, 17/12).
+            if sha in lus or self._pieces_par_empreinte(db, membre.org_id, {sha}):
+                continue
+            lus.add(sha)
             note = self.notes.etablir(db, membre, fichier=(content, name, mime_of(name)))
             note_id = getattr(note, "id", None)
             if note_id is None and getattr(note, "note", None) is not None:
@@ -554,11 +562,56 @@ class AutoImport:
                 done |= set(db.scalars(select(AutoImportSeen.source_key).where(AutoImportSeen.rule_id == source.id)))
             place = self._place(db, source)
             files += [{"key": f.key, "name": f.name, "place": place,
-                       "modified": f.modified.isoformat() if f.modified else None}
+                       "modified": f.modified.isoformat() if f.modified else None, "file": f}
                       for f in found if f.key not in done]
         unique = list({f["key"]: f for f in files}.values())
+        self._marquer_doublons(db, org_id, unique)
         return {"place": self._place(db, rule) if rule else None, "drive_id": rule.source_ref if rule and
                 rule.source_kind == "inbox_drive" else None, "files": unique, "errors": errors}
+
+    def _marquer_doublons(self, db: Session, org_id: int, files: list[dict]) -> None:
+        """Doublon certain (Seb, 17/12) : même contenu octet par octet, quel
+        que soit le nom. Un fichier déjà devenu pièce porte `already` (la
+        pièce), une deuxième copie dans À traiter `copy_of` (le nom de la
+        première) ; ni l'un ni l'autre n'est lu. L'empreinte se calcule en
+        téléchargeant le fichier, une fois (`_EMPREINTES`)."""
+        lus = 0
+        for f in files:
+            source = f.pop("file")
+            cle = (f["key"], f["modified"])
+            sha = _EMPREINTES.get(cle) if f["modified"] else None  # sans date, le fichier a pu changer
+            if sha is None and lus < MAX_EMPREINTES:
+                lus += 1
+                try:
+                    sha = hashlib.sha256(source.read()).hexdigest()
+                except Exception:
+                    logger.exception("À traiter : %s illisible pour son empreinte", f["key"])
+                if sha and f["modified"]:
+                    _EMPREINTES[cle] = sha
+            f["sha"] = sha
+        pieces = self._pieces_par_empreinte(db, org_id, {f["sha"] for f in files if f["sha"]})
+        premiers: dict[str, str] = {}
+        for f in files:
+            sha = f.pop("sha")
+            f["already"] = pieces.get(sha) if sha else None
+            f["copy_of"] = None
+            if sha and not f["already"]:
+                if sha in premiers:
+                    f["copy_of"] = premiers[sha]
+                else:
+                    premiers[sha] = f["name"]
+
+    @staticmethod
+    def _pieces_par_empreinte(db: Session, org_id: int, shas: set[str]) -> dict[str, dict]:
+        """Les pièces (pas refusées) qui portent un fichier de ce contenu."""
+        if not shas:
+            return {}
+        from notes_frais.models import REFUSEE, Depense, NoteFrais, PieceJustificative
+
+        rows = db.execute(select(PieceJustificative.sha256, NoteFrais.titre, Depense.date).join(
+            Depense, Depense.id == PieceJustificative.depense_id).join(NoteFrais, NoteFrais.id == Depense.note_id).where(
+            NoteFrais.org_id == org_id, NoteFrais.statut != REFUSEE, PieceJustificative.sha256.in_(shas)))
+        return {sha: {"title": titre, "date": jour.isoformat()} for sha, titre, jour in rows}
 
     # --- Nouveaux fichiers ------------------------------------------------------
 

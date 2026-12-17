@@ -2641,3 +2641,22 @@ def test_la_paie_suit_le_rangement_des_pieces(client, ecole, monkeypatch):
     assert bulletin["nature"] == "salaire"
     _valider(client, ecole["tresorier"], bulletin)
     assert deposes == [(7, "ASC/{saison}/FINANCIER/PAIE", [])]
+
+
+def test_la_meme_facture_scannee_deux_fois_est_signalee(client, ecole, monkeypatch):
+    """Seb, 17/12 : deux fichiers différents (deux scans) de la même facture.
+    Ce qui est lu est pareil : la deuxième pièce le dit dans À valider, sans
+    rien bloquer. Un autre montant n'est pas un doublon."""
+    t = entetes_session(ecole["tresorier"])
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(
+        date="2026-11-12", montant_centimes=25900, commercant="Pizzeria Da Mario", description="Pizzas"))
+    premiere = _etablir(client, ecole["tresorier"], "achat", contenu=b"scan 1")
+    seconde = _etablir(client, ecole["tresorier"], "achat", contenu=b"scan 2")
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", LecteurFacture(
+        date="2026-11-12", montant_centimes=2500, commercant="Pizzeria Da Mario", description="Pizza"))
+    autre = _etablir(client, ecole["tresorier"], "achat", contenu=b"scan 3")
+    notes = {n["id"]: n for n in client.get("/notes-frais/tresorerie?filtre=a_valider", headers=t).json()["notes"]}
+    assert notes[seconde["id"]]["doublon_de"] is None
+    assert notes[seconde["id"]]["meme_facture"]["id"] == premiere["id"]
+    assert notes[premiere["id"]]["meme_facture"]["id"] == seconde["id"]
+    assert notes[autre["id"]]["meme_facture"] is None
