@@ -175,6 +175,17 @@ de la fiche. Le mail reste dans la boîte, l'appli ne le déplace ni ne le marqu
 5. Créer la pièce : nature de la fiche, état À valider, montant, date et tiers lus, comme une
    pièce du « + ». Les doublons de contenu sont signalés comme aujourd'hui (« même fichier que la
    pièce n° N »).
+
+**Doublons, deux niveaux (Seb, 17 décembre)** :
+- *Certain* : même contenu octet par octet (empreinte), quel que soit le nom. Dans À traiter, le
+  fichier est grisé, sans lecture : « Déjà traité : « titre » du JJ/MM » s'il est déjà une pièce (pas
+  refusée), « Même fichier que « nom » » s'il est deux fois dans la liste ; il n'est pas compté et
+  « Traiter » le passe. L'empreinte se calcule en téléchargeant le fichier, une fois par fichier et
+  date de modification, 30 au plus par affichage.
+- *Probable* : un autre fichier, mais ce qui est lu est pareil (même nature, fournisseur, date,
+  montant ; numéro de facture s'il y en a deux, égal). La pièce À valider dit « Sans doute la même
+  facture que « titre » du JJ/MM », sans rien bloquer (deux pizzas le même jour existent).
+- Un même nom avec un contenu différent n'est pas un doublon.
 6. Noter le fichier comme vu, même s'il n'a pas donné de pièce (mail hors critères, fichier
    illisible), pour ne pas le relire à chaque passage.
 

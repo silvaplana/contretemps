@@ -620,3 +620,39 @@ def test_un_fichier_annule_revient_meme_si_son_numero_de_piece_est_repris(client
     [pizza] = client.post("/auto-import-browse/pick", headers=h, json={"keys": [cles["pizza.pdf"]]}).json()["notes"]
     assert pizza["id"] == bulletin["id"]  # le numéro est repris : c'est ce qui trompait l'appli
     assert [f["name"] for f in client.get("/auto-import-inbox", headers=h).json()["files"]] == ["bulletin.pdf"]
+
+
+def test_le_meme_fichier_n_est_pas_traite_deux_fois(client, db_session, asc, monkeypatch):
+    """Seb, 17/12 : le même document deux fois dans A TRAITER, même renommé
+    (même contenu octet par octet), est repéré avant toute lecture : grisé
+    « Déjà traité », ou copie d'un autre fichier de la liste ; « Traiter » ne
+    le lit pas."""
+    lectures = []
+
+    class Lecteur:
+        actif = True
+
+        def lire(self, db, org_id, contenu, type_mime, categories, nom=""):
+            from notes_frais.ports import TicketLu
+
+            lectures.append(nom)
+            return TicketLu(date="2026-11-12", montant_centimes=25900, commercant="Pizzeria", description="Pizzas")
+
+    monkeypatch.setattr(main.notes_frais_client.ports, "lecteur", Lecteur())
+    monkeypatch.setattr(main.core.drives, "factory", FauxKDrive)
+    monkeypatch.setattr(FauxKDrive, "fichiers", {"A TRAITER/Pizza.pdf": b"%PDF-1.4 pizza"})
+    drive = main.core.drives.connect(db_session, asc["ecole"].id, "kdrive", "club@ik.me", "code", "812345")
+    h = entetes_session(asc["tresorier"])
+    [fichier] = client.put("/auto-import-inbox", headers=h, json={"drive_id": drive.id, "path": "A TRAITER"}).json()["files"]
+    assert fichier["already"] is None and fichier["copy_of"] is None
+    assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": [fichier["key"]]}).json()["notes"]) == 1
+
+    FauxKDrive.fichiers.update({"A TRAITER/Pizza renommee.pdf": b"%PDF-1.4 pizza",
+                                "A TRAITER/Scan 1.pdf": b"%PDF-1.4 scan", "A TRAITER/Scan 2.pdf": b"%PDF-1.4 scan"})
+    files = {f["name"]: f for f in client.get("/auto-import-inbox", headers=h).json()["files"]}
+    assert files["Pizza renommee.pdf"]["already"]["title"]
+    assert files["Scan 1.pdf"]["copy_of"] is None and files["Scan 2.pdf"]["copy_of"] == "Scan 1.pdf"
+    lectures.clear()
+    cles = [f["key"] for f in files.values()]
+    assert len(client.post("/auto-import-browse/pick", headers=h, json={"keys": cles}).json()["notes"]) == 1
+    assert lectures == ["Scan 1.pdf"]

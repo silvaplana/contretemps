@@ -77,7 +77,7 @@ export default function Pieces({ aFaire, onCompteurs, onChange, onPour }) {
     if (aTraiter === null && puce === 'a_traiter') setPuce('a_valider')
   }, [aTraiter, puce])
   const puces = PUCES.filter((p) => (p.value !== 'salaire' || salaries) && (p.value !== 'a_traiter' || aTraiter !== null))
-  const compte = (p) => (p.value === 'a_traiter' ? aTraiter?.files.length : NATURES_DE_PUCE.includes(p.value) ? 0 : aFaire[p.value])
+  const compte = (p) => (p.value === 'a_traiter' ? aTraiter?.files.filter((f) => !f.already && !f.copy_of).length : NATURES_DE_PUCE.includes(p.value) ? 0 : aFaire[p.value])
   useLieu(['Pièces', PUCES.find((p) => p.value === puce)?.label, revue && 'Revue de l’import'])
 
   // Après chaque geste : les pastilles et la liste d'À traiter se relisent d'elles-mêmes, sans F5 (Seb, 17/12).
@@ -340,7 +340,7 @@ function ListeNature({ nature, onCompteurs, plus, onPlusFerme, onPour, onChange 
                     {api.dateCourte(n.depenses[0]?.date ?? n.envoyee_le)}
                     {n.depenses.length > 1 && n.nature !== 'salaire' ? ` · ${n.depenses.length} ${n.nature === 'vente' ? 'lignes' : 'dépenses'}` : ''}
                     {n.depenses[0]?.date_approximative ? ' · date à vérifier' : ''}
-                    {n.doublon_de ? ` · même fichier que la pièce n° ${n.doublon_de}` : ''}
+                    {n.doublon_de ? ` · même fichier que la pièce n° ${n.doublon_de}` : n.meme_facture ? ' · sans doute un doublon' : ''}
                     {n.paiement_propose ? ' · vu sur le compte' : n.paiements_possibles?.length ? ' · paiement possible' : ''}
                   </span>
                 </span>

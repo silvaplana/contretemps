@@ -152,6 +152,11 @@ export default function Revue({ notes: initiales, batchId, titre = 'Revue de l�
             <article key={n.id} className={faite ? 'nf-revue__piece nf-revue__piece--faite' : 'nf-revue__piece'}>
               {n.doublon_de ? (
                 <p className="nf-revue__doublon">Même fichier que la pièce n° {n.doublon_de}, déjà enregistrée : refusez celle-ci si c’est un doublon.</p>
+              ) : n.meme_facture ? (
+                // Doublon probable (Seb, 17/12) : autre fichier, même facture lue. Signalé, pas bloqué.
+                <p className="nf-revue__doublon">
+                  Sans doute la même facture que « {n.meme_facture.titre} » du {api.dateCourte(n.meme_facture.date)} : même fournisseur, même date, même montant. Annulez celle-ci si c’est un doublon.
+                </p>
               ) : null}
               {!faite && premierFichier(n) && !n.depenses[0]?.lue_par_ia && !n.total_centimes ? (
                 <p className="nf-revue__proposition">

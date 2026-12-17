@@ -965,8 +965,29 @@ class NotesDeFrais:
             # Le compte de tiers des écritures de la pièce (revue de l'import et fiche, Seb 10/11).
             tiers = self.ports.tiers and note.statut != REFUSEE and self.ports.tiers(db, note.org_id, note.nature, self._nom_tiers(note, personnes))
             ligne["tiers"] = {"numero": tiers[0], "libelle": tiers[1]} if tiers else None
+            ligne["meme_facture"] = self._meme_facture(db, note) if note.statut == ENVOYEE and not note.duplicate_of_id else None
             resultat.append(ligne)
         return resultat
+
+    def _meme_facture(self, db: Session, note: NoteFrais) -> dict | None:
+        """Doublon probable (Seb, 17/12) : un autre fichier, mais ce qui est lu
+        est pareil (même nature, fournisseur, date, montant, et numéro de
+        facture quand les deux en ont un), par exemple la même facture
+        scannée deux fois. Signalé, jamais bloqué : deux pizzas le même jour
+        existent."""
+        if note.nature not in (ACHAT, VENTE, SALAIRE) or not note.supplier or not note.depenses:
+            return None
+        jour, total = self._date_docs(note), self.total(note)
+        cle = _sans_accents(note.supplier).strip()
+        autres = db.scalars(select(NoteFrais).join(Depense, Depense.note_id == NoteFrais.id).where(
+            NoteFrais.org_id == note.org_id, NoteFrais.id != note.id, NoteFrais.statut != REFUSEE,
+            NoteFrais.nature == note.nature, Depense.date == jour,
+        ).distinct().order_by(NoteFrais.id))
+        for autre in autres:
+            if (_sans_accents(autre.supplier or "").strip() == cle and self.total(autre) == total
+                    and not (note.invoice_number and autre.invoice_number and note.invoice_number != autre.invoice_number)):
+                return {"id": autre.id, "titre": autre.titre, "date": jour.isoformat(), "numero_piece": autre.piece_number}
+        return None
 
     @staticmethod
     def _nom_tiers(note: NoteFrais, personnes: dict) -> str:
