@@ -231,6 +231,33 @@ def test_kdrive_trouve_le_dossier_dans_mon_dossier_sans_les_majuscules():
     assert len(crees) == 1
 
 
+def test_kdrive_propose_de_creer_le_dossier_de_depart_dans_mon_dossier():
+    """Seb, 17/12 : « ASC La Ciotat » n'existe pas ; l'appli le dit, et ne le
+    crée dans « Mon dossier » (Private) que si on le demande."""
+    import httpx
+    import pytest
+
+    from drives.providers import DriveTopMissing, KDrive
+
+    crees = []
+
+    def repondre(requete):
+        if requete.method == "POST":
+            crees.append((requete.url.path, requete.content))
+            return httpx.Response(200, json={"result": "success", "data": {"id": 50 + len(crees), "name": "x", "type": "dir"}})
+        dossier = int(requete.url.path.split("/")[5])
+        enfants = {1: [{"id": 5, "name": "Private", "type": "dir"}]}.get(dossier, [])
+        return httpx.Response(200, json={"result": "success", "data": enfants, "has_more": False})
+
+    drive = KDrive("club@ik.me", "jeton", "812345", http=httpx.Client(transport=httpx.MockTransport(repondre)))
+    with pytest.raises(DriveTopMissing) as manque:
+        drive.folder("ASC La Ciotat/2026-2027")
+    assert "Mon dossier" in str(manque.value) and crees == []
+    assert drive.folder("ASC La Ciotat/2026-2027", create_top=True) == "ASC La Ciotat/2026-2027"
+    assert crees == [("/3/drive/812345/files/5/directory", b'{"name":"ASC La Ciotat"}'),
+                     ("/3/drive/812345/files/51/directory", b'{"name":"2026-2027"}')]
+
+
 def test_renommer_sur_place_kdrive_et_google():
     """Importation automatique de pièces (Seb, 21/11) : le fichier traité est
     renommé dans son dossier ; un nom pris donne « nom (2) »."""

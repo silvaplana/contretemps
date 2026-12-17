@@ -1969,6 +1969,7 @@ class NotesDeFrais:
 
     def creer_rangement(
         self, db: Session, membre: Membre, drive_id: int, base: str, season_id: int | None = None, by_month: bool = False,
+        create_base: bool = False,
     ) -> dict:
         """« Utiliser le rangement proposé » (financier.md §8.15, Seb 11/12) :
         crée sur le drive, sous `base` › saison › FINANCIER, les dossiers du
@@ -1991,8 +1992,8 @@ class NotesDeFrais:
         # Un seul A TRAITER pour toutes les saisons, au-dessus d'elles (Seb, 17/12).
         dossiers = ["/".join([*depart, A_TRAITER]), *(f"{racine}/{d}" for d in PROPOSED_FOLDERS)]
         try:
-            self.ports.creer_dossiers(db, membre.org_id, drive_id, dossiers)
-        except ValueError:  # the drive's own answer, already readable
+            self.ports.creer_dossiers(db, membre.org_id, drive_id, dossiers, create_base)
+        except (ValueError, LookupError):  # the drive's own answer, already readable
             db.rollback()
             logger.exception("Rangement des pièces : dossiers non créés sur le drive %s", drive_id)
             raise

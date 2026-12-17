@@ -40,6 +40,11 @@ class DriveNotFound(DriveError):
     """Dossier ou fichier introuvable."""
 
 
+class DriveTopMissing(DriveNotFound):
+    """The first folder of a path is nowhere, and the drive can create it
+    (`folder(path, create_top=True)`, Seb 17/12)."""
+
+
 @dataclass(frozen=True)
 class Entry:
     name: str
@@ -145,13 +150,20 @@ class KDrive:
     def read(self, path: str) -> bytes:
         return self._send("GET", f"/2/drive/{self.drive}/files/{self._id(path)}/download").content
 
-    def folder(self, path: str) -> str:
-        """Creates the folders of `path` that are missing; returns it."""
+    def folder(self, path: str, create_top: bool = False) -> str:
+        """Creates the folders of `path` that are missing; returns it. The
+        root takes no new folder: a missing first folder goes in « Mon
+        dossier » (Private), only with `create_top`."""
         current = KDRIVE_ROOT
         for n, name in enumerate(p for p in path.strip("/").split("/") if p):
             found = self._top(name, True) if n == 0 else self._child(current, name, True)
-            if found is None and n == 0:  # the kDrive's root takes no new folder
-                raise DriveNotFound(f"Le dossier « {name} » est introuvable sur le kDrive : créez-le d'abord.")
+            if found is None and n == 0:
+                private = self._child(KDRIVE_ROOT, "Private", True)
+                if private is None:
+                    raise DriveNotFound(f"Le dossier « {name} » est introuvable sur le kDrive : créez-le d'abord.")
+                if not create_top:
+                    raise DriveTopMissing(f"Le dossier « {name} » n'existe pas sur le kDrive. L'appli peut le créer dans « Mon dossier ».")
+                current = private["id"]
             if found is None:
                 found = self._send("POST", f"/3/drive/{self.drive}/files/{current}/directory", json={"name": name}).json()["data"]
             current = found["id"]
@@ -322,9 +334,10 @@ class GoogleDrive:
             raise DriveNotFound("Introuvable sur Google Drive.")
         return self._get(f"{API}/files/{file_id}", alt="media", supportsAllDrives="true").content
 
-    def folder(self, path: str) -> str:
+    def folder(self, path: str, create_top: bool = False) -> str:
         """Creates the folders of `path` that are missing, under a folder
-        shared with the app; returns it."""
+        shared with the app; returns it. The first folder must be shared:
+        `create_top` changes nothing here."""
         current, done = None, ""
         for name in [p for p in path.strip("/").split("/") if p]:
             done = join(done, name)
