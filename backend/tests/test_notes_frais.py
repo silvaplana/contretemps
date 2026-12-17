@@ -2590,3 +2590,17 @@ def test_un_refus_du_service_de_lecture_donne_sa_raison():
     client = anthropic.Anthropic(api_key="k", http_client=httpx2.Client(transport=httpx2.MockTransport(refuse)), max_retries=0)
     with pytest.raises(LectureImpossible, match="refus 400 : schema too complex"):
         LecteurClaude(client=client).lire(None, 1, b"%PDF-1.4", "application/pdf", ["Repas"], nom="pizza.pdf")
+
+
+def test_le_schema_de_lecture_reste_sous_la_limite_des_unions():
+    """Seb, 17/12 : toutes les lectures étaient refusées (« Schemas contains
+    too many parameters with union types (18 …) (limit: 16 …) »). Le schéma
+    envoyé ne doit pas dépasser 16 champs « ou null », sous-objets compris."""
+    from notes_frais.lecture import TicketJson
+
+    schema = TicketJson.model_json_schema()
+    champs = list(schema["properties"].values())
+    for sous in schema.get("$defs", {}).values():
+        champs += list(sous["properties"].values())
+    unions = [c for c in champs if "anyOf" in c or isinstance(c.get("type"), list)]
+    assert len(unions) <= 16
