@@ -561,6 +561,9 @@ def test_relire_une_piece_non_lue(client, db_session, asc, monkeypatch):
     ids = [n["id"] for n in client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"]]
     assert ids == [refaite.json()["id"]]
     assert client.get("/auto-import-inbox", headers=h).json()["files"] == []
+    # Seb, 17/12 : après « Relire », la pièce disait « Même fichier que la pièce n° 8 », l'ancienne, défaite.
+    assert refaite.json()["doublon_de"] is None
+    assert client.get("/notes-frais/tresorerie?filtre=a_valider", headers=h).json()["notes"][0]["doublon_de"] is None
 
 
 def test_un_fichier_du_drive_qui_n_est_pas_un_pdf_le_dit(client, db_session, asc, monkeypatch):
