@@ -1708,7 +1708,7 @@ certaines ont déjà leur organisation. « Il faut à la fois être rigide, c'es
   crée jamais seule, pour ne pas faire un doublon d'un dossier rangé ailleurs. kDrive : créé dans « Mon
   dossier » ; Google Drive : impossible, le dossier doit être partagé avec l'appli.
 - **2. Comment** :
-  - **« Utiliser le rangement proposé »** : `<départ> › <saison> › FINANCIER ›` RELEVES BANCAIRES,
+  - **« Utiliser le rangement proposé ci-dessous »** : `<départ> › <saison> › FINANCIER ›` RELEVES BANCAIRES,
     ACHATS (› FFST), PAIE, VENTES, BILAN (validé pour ASC le 11 décembre), et **un seul `<départ> › A TRAITER`
     au-dessus des saisons** (Seb, 17 décembre : plus d'A TRAITER par saison ; l'appli range chaque pièce
     dans la saison de sa date). Ce dossier est créé avec les autres ; l'Importation automatique le lit une

@@ -19,7 +19,7 @@ const DOSSIERS = [
   ['BILAN', 'Documents de fin de saison.'],
 ]
 const COMMENT = [
-  ['propose', 'Utiliser le rangement proposé', 'Un dossier par saison, puis un dossier par nature. L’appli le crée.'],
+  ['propose', 'Utiliser le rangement proposé ci-dessous', 'Un dossier par saison, puis un dossier par nature. L’appli le crée.'],
   ['garder', 'Garder mon rangement', 'Vos dossiers, choisis nature par nature.'],
   ['decrire', 'Décrire mon rangement', 'Vous l’écrivez en français, l’appli propose. Bientôt.'],
 ]
