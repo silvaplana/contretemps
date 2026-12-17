@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api/notesFrais.js'
 import Modal from '../../components/Modal.jsx'
 import * as autoImportApi from '../auto-import/api.js'
-import { ChoixDossier } from '../auto-import/ImportAuto.jsx'
 import { Trombone } from './commun.jsx'
 
 // Puce À traiter (Seb, 17/12 ; maquette F38Wy391i8ko5c8JMJv7FL) : les fichiers
@@ -71,37 +70,97 @@ export default function ATraiter({ etat, onEtat, onTraite }) {
   )
 }
 
-// ⋮ › Dossier « À traiter » : Docs ou un drive du club, puis le dossier.
+// Dossier « À traiter » : Docs ou un drive du club, puis le dossier. Même parcours
+// que « Choisir sur un drive » ; « Choisir ce dossier » reste visible en bas de la
+// fenêtre (bug Seb 17/12 : le bouton du sélecteur précédent sortait de l'écran).
 export function DossierEntree({ etat, onFermer, onEtat }) {
-  const [lieu, setLieu] = useState(etat.drive_id ? String(etat.drive_id) : etat.drives.length ? String(etat.drives[0].id) : '')
+  const [drive, setDrive] = useState(etat.drive_id ? String(etat.drive_id) : etat.drives.length ? String(etat.drives[0].id) : '')
+  const [chemin, setChemin] = useState([]) // [{ ref, name }]
+  const [dossiers, setDossiers] = useState(null)
+  const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState('')
-  useEffect(() => setErreur(''), [lieu])
+  const courant = chemin.at(-1)
 
-  async function choisir({ id, path }) {
+  useEffect(() => {
+    let actif = true
+    autoImportApi
+      .parcourir(drive, courant?.ref ?? '')
+      .then((c) => actif && (setDossiers(c.folders), setErreur('')))
+      .catch((err) => actif && (setDossiers([]), setErreur(err.message)))
+    return () => {
+      actif = false
+    }
+  }, [drive, courant])
+
+  async function choisir() {
+    setEnCours(true)
     try {
-      onEtat(await autoImportApi.dossierEntree(lieu ? { drive_id: Number(lieu), path } : { folder_id: id, path }))
+      // Docs : l'identifiant du dossier ; drive : son chemin, tel que le drive le donne.
+      onEtat(await autoImportApi.dossierEntree(drive ? { drive_id: Number(drive), path: courant.ref } : { folder_id: Number(courant.ref), path: chemin.map((c) => c.name).join('/') }))
       onFermer()
     } catch (err) {
       setErreur(err.message)
+      setEnCours(false)
     }
   }
 
   return (
-    <Modal title="Dossier « À traiter »" onClose={onFermer}>
+    <Modal
+      title="Dossier « À traiter »"
+      onClose={onFermer}
+      footer={
+        <button type="button" className="btn btn--primary" disabled={!courant || enCours} onClick={choisir}>
+          {courant ? `Choisir « ${courant.name} »` : 'Ouvrez un dossier'}
+        </button>
+      }
+    >
       <p className="muted">Un seul pour toutes les saisons : on y dépose les pièces, l’appli les range dans leur saison d’après leur date.</p>
-      <label className="mail__champ">
-        <span>Où</span>
-        <select value={lieu} onChange={(e) => setLieu(e.target.value)}>
+      <label className="nf-drive__choix">
+        Où
+        <select
+          className="field-input"
+          value={drive}
+          onChange={(e) => {
+            setDrive(e.target.value)
+            setChemin([])
+            setDossiers(null)
+          }}
+        >
           {etat.drives.map((d) => (
             <option key={d.id} value={String(d.id)}>
-              Drive « {d.name} »
+              {d.name}
             </option>
           ))}
           <option value="">Docs</option>
         </select>
       </label>
-      <ChoixDossier key={lieu} ecoleId={etat.org_id} kind={lieu ? 'drive' : 'docs'} driveId={lieu ? Number(lieu) : null} valeur="" onChoix={choisir} />
+      <p className="nf-drive__chemin">
+        <button type="button" className="btn btn--link" onClick={() => (setChemin([]), setDossiers(null))}>
+          {drive ? etat.drives.find((d) => String(d.id) === drive)?.name : 'Docs'}
+        </button>
+        {chemin.map((c, i) => (
+          <span key={c.ref}>
+            {' › '}
+            <button type="button" className="btn btn--link" onClick={() => (setChemin(chemin.slice(0, i + 1)), setDossiers(null))}>
+              {c.name}
+            </button>
+          </span>
+        ))}
+      </p>
       {erreur && <p className="login-screen__erreur">{erreur}</p>}
+      {!dossiers && !erreur && <p className="muted">Lecture…</p>}
+      {dossiers && (
+        <div className="nf-liste">
+          {dossiers.map((f) => (
+            <button key={f.ref} type="button" className="nf-ligne" onClick={() => (setChemin([...chemin, f]), setDossiers(null))}>
+              <span className="nf-ligne__corps">
+                <span className="nf-ligne__titre">📁 {f.name}</span>
+              </span>
+            </button>
+          ))}
+          {!dossiers.length && <p className="muted">Pas de sous-dossier.</p>}
+        </div>
+      )}
     </Modal>
   )
 }

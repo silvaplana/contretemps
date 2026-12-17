@@ -515,7 +515,10 @@ class AutoImport:
         créer A TRAITER sur un drive ; il devient le dossier d'entrée s'il n'y
         en a pas encore (Seb, 17/12)."""
         if self.inbox(db, membre.org_id) is None:
-            self.set_inbox(db, membre, drive_id, None, path)
+            try:
+                self.set_inbox(db, membre, drive_id, None, path)
+            except LookupError:  # drive inconnu ici : le rangement se fait quand même
+                db.rollback()
 
     def to_treat(self, db: Session, org_id: int) -> dict:
         """La puce À traiter : les fichiers du dossier d'entrée, et ceux des
